@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-[#0a0a0c] text-neutral-200 antialiased selection:bg-neutral-800 selection:text-white" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ALFRED - Agency Copilot Dynamic Island &amp; Workspace</title>
+<!-- Inter Font & Manrope -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Manrope:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Manrope', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            surface: {
+              DEFAULT: '#0a0a0c',
+              subtle: '#111114',
+              card: '#141418',
+              cardHover: '#18181f',
+              border: 'rgba(255, 255, 255, 0.08)',
+              borderSubtle: 'rgba(255, 255, 255, 0.04)',
+            }
+          },
+          boxShadow: {
+            island: '0 25px 60px -15px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 24px -8px rgba(0, 0, 0, 0.8)',
+            glow: '0 0 35px -5px rgba(255, 255, 255, 0.08)',
+            hud: '0 12px 32px -4px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08)',
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom Micro Styles -->
+<style data-purpose="typography-and-scrollbars">
+    body {
+      font-family: 'Inter', sans-serif;
+      letter-spacing: -0.015em;
+    }
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+  </style>
+<style data-purpose="transitions">
+    .island-transition {
+      transition: all 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #ffffff;
+      background-color: #ffffff;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #10b981;
+    }
+  </style>
+<!-- END: Custom Micro Styles -->
+</head>
+<body class="h-full flex flex-col overflow-x-hidden text-neutral-300 relative bg-[#0a0a0c]">
+<!-- Toast Notification for Deals DB Sync -->
+<div class="fixed top-5 right-5 z-[70] hidden items-center gap-3 px-4 py-3 rounded-xl bg-[#141418]/95 border border-emerald-500/30 shadow-2xl backdrop-blur-xl text-xs text-white transform transition-all duration-300" id="sync-toast">
+<div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">✓</div>
+<div>
+<p class="font-medium text-[12px] text-white">Synced to Agency Deals DB</p>
+<p class="text-[10px] text-neutral-400 font-mono">Acme MVP · $18,500 recorded in Active Pipeline</p>
+</div>
+</div>
+<!-- BEGIN: Hardware Island Layer (Fixed Top Center) -->
+<div class="fixed top-0 inset-x-0 z-50 flex justify-center pointer-events-none px-4 pt-1 sm:pt-2" data-purpose="island-container">
+<!-- Mini Collapsed Notch (Visible when expanded is closed) -->
+<div class="hidden pointer-events-auto cursor-pointer items-center gap-3 px-4 py-1.5 rounded-full bg-[#0a0a0d] border border-white/10 shadow-xl hover:border-white/20 transition-all duration-200 group transform hover:scale-[1.02]" data-purpose="collapsed-pill" id="island-collapsed" onclick="expandIsland()">
+<div class="flex items-center gap-2">
+<span class="inline-flex w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+<span class="text-xs font-semibold tracking-wider text-white uppercase font-display">ALFRED</span>
+</div>
+<span class="text-xs text-neutral-400 font-normal border-l border-white/10 pl-3">Live Copilot &amp; Deals DB</span>
+<span class="text-xs font-mono font-medium text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">Target: $18.5k</span>
+</div>
+<!-- Full Expanded Copilot Notch Container -->
+<aside class="pointer-events-auto w-full max-w-[560px] island-transition bg-[#0e0e12]/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl border border-white/10 shadow-island flex flex-col overflow-hidden text-sm max-h-[92vh]" data-purpose="copilot-expanded-overlay" id="island-expanded">
+<!-- Notch Top Bar: Meta & Collapse Controls -->
+<header class="p-3.5 sm:px-4 sm:pt-3.5 sm:pb-3 flex items-center justify-between border-b border-white/[0.06] bg-black/20">
+<div class="flex items-center gap-2.5">
+<!-- App Glyph -->
+<div class="w-6 h-6 rounded-md bg-white flex items-center justify-center text-black font-black text-xs tracking-tighter">
+  A
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="text-xs font-semibold text-white tracking-wide font-display">ALFRED</span>
+<span class="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+  Listening
+</span>
+<!-- Real-time deal badge -->
+<span class="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-white/5 text-neutral-300 border border-white/10 hidden sm:inline-flex items-center gap-1">
+<span class="w-1 h-1 rounded-full bg-neutral-400"></span> Deals DB Connected
+</span>
+</div>
+<p class="text-[11px] text-neutral-400 leading-none mt-0.5">Acme · SaaS discovery &amp; MVP negotiation</p>
+</div>
+</div>
+<!-- Window Actions -->
+<div class="flex items-center gap-2">
+<button class="w-6 h-6 rounded-full flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/10 transition-colors" onclick="collapseIsland()" title="Collapse copilot (Esc)" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+</button>
+</div>
+</header>
+<!-- Segmented Navigation Tabs: 4 Distinct HUD views -->
+<nav class="px-4 pt-2.5 pb-2">
+<div class="grid grid-cols-4 p-0.5 rounded-xl bg-black/50 border border-white/5 text-xs text-center font-medium">
+<button class="py-1.5 px-1 rounded-lg text-white bg-white/10 shadow-sm transition-all text-[11px]" id="tab-btn-copilot" onclick="switchTab('copilot')">
+  Live copilot
+</button>
+<button class="py-1.5 px-1 rounded-lg text-neutral-400 hover:text-neutral-200 transition-all text-[11px] flex items-center justify-center gap-1" id="tab-btn-quoter" onclick="switchTab('quoter')">
+<span>Negotiation</span>
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+</button>
+<button class="py-1.5 px-1 rounded-lg text-neutral-400 hover:text-neutral-200 transition-all text-[11px] flex items-center justify-center gap-1" id="tab-btn-deal" onclick="switchTab('deal')">
+<span>Deals CRM</span>
+<span class="text-[9px] px-1 bg-white/10 text-neutral-300 rounded font-mono">Sync</span>
+</button>
+<button class="py-1.5 px-1 rounded-lg text-neutral-400 hover:text-neutral-200 transition-all text-[11px]" id="tab-btn-privacy" onclick="switchTab('privacy')">
+  Privacy
+</button>
+</div>
+</nav>
+<!-- Scrollable container for HUD contents -->
+<div class="overflow-y-auto px-4 pb-3 flex-1 space-y-3">
+<!-- TAB PANEL 1: LIVE COPILOT -->
+<div class="flex flex-col gap-3" id="tab-panel-copilot">
+<!-- Live status bar with negotiation quick-tag -->
+<div class="flex items-center justify-between text-[11px] text-neutral-400 px-0.5">
+<span class="flex items-center gap-1.5">
+<svg class="w-3 h-3 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+<path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+<line x1="12" x2="12" y1="19" y2="23"></line>
+</svg>
+  Listening to client discussion
+</span>
+<span class="font-mono text-neutral-400">01:24 elapsed</span>
+</div>
+<!-- Highlighted Suggestion Box (SAY THIS NEXT) -->
+<div class="rounded-xl p-3.5 bg-gradient-to-b from-[#1b1c22] to-[#141418] border border-white/10 shadow-inner">
+<div class="text-[10px] uppercase font-mono tracking-wider text-neutral-400 mb-1.5 flex items-center justify-between">
+<span class="flex items-center gap-1.5 text-neutral-300">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+  SAY THIS NEXT · REAL-TIME CUE
+</span>
+<span class="text-emerald-400/90 font-mono text-[10px] bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">Target $18.5k</span>
+</div>
+<p class="text-[13.5px] font-medium text-white leading-relaxed tracking-tight">
+  “A six-week MVP is completely achievable at $18,500. Let's confirm your core workflows and API integrations first before finalizing scoping.”
+</p>
+</div>
+<!-- QUICK NEGOTIATION TACTIC SNIPPET (Added into live copilot) -->
+<div class="rounded-xl p-3 bg-surface-card border border-white/[0.08] flex items-center justify-between text-xs">
+<div class="space-y-0.5">
+<div class="flex items-center gap-2">
+<span class="text-[10px] uppercase font-mono text-neutral-400">LEVERAGE DETECTED</span>
+<span class="text-[10px] font-semibold text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded">High Power</span>
+</div>
+<p class="text-[12px] text-neutral-200">Client has firm 6-week launch. Hold target price; trade scope if pushed.</p>
+</div>
+<button class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-200 border border-white/10 text-[11px] font-medium transition whitespace-nowrap" onclick="switchTab('quoter')">
+    Open Matrix →
+  </button>
+</div>
+<!-- Why this suggestion accordion -->
+<div class="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-xs">
+<button class="w-full flex items-center justify-between text-neutral-400 hover:text-neutral-200" onclick="toggleDetails()" type="button">
+<span class="font-medium text-[11px] uppercase tracking-wider text-neutral-400">Why this suggestion</span>
+<span class="text-[11px] text-neutral-400 flex items-center gap-1" id="details-arrow">
+<span id="details-text">Show details</span>
+<svg class="w-3 h-3 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+</span>
+</button>
+<div class="hidden mt-2 pt-2 border-t border-white/[0.06] text-[12px] space-y-1.5 text-neutral-300" id="details-content">
+<p class="flex items-start gap-1.5">
+<span class="text-neutral-400 font-mono">1.</span>
+<span>Anchors client at $18,500 target while protecting agency $14,000 floor.</span>
+</p>
+<p class="flex items-start gap-1.5">
+<span class="text-neutral-400 font-mono">2.</span>
+<span>Confirm core workflows and existing API requirements before granting concessions.</span>
+</p>
+</div>
+</div>
+<!-- Live transcript snippet -->
+<div class="rounded-xl bg-black/40 border border-white/[0.05] p-3 text-xs">
+<div class="flex items-center justify-between text-[10px] uppercase font-mono tracking-wider text-neutral-400 mb-1">
+<span>Live transcript</span>
+<a class="text-neutral-400 hover:text-white flex items-center gap-0.5 normal-case font-sans text-[11px]" href="#">Open full ↗</a>
+</div>
+<p class="text-neutral-300 text-[12.5px] italic leading-normal">
+  Client: “Could you build the platform in six weeks? And what kind of budget would we be looking at?”
+</p>
+</div>
+<!-- Action Row -->
+<div class="grid grid-cols-5 gap-2 pt-0.5">
+<button class="col-span-3 py-2 px-3 rounded-xl bg-white hover:bg-neutral-100 text-black font-semibold text-xs transition flex items-center justify-center gap-1.5 shadow-sm" onclick="switchTab('quoter')" type="button">
+<span>Negotiate &amp; Estimate</span>
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</button>
+<button class="col-span-2 py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-neutral-200 border border-white/10 font-medium text-xs transition flex items-center justify-center gap-1.5" onclick="switchTab('deal')" type="button">
+<svg class="w-3 h-3 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+<span>Save Deal</span>
+</button>
+</div>
+<!-- Modal Mini-Footer -->
+<div class="pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-neutral-400">
+<div class="flex items-center gap-2">
+<span class="flex items-center gap-1 text-emerald-400 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+  Mic + system: On
+</span>
+<span class="text-neutral-600">•</span>
+<span class="text-neutral-400 cursor-pointer hover:text-white">Visible in screen shares ▾</span>
+</div>
+<span class="font-mono text-[10px] text-neutral-400">Esc to collapse</span>
+</div>
+</div>
+<!-- TAB PANEL 2: NEGOTIATION RANGE & SMART QUOTER MATRIX -->
+<div class="hidden flex flex-col gap-3" id="tab-panel-quoter">
+<!-- Header & Confidence Badge -->
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-2">
+<h4 class="text-xs font-semibold text-white font-display">Negotiation Matrix &amp; Margin Guard</h4>
+</div>
+<p class="text-[11px] text-neutral-400">Acme · SaaS MVP (6-Week Delivery Window)</p>
+</div>
+<span class="text-[10px] font-mono bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded-full font-semibold">
+  Power: High
+</span>
+</div>
+<!-- 1. NEGOTIATION RANGE & MARGIN GUARD DISPLAY -->
+<div class="p-3 rounded-xl bg-gradient-to-b from-white/[0.08] to-white/[0.02] border border-white/10 space-y-2.5">
+<div class="flex items-center justify-between text-[10px] font-mono text-neutral-400 uppercase tracking-wider">
+<span>MARGIN GUARD · SPREAD</span>
+<span class="text-neutral-300">CURRENCY · USD</span>
+</div>
+<!-- Primary Numbers -->
+<div class="grid grid-cols-3 gap-2 text-center bg-black/40 p-2.5 rounded-lg border border-white/5">
+<div class="text-left border-r border-white/5 pr-2">
+<span class="text-[9px] font-mono uppercase text-neutral-400 block">Quote Target</span>
+<span class="text-lg font-bold text-white tracking-tight" id="disp-target">$18,500</span>
+<span class="text-[9px] text-emerald-400 block font-mono">Suggested anchor</span>
+</div>
+<div class="text-left border-r border-white/5 px-2">
+<span class="text-[9px] font-mono uppercase text-neutral-400 block">Agency Floor</span>
+<span class="text-lg font-bold text-neutral-300 tracking-tight" id="disp-floor">$14,000</span>
+<span class="text-[9px] text-neutral-500 block font-mono">Hard bottom</span>
+</div>
+<div class="text-left pl-2">
+<span class="text-[9px] font-mono uppercase text-neutral-400 block">Max Concession</span>
+<span class="text-lg font-bold text-amber-300/90 tracking-tight" id="disp-concession">-$4,500</span>
+<span class="text-[9px] text-amber-400/80 block font-mono">24.3% buffer</span>
+</div>
+</div>
+<!-- Range Bar Visualizer -->
+<div class="space-y-1">
+<div class="h-2 w-full bg-neutral-800 rounded-full overflow-hidden flex relative">
+<div class="h-full bg-neutral-600" style="width: 55%" title="Agency Floor ($14k)"></div>
+<div class="h-full bg-emerald-500 transition-all duration-300" id="matrix-concession-bar" style="width: 45%" title="Negotiation Buffer ($4.5k)"></div>
+</div>
+<div class="flex justify-between text-[9px] font-mono text-neutral-400">
+<span>Floor: $14.0k</span>
+<span class="text-neutral-300">Live Quoted: <span class="text-white font-bold" id="disp-current">$18,500</span></span>
+<span class="text-emerald-400">Target: $18.5k</span>
+</div>
+</div>
+</div>
+<!-- 2. QUICK NEGOTIATION LEVERS (LIVE TOGGLES) -->
+<div class="p-3 rounded-xl bg-black/40 border border-white/5 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">TACTICAL TRADE LEVERS</span>
+<span class="text-[10px] text-neutral-500">Apply give-to-gets</span>
+</div>
+<div class="space-y-2 text-xs">
+<!-- Lever 1 -->
+<label class="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/5 hover:border-white/10 cursor-pointer transition">
+<div class="pr-2">
+<span class="font-medium text-neutral-200 block text-[12px]">Trade scope: Drop 3D modeler</span>
+<span class="text-[10px] text-neutral-400">Removes WebGL preview pipeline · Saves engineering hours</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-mono text-neutral-300 font-medium">- $2,500</span>
+<input class="rounded bg-neutral-900 border-white/20 text-white focus:ring-0 focus:ring-offset-0 cursor-pointer w-4 h-4" id="lever-scope" onchange="recalculateMatrix()" type="checkbox"/>
+</div>
+</label>
+<!-- Lever 2 -->
+<label class="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/5 hover:border-white/10 cursor-pointer transition">
+<div class="pr-2">
+<span class="font-medium text-neutral-200 block text-[12px]">Case study &amp; logo waiver discount</span>
+<span class="text-[10px] text-neutral-400">Client allows featured video case study and testimonial</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-mono text-neutral-300 font-medium">- $1,000</span>
+<input class="rounded bg-neutral-900 border-white/20 text-white focus:ring-0 focus:ring-offset-0 cursor-pointer w-4 h-4" id="lever-logo" onchange="recalculateMatrix()" type="checkbox"/>
+</div>
+</label>
+<!-- Lever 3 -->
+<label class="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/5 hover:border-white/10 cursor-pointer transition">
+<div class="pr-2">
+<span class="font-medium text-neutral-200 block text-[12px]">Upfront quarterly retainer lock</span>
+<span class="text-[10px] text-neutral-400">Pay 3 mo upfront at $1,200/mo instead of month-to-month</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-mono text-emerald-400 font-medium">+ $600 ARR</span>
+<input class="rounded bg-neutral-900 border-white/20 text-white focus:ring-0 focus:ring-offset-0 cursor-pointer w-4 h-4" id="lever-retainer" onchange="recalculateMatrix()" type="checkbox"/>
+</div>
+</label>
+</div>
+</div>
+<!-- 3. VERBATIM COUNTER-OFFER PROMPTS (READ ALOUD) -->
+<div class="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 space-y-2">
+<div class="flex items-center justify-between text-[10px] uppercase font-mono tracking-wider text-neutral-400">
+<span class="flex items-center gap-1.5">
+<svg class="w-3 h-3 text-neutral-300" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      READ ALOUD COUNTER-OFFERS
+    </span>
+<span class="text-[10px] text-neutral-500 font-sans">Click to copy</span>
+</div>
+<div class="space-y-1.5 text-xs">
+<button class="w-full text-left p-2 rounded-lg bg-black/40 hover:bg-black/60 border border-white/5 hover:border-white/15 transition group" onclick="copyPrompt(this)">
+<p class="text-neutral-200 text-[11.5px] italic leading-normal group-hover:text-white">
+        “We can meet your $16,000 threshold if we stage the interactive 3D asset into v1.1 and keep the 6-week core launch intact.”
+      </p>
+<span class="text-[9px] font-mono text-neutral-500 group-hover:text-neutral-400 block mt-1">PROMPT 1 · SCOPE SWAP</span>
+</button>
+<button class="w-full text-left p-2 rounded-lg bg-black/40 hover:bg-black/60 border border-white/5 hover:border-white/15 transition group" onclick="copyPrompt(this)">
+<p class="text-neutral-200 text-[11.5px] italic leading-normal group-hover:text-white">
+        “If the $18,500 target works, we'll bundle the first 30 days of production monitoring and SLA guarantee at zero charge.”
+      </p>
+<span class="text-[9px] font-mono text-neutral-500 group-hover:text-neutral-400 block mt-1">PROMPT 2 · VALUE ADD (DEFEND PRICE)</span>
+</button>
+</div>
+</div>
+<!-- Bottom Action Bar: Seamless Hand-off to Pipeline DB -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button class="py-2 px-3 rounded-xl bg-white text-black font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:bg-neutral-200 transition" onclick="switchTab('deal')" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+<span>Log Deal to CRM &amp; Pipeline</span>
+</button>
+<button class="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-200 border border-white/10 font-medium text-xs transition flex items-center justify-center gap-1.5" onclick="triggerSyncNotification()" type="button">
+<svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+<span>Copy Quote Summary</span>
+</button>
+</div>
+</div>
+<!-- TAB PANEL 3: DEAL TRACKER & DATABASE SYNC -->
+<div class="hidden flex flex-col gap-3" id="tab-panel-deal">
+<div class="flex items-center justify-between">
+<div>
+<h4 class="text-xs font-semibold text-white font-display">Log Deal to Agency CRM &amp; Ledger</h4>
+<p class="text-[11px] text-neutral-400">Direct two-way sync with Agency Revenue Pipeline</p>
+</div>
+<span class="text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Live DB Sync
+    </span>
+</div>
+<!-- Quick Deal Parameters Form in HUD -->
+<div class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-3">
+<!-- Field 1: Deal Name -->
+<div>
+<label class="block text-[10px] uppercase font-mono tracking-wider text-neutral-400 mb-1">Deal / Client Name</label>
+<input class="w-full bg-[#141418] border border-white/10 rounded-lg text-xs text-white px-2.5 py-1.5 focus:border-white/30 focus:ring-0 focus:outline-none" id="deal-name-input" type="text" value="Acme · SaaS MVP Build &amp; Retainer"/>
+</div>
+<!-- Field 2 & 3: Value & Probability -->
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-[10px] uppercase font-mono tracking-wider text-neutral-400 mb-1">Expected Value</label>
+<div class="relative">
+<input class="w-full bg-[#141418] border border-white/10 rounded-lg text-xs font-mono text-white px-2.5 py-1.5 focus:border-white/30 focus:ring-0 focus:outline-none" id="deal-value-input" type="text" value="$18,500"/>
+<span class="absolute right-2 top-1.5 text-[10px] font-mono text-neutral-500">USD</span>
+</div>
+</div>
+<div>
+<label class="block text-[10px] uppercase font-mono tracking-wider text-neutral-400 mb-1">Win Probability</label>
+<select class="w-full bg-[#141418] border border-white/10 rounded-lg text-xs text-white px-2 py-1.5 focus:border-white/30 focus:ring-0 focus:outline-none" id="deal-prob-select">
+<option value="90%">90% - Verbal Commit</option>
+<option selected="" value="75%">75% - In Negotiation</option>
+<option value="50%">50% - Discovery</option>
+<option value="25%">25% - Lead Qualified</option>
+</select>
+</div>
+</div>
+<!-- Field 4 & 5: Stage & Next Action -->
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-[10px] uppercase font-mono tracking-wider text-neutral-400 mb-1">Stage</label>
+<select class="w-full bg-[#141418] border border-white/10 rounded-lg text-xs text-white px-2 py-1.5 focus:border-white/30 focus:ring-0 focus:outline-none" id="deal-stage-select">
+<option selected="">Negotiation / Scoping</option>
+<option>Proposal Sent</option>
+<option>Contract Out</option>
+<option>Closed Won</option>
+</select>
+</div>
+<div>
+<label class="block text-[10px] uppercase font-mono tracking-wider text-neutral-400 mb-1">Next Action</label>
+<input class="w-full bg-[#141418] border border-white/10 rounded-lg text-xs text-white px-2.5 py-1.5 focus:border-white/30 focus:ring-0 focus:outline-none" id="deal-action-input" type="text" value="Send SOW with $18.5k Anchor"/>
+</div>
+</div>
+</div>
+<!-- DB Sync Target Card -->
+<div class="p-3 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-between text-xs">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-neutral-300">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+</div>
+<div>
+<span class="font-medium text-white text-[12px] block">Agency Core Deals Table</span>
+<span class="text-[10px] text-neutral-400">PostgreSQL · Connected to Pipeline &amp; Invoicing</span>
+</div>
+</div>
+<span class="text-[10px] font-mono text-emerald-400">240ms latency</span>
+</div>
+<!-- Primary Save CTA -->
+<button class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs transition flex items-center justify-center gap-2 shadow-sm font-display" onclick="commitDealToDatabase()" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+<span>Save to Deals Database &amp; Pipeline</span>
+</button>
+<p class="text-[10px] text-neutral-500 text-center font-mono">Will automatically reflect in Dashboard Pipeline metrics below</p>
+</div>
+<!-- TAB PANEL 4: PRIVACY & MOTION -->
+<div class="hidden flex flex-col gap-3" id="tab-panel-privacy">
+<div>
+<h4 class="text-xs font-semibold text-white font-display">Stay in control.</h4>
+<p class="text-[11px] text-neutral-400">Your audio, your visibility, your pace.</p>
+</div>
+<!-- Audio sources -->
+<div class="p-3 rounded-xl bg-black/40 border border-white/5 space-y-2 text-xs">
+<span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">AUDIO SOURCES</span>
+<div class="flex items-center justify-between text-neutral-200">
+<span>Microphone</span>
+<span class="text-neutral-400 text-[11px]">Default input · Connected</span>
+</div>
+<div class="flex items-center justify-between text-neutral-200 pt-1 border-t border-white/5">
+<span>System audio</span>
+<span class="text-neutral-400 text-[11px]">Windows output · Connected</span>
+</div>
+</div>
+<!-- Screen sharing privacy toggle -->
+<div class="p-3 rounded-xl bg-black/40 border border-white/5 space-y-2 text-xs">
+<span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">SCREEN-SHARING VISIBILITY</span>
+<p class="text-[11px] text-neutral-400">Hide sensitive guidance while presenting.</p>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button class="py-1.5 px-2 rounded-lg bg-white/5 border border-white/10 text-neutral-400 text-xs">Show island</button>
+<button class="py-1.5 px-2 rounded-lg bg-white/20 border border-white/30 text-white font-medium text-xs flex items-center justify-center gap-1">
+<svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+  Hide island
+</button>
+</div>
+</div>
+<!-- Cloud processing note -->
+<div class="text-[11px] text-neutral-400 border border-white/5 bg-white/[0.02] p-2.5 rounded-xl space-y-1">
+<strong class="text-white block font-mono text-[10px]">CLOUD PROCESSING &amp; LOCAL DB</strong>
+<span>Audio stream uses encrypted model inference. CRM deal ledger remains securely synchronized to agency database.</span>
+</div>
+<button class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-xs transition" onclick="switchTab('copilot')" type="button">
+  Back to meeting
+</button>
+</div>
+</div>
+</aside>
+</div>
+<!-- END: Hardware Island Layer -->
+<!-- BEGIN: Underlying Desktop Agency Operating System -->
+<div class="min-h-screen flex flex-col justify-between p-4 sm:p-6 lg:p-8 selection:bg-neutral-800">
+<!-- Top System Utility Row -->
+<header class="flex items-center justify-between text-xs text-neutral-400 border-b border-white/[0.06] pb-3 mb-6">
+<div class="flex items-center gap-3">
+<span class="font-bold tracking-tight text-white text-base font-display">ALFRED</span>
+<span class="text-[11px] uppercase tracking-widest text-neutral-400 font-mono">YOUR AGENCY. IN SYNC.</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="text-neutral-400 hidden sm:inline">Tuesday, November 10</span>
+<!-- Deals DB live badge -->
+<span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-neutral-300 font-mono">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Deals Ledger Active
+</span>
+<!-- Manual Island Launcher -->
+<button class="text-[11px] bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-300 px-2.5 py-1 rounded-lg transition" onclick="expandIsland()">
+  Toggle Copilot ⌘K
+</button>
+</div>
+</header>
+<!-- Main Workspace Container -->
+<div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto w-full">
+<!-- Left Sidebar Navigation -->
+<aside class="lg:col-span-3 flex flex-col justify-between space-y-6 text-sm">
+<div class="space-y-6">
+<!-- Section 1: Workspace -->
+<div class="space-y-1">
+<span class="text-[10px] font-mono uppercase tracking-wider text-neutral-400 px-3">WORKSPACE</span>
+<nav class="space-y-0.5 pt-1.5">
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white/10 text-white font-medium shadow-sm" href="#">
+<svg class="w-4 h-4 text-neutral-200" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><rect height="7" width="7" x="3" y="3"></rect><rect height="7" width="7" x="14" y="3"></rect><rect height="7" width="7" x="14" y="14"></rect><rect height="7" width="7" x="3" y="14"></rect></svg>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-neutral-400 hover:text-neutral-200 hover:bg-white/5 transition" href="#">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M15 10l5 5-5 5"></path><path d="M4 4v7a4 4 0 0 0 4 4h12"></path></svg>
+<span>Meetings</span>
+</a>
+<!-- Deals & Pipeline Dedicated Section Item -->
+<a class="flex items-center justify-between px-3 py-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/5 transition group" href="#deals-pipeline">
+<div class="flex items-center gap-2.5">
+<svg class="w-4 h-4 text-neutral-300 group-hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+<span>Deals &amp; Pipeline</span>
+</div>
+<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Sync</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-neutral-400 hover:text-neutral-200 hover:bg-white/5 transition" href="#">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+<span>Projects</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-neutral-400 hover:text-neutral-200 hover:bg-white/5 transition" href="#">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+<span>Quotes</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-neutral-400 hover:text-neutral-200 hover:bg-white/5 transition" href="#">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+<span>Knowledge</span>
+</a>
+</nav>
+</div>
+<!-- Section 2: Connected -->
+<div class="space-y-2 pt-2 border-t border-white/[0.06]">
+<span class="text-[10px] font-mono uppercase tracking-wider text-neutral-400 px-3">CONNECTED</span>
+<div class="space-y-1.5 px-3 text-xs text-neutral-400">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+<span>Local context</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+<span>Deals CRM database synced</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-neutral-500"></span>
+<span>Pricing rules &amp; margin guard active</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Sidebar Bottom Footer -->
+<div class="space-y-3 pt-6 border-t border-white/[0.06] text-xs">
+<button class="flex items-center gap-2 text-neutral-400 hover:text-neutral-200 px-3 py-1 transition w-full">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span>Preferences</span>
+</button>
+<div class="px-3 text-[11px] font-mono text-neutral-400">
+  ALFRED / PERSONAL
+</div>
+</div>
+</aside>
+<!-- Center & Right: Dashboard Overview -->
+<main class="lg:col-span-9 flex flex-col gap-6">
+<!-- Header Banner -->
+<header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-white/[0.06]">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-mono text-neutral-400 uppercase tracking-widest">Agency overview</span>
+<span class="text-[10px] font-mono bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20">Deals Ledger Synced</span>
+</div>
+<h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight mt-1 font-display">A clear view. A sharper next move.</h1>
+<p class="text-xs text-neutral-400 mt-0.5">Your revenue, deal pipelines, and call intelligence — united in real time.</p>
+</div>
+<div class="flex items-center gap-2">
+<button class="text-xs text-neutral-300 hover:text-white border border-white/10 px-3 py-2 rounded-xl transition bg-white/5 flex items-center gap-1.5" onclick="switchTab('deal'); expandIsland();">
+<svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+<span>Deals Database</span>
+</button>
+<button class="bg-white hover:bg-neutral-200 text-black font-semibold text-xs px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5 font-display" onclick="expandIsland()">
+<span>+ New meeting</span>
+</button>
+</div>
+</header>
+<!-- KPI Metrics Row -->
+<section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<!-- Card 1 -->
+<div class="p-4 rounded-2xl bg-surface-card border border-surface-border">
+<span class="text-[11px] text-neutral-400 block font-normal">Revenue this month</span>
+<div class="text-2xl font-bold text-white tracking-tight mt-1.5 font-display">$42,800</div>
+<div class="text-[11px] text-emerald-400 flex items-center gap-1 mt-2">
+<span>↑ 18.6%</span>
+<span class="text-neutral-400">vs. last month</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="p-4 rounded-2xl bg-surface-card border border-surface-border">
+<span class="text-[11px] text-neutral-400 block font-normal">Active projects</span>
+<div class="text-2xl font-bold text-white tracking-tight mt-1.5 font-display">12</div>
+<div class="text-[11px] text-neutral-400 flex items-center gap-1 mt-2">
+<span class="text-neutral-300 font-medium">3 due soon</span>
+<span>• across 8 clients</span>
+</div>
+</div>
+<!-- Card 3: Highlighted Pipeline Value with live sync from Notch -->
+<div class="p-4 rounded-2xl bg-surface-card border border-white/20 relative overflow-hidden group">
+<div class="absolute -right-4 -top-4 w-20 h-20 bg-emerald-500/10 rounded-full blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="text-[11px] text-neutral-400 block font-normal">Pipeline value</span>
+<span class="text-[9px] font-mono uppercase bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/20">LIVE SYNC</span>
+</div>
+<div class="text-2xl font-bold text-white tracking-tight mt-1.5 font-display" id="dash-pipeline-val">$104,900</div>
+<div class="text-[11px] text-neutral-400 flex items-center gap-1 mt-2">
+<span class="text-emerald-400 font-medium">7 deals</span>
+<span>• including Acme ($18.5k)</span>
+</div>
+</div>
+</section>
+<!-- HIGHLIGHTED DEAL TRACKER & PIPELINE DATABASE PREVIEW (New Requirement) -->
+<section class="rounded-2xl bg-surface-card border border-surface-border overflow-hidden" id="deals-pipeline">
+<div class="p-4 sm:px-5 flex items-center justify-between border-b border-white/[0.06] bg-white/[0.01]">
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-xs font-semibold text-white font-display">Deals CRM &amp; Revenue Ledger</h3>
+<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+      Notch Sync Active
+    </span>
+</div>
+<p class="text-[11px] text-neutral-400">Live negotiation terms synchronized into client contracts</p>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-[11px] font-mono text-neutral-400 hidden sm:inline">Weighted: $78.6k</span>
+<button class="text-xs text-neutral-300 hover:text-white flex items-center gap-1 transition px-2.5 py-1 rounded-lg bg-white/5 border border-white/10" onclick="switchTab('deal'); expandIsland();">
+<span>Open Notch CRM</span>
+<span>↗</span>
+</button>
+</div>
+</div>
+<!-- Deals Table -->
+<div class="overflow-x-auto text-xs">
+<table class="w-full text-left">
+<thead>
+<tr class="border-b border-white/[0.04] text-[10px] font-mono uppercase text-neutral-400">
+<th class="py-2.5 px-4 sm:px-5 font-normal">Deal / Client</th>
+<th class="py-2.5 px-4 font-normal">Expected Value</th>
+<th class="py-2.5 px-4 font-normal">Stage</th>
+<th class="py-2.5 px-4 font-normal">Win Probability</th>
+<th class="py-2.5 px-4 font-normal">Next Action</th>
+<th class="py-2.5 px-4 sm:px-5 font-normal text-right">HUD Sync</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-white/[0.04] text-neutral-300">
+<!-- Row 1: Acme (Highlighted Active Deal from Copilot) -->
+<tr class="bg-white/[0.025] hover:bg-white/[0.04] transition cursor-pointer" onclick="switchTab('quoter'); expandIsland();">
+<td class="py-3 px-4 sm:px-5 font-medium text-white flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+<span class="font-semibold" id="table-acme-name">Acme · SaaS MVP Build</span>
+</td>
+<td class="py-3 px-4 font-mono text-white font-semibold" id="table-acme-val">$18,500</td>
+<td class="py-3 px-4">
+<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono">
+    In Negotiation
+  </span>
+</td>
+<td class="py-3 px-4 font-mono text-neutral-200">
+<div class="flex items-center gap-1.5">
+<div class="w-12 bg-neutral-800 h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-400 h-full" style="width: 75%"></div>
+</div>
+<span class="text-[11px]">75%</span>
+</div>
+</td>
+<td class="py-3 px-4 text-neutral-300 text-[11px]" id="table-acme-action">Send SOW with $18.5k Anchor</td>
+<td class="py-3 px-4 sm:px-5 text-right">
+<span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+    Synced ✓
+  </span>
+</td>
+</tr>
+<!-- Row 2: Forma Studio -->
+<tr class="hover:bg-white/[0.02] transition">
+<td class="py-3 px-4 sm:px-5 font-medium text-neutral-200">
+  Forma Studio · 3D Design Suite
+</td>
+<td class="py-3 px-4 font-mono text-neutral-200">$24,000</td>
+<td class="py-3 px-4">
+<span class="px-2 py-0.5 rounded-full bg-white/5 text-neutral-300 border border-white/10 text-[10px] font-mono">
+    Proposal Review
+  </span>
+</td>
+<td class="py-3 px-4 font-mono text-neutral-400">
+<div class="flex items-center gap-1.5">
+<div class="w-12 bg-neutral-800 h-1.5 rounded-full overflow-hidden">
+<div class="bg-neutral-300 h-full" style="width: 60%"></div>
+</div>
+<span class="text-[11px]">60%</span>
+</div>
+</td>
+<td class="py-3 px-4 text-neutral-400 text-[11px]">Schedule architecture review</td>
+<td class="py-3 px-4 sm:px-5 text-right font-mono text-neutral-500 text-[10px]">Archived</td>
+</tr>
+<!-- Row 3: Northstar -->
+<tr class="hover:bg-white/[0.02] transition">
+<td class="py-3 px-4 sm:px-5 font-medium text-neutral-200">
+  Northstar · Enterprise Cloud Migration
+</td>
+<td class="py-3 px-4 font-mono text-neutral-200">$32,000</td>
+<td class="py-3 px-4">
+<span class="px-2 py-0.5 rounded-full bg-white/5 text-neutral-300 border border-white/10 text-[10px] font-mono">
+    Scoping Complete
+  </span>
+</td>
+<td class="py-3 px-4 font-mono text-neutral-400">
+<div class="flex items-center gap-1.5">
+<div class="w-12 bg-neutral-800 h-1.5 rounded-full overflow-hidden">
+<div class="bg-neutral-300 h-full" style="width: 50%"></div>
+</div>
+<span class="text-[11px]">50%</span>
+</div>
+</td>
+<td class="py-3 px-4 text-neutral-400 text-[11px]">Prepare security addendum</td>
+<td class="py-3 px-4 sm:px-5 text-right font-mono text-neutral-500 text-[10px]">Archived</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Charts and Upcoming Meeting Row -->
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+<!-- Revenue Line Chart (2 Cols) -->
+<div class="lg:col-span-2 p-5 rounded-2xl bg-surface-card border border-surface-border flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<div>
+<h3 class="text-xs font-semibold text-white font-display">Revenue performance &amp; pipeline curve</h3>
+<span class="text-[10px] text-neutral-400">Six month trailing aggregate with projected deals</span>
+</div>
+<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-neutral-400 border border-white/5">
+  Last 6 months
+</span>
+</div>
+<!-- SVG Line Graph -->
+<div class="h-36 w-full relative flex items-end">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 400 120">
+<!-- Grid Lines -->
+<line stroke="rgba(255,255,255,0.04)" stroke-dasharray="2 2" x1="0" x2="400" y1="20" y2="20"></line>
+<line stroke="rgba(255,255,255,0.04)" stroke-dasharray="2 2" x1="0" x2="400" y1="65" y2="65"></line>
+<line stroke="rgba(255,255,255,0.04)" stroke-dasharray="2 2" x1="0" x2="400" y1="110" y2="110"></line>
+<!-- Gradient definition -->
+<defs>
+<lineargradient id="chartGlow" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="rgba(255, 255, 255, 0.18)"></stop>
+<stop offset="100%" stop-color="rgba(255, 255, 255, 0.0)"></stop>
+</lineargradient>
+</defs>
+<!-- Area fill -->
+<path d="M 0 95 Q 60 90, 100 82 T 200 68 T 300 50 T 400 32 L 400 120 L 0 120 Z" fill="url(#chartGlow)"></path>
+<!-- Main Line -->
+<path d="M 0 95 Q 60 90, 100 82 T 200 68 T 300 50 T 400 32" fill="none" stroke="#f4f4f5" stroke-linecap="round" stroke-width="2"></path>
+<!-- Active dot -->
+<circle cx="400" cy="32" fill="#ffffff" r="3.5" stroke="#0a0a0c" stroke-width="2"></circle>
+</svg>
+</div>
+<!-- Months X-Axis Labels -->
+<div class="flex justify-between items-center text-[10px] text-neutral-400 font-mono mt-3 pt-2 border-t border-white/[0.04]">
+<span>Jun</span>
+<span>Jul</span>
+<span>Aug</span>
+<span>Sep</span>
+<span>Oct</span>
+<span class="text-neutral-200">Nov (+$18.5k Acme)</span>
+</div>
+</div>
+<!-- On Your Calendar Card (1 Col) -->
+<div class="p-5 rounded-2xl bg-surface-card border border-surface-border flex flex-col justify-between">
+<div>
+<span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400 block mb-1">CURRENT ACTIVE ENGAGEMENT</span>
+<h3 class="text-sm font-semibold text-white font-display">Acme · SaaS discovery &amp; pricing</h3>
+<p class="text-xs text-neutral-400 mt-1">Live Now • 01:24 active</p>
+<div class="mt-4 p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs space-y-1.5">
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-neutral-400">Target Anchor:</span>
+<span class="font-mono text-emerald-400 font-semibold">$18,500</span>
+</div>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-neutral-400">Tactics Ready:</span>
+<span class="text-white">3 scope trade levers</span>
+</div>
+</div>
+</div>
+<button class="mt-4 w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-200 hover:text-white border border-white/10 text-xs font-medium transition flex items-center justify-between group" onclick="switchTab('quoter'); expandIsland();" type="button">
+<span>Open Negotiation Matrix</span>
+<span class="text-neutral-400 group-hover:translate-x-0.5 transition-transform">→</span>
+</button>
+</div>
+</section>
+<!-- Recent Meetings Table -->
+<section class="rounded-2xl bg-surface-card border border-surface-border overflow-hidden">
+<div class="p-4 sm:px-5 flex items-center justify-between border-b border-white/[0.06]">
+<div>
+<h3 class="text-xs font-semibold text-white font-display">Recent meetings &amp; intelligence logs</h3>
+<p class="text-[11px] text-neutral-400">Live intelligence, generated summaries, and deal triggers</p>
+</div>
+<a class="text-xs text-neutral-400 hover:text-white flex items-center gap-1 transition" href="#">
+<span>View all</span>
+<span>→</span>
+</a>
+</div>
+<!-- Table Content -->
+<div class="overflow-x-auto text-xs">
+<table class="w-full text-left">
+<thead>
+<tr class="border-b border-white/[0.04] text-[10px] font-mono uppercase text-neutral-400">
+<th class="py-2.5 px-4 sm:px-5 font-normal">Client / Meeting</th>
+<th class="py-2.5 px-4 font-normal">Focus</th>
+<th class="py-2.5 px-4 font-normal">Date / Status</th>
+<th class="py-2.5 px-4 font-normal">Duration</th>
+<th class="py-2.5 px-4 sm:px-5 font-normal text-right">Outcome / Next Move</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-white/[0.04] text-neutral-300">
+<!-- Row 1: Acme (Active live meeting) -->
+<tr class="hover:bg-white/[0.02] transition cursor-pointer" onclick="expandIsland()">
+<td class="py-3 px-4 sm:px-5 font-medium text-white flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+<span>Acme</span>
+</td>
+<td class="py-3 px-4 text-neutral-400">SaaS discovery &amp; budget negotiation</td>
+<td class="py-3 px-4 text-emerald-400 font-mono text-[11px]">Live now</td>
+<td class="py-3 px-4 font-mono text-neutral-400">01:24</td>
+<td class="py-3 px-4 sm:px-5 text-right">
+<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono">
+  Target $18.5k Active
+</span>
+</td>
+</tr>
+<!-- Row 2: Forma Studio -->
+<tr class="hover:bg-white/[0.02] transition">
+<td class="py-3 px-4 sm:px-5 font-medium text-neutral-200">
+  Forma Studio
+</td>
+<td class="py-3 px-4 text-neutral-400">Brand &amp; 3D direction</td>
+<td class="py-3 px-4 text-neutral-400">Yesterday</td>
+<td class="py-3 px-4 font-mono text-neutral-400">32 min</td>
+<td class="py-3 px-4 sm:px-5 text-right">
+<span class="px-2 py-0.5 rounded-full bg-white/5 text-neutral-300 border border-white/10 text-[10px]">
+  Summary ready
+</span>
+</td>
+</tr>
+<!-- Row 3: Northstar -->
+<tr class="hover:bg-white/[0.02] transition">
+<td class="py-3 px-4 sm:px-5 font-medium text-neutral-200">
+  Northstar
+</td>
+<td class="py-3 px-4 text-neutral-400">Platform scoping</td>
+<td class="py-3 px-4 text-neutral-400">Nov 08</td>
+<td class="py-3 px-4 font-mono text-neutral-400">46 min</td>
+<td class="py-3 px-4 sm:px-5 text-right">
+<span class="px-2 py-0.5 rounded-full bg-white/5 text-neutral-300 border border-white/10 text-[10px]">
+  $32k Quote drafted
+</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+<!-- Bottom Global Status Bar -->
+<footer class="mt-8 pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between text-[11px] text-neutral-400 gap-2">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+<span>Mic + system audio • AI negotiation engine &amp; database ledger synced</span>
+</div>
+<div class="text-neutral-400 font-mono text-[10px]">
+  ALFRED v2.4 · Real-time Dynamic Island Agency Copilot
+</div>
+</footer>
+</div>
+<!-- END: Underlying Desktop Agency Operating System -->
+<!-- BEGIN: Interactive Island & Notch Controller Scripts -->
+<script data-purpose="island-controller">
+    // Base figures
+    let baseTarget = 18500;
+    const baseFloor = 14000;
+
+    // Tab switching inside the Dynamic Island Copilot
+    function switchTab(tabId) {
+      const tabs = ['copilot', 'quoter', 'deal', 'privacy'];
+      tabs.forEach(tab => {
+        const panel = document.getElementById(`tab-panel-${tab}`);
+        const btn = document.getElementById(`tab-btn-${tab}`);
+        if (!panel || !btn) return;
+        
+        if (tab === tabId) {
+          panel.classList.remove('hidden');
+          btn.className = "py-1.5 px-1 rounded-lg text-white bg-white/10 shadow-sm transition-all text-[11px] font-medium";
+        } else {
+          panel.classList.add('hidden');
+          btn.className = "py-1.5 px-1 rounded-lg text-neutral-400 hover:text-neutral-200 transition-all text-[11px]";
+        }
+      });
+    }
+
+    // Toggle Details inside Live Copilot tab
+    function toggleDetails() {
+      const content = document.getElementById('details-content');
+      const text = document.getElementById('details-text');
+      const arrow = document.getElementById('details-arrow').querySelector('svg');
+      
+      if (content.classList.contains('hidden')) {
+        content.classList.remove('hidden');
+        text.innerText = 'Hide details';
+        arrow.style.transform = 'rotate(180deg)';
+      } else {
+        content.classList.add('hidden');
+        text.innerText = 'Show details';
+        arrow.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    // Collapse to top mini pill
+    function collapseIsland() {
+      const expanded = document.getElementById('island-expanded');
+      const collapsed = document.getElementById('island-collapsed');
+      
+      expanded.classList.add('hidden');
+      collapsed.classList.remove('hidden');
+      collapsed.classList.add('flex');
+    }
+
+    // Expand to full copilot overlay
+    function expandIsland() {
+      const expanded = document.getElementById('island-expanded');
+      const collapsed = document.getElementById('island-collapsed');
+      
+      expanded.classList.remove('hidden');
+      collapsed.classList.remove('flex');
+      collapsed.classList.add('hidden');
+    }
+
+    // Recalculate Negotiation Matrix Levers
+    function recalculateMatrix() {
+      let current = 18500;
+      const scopeDrop = document.getElementById('lever-scope').checked;
+      const logoWaiver = document.getElementById('lever-logo').checked;
+      const retainerLock = document.getElementById('lever-retainer').checked;
+
+      if (scopeDrop) current -= 2500;
+      if (logoWaiver) current -= 1000;
+      
+      const currentFormatted = '$' + current.toLocaleString();
+      document.getElementById('disp-current').innerText = currentFormatted;
+      document.getElementById('deal-value-input').value = currentFormatted;
+
+      const concession = current - baseFloor;
+      const concessionPct = Math.round(((18500 - current) / 18500) * 100);
+      document.getElementById('disp-concession').innerText = '-$' + (18500 - current).toLocaleString();
+
+      // Update HUD bar
+      const bufferPct = Math.max(10, Math.min(100, Math.round((current - 14000) / 4500 * 45)));
+      const bar = document.getElementById('matrix-concession-bar');
+      if (bar) {
+        bar.style.width = bufferPct + '%';
+      }
+    }
+
+    // Copy verbatim counter-offer prompt
+    function copyPrompt(buttonElement) {
+      const quoteText = buttonElement.querySelector('p').innerText;
+      navigator.clipboard.writeText(quoteText).then(() => {
+        const originalText = buttonElement.querySelector('span').innerText;
+        buttonElement.querySelector('span').innerText = '✓ COPIED TO CLIPBOARD';
+        setTimeout(() => {
+          buttonElement.querySelector('span').innerText = originalText;
+        }, 1800);
+      });
+    }
+
+    // Save deal directly into database & update dashboard UI live
+    function commitDealToDatabase() {
+      const dealName = document.getElementById('deal-name-input').value;
+      const dealVal = document.getElementById('deal-value-input').value;
+      const dealAction = document.getElementById('deal-action-input').value;
+
+      // Update dashboard values in real time
+      const tableAcmeName = document.getElementById('table-acme-name');
+      const tableAcmeVal = document.getElementById('table-acme-val');
+      const tableAcmeAction = document.getElementById('table-acme-action');
+
+      if (tableAcmeName) tableAcmeName.innerText = dealName;
+      if (tableAcmeVal) tableAcmeVal.innerText = dealVal;
+      if (tableAcmeAction) tableAcmeAction.innerText = dealAction;
+
+      triggerSyncNotification();
+    }
+
+    // Toast alert trigger
+    function triggerSyncNotification() {
+      const toast = document.getElementById('sync-toast');
+      if (toast) {
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 3200);
+      }
+    }
+
+    // Keyboard shortcuts: Esc to collapse, Cmd+K / Ctrl+K to toggle
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        collapseIsland();
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const expanded = document.getElementById('island-expanded');
+        if (expanded.classList.contains('hidden')) {
+          expandIsland();
+        } else {
+          collapseIsland();
+        }
+      }
+    });
+  </script>
+<!-- END: Interactive Island & Notch Controller Scripts -->
+</body></html>

@@ -1,0 +1,4 @@
+# Everything needed to run the test suite. It needs no API key, microphone, network or login.
+-r requirements.txt
+pytest>=8.0
+pytest-qt>=4.4

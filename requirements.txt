@@ -1,0 +1,5 @@
+# Runtime. The optional live-call packages are imported lazily; without them ALFRED runs in demo mode:
+#   groq>=0.9                                   transcription and advice
+#   sounddevice>=0.4.6                          audio capture
+#   keyboard>=0.13.5; sys_platform == "win32"   global hotkeys
+PyQt6>=6.5

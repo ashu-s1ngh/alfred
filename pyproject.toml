@@ -1,0 +1,43 @@
+[project]
+name = "alfred"
+version = "0.1.0"
+description = "ALFRED: a local-first desktop notch copilot for agency sales calls"
+# core/store.py uses sqlite3's `autocommit` connection parameter, added in Python 3.12.
+requires-python = ">=3.12"
+dependencies = [
+    "PyQt6>=6.5",
+]
+
+[project.optional-dependencies]
+# Imported lazily inside functions; the app runs in demo mode without them.
+ai = ["groq>=0.9"]
+audio = ["sounddevice>=0.4.6"]
+hotkeys = ['keyboard>=0.13.5; sys_platform == "win32"']
+live = [
+    "groq>=0.9",
+    "sounddevice>=0.4.6",
+    'keyboard>=0.13.5; sys_platform == "win32"',
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-qt>=4.4",
+]
+
+# Flat layout: name the importable code, or setuptools refuses to guess between the folders.
+[tool.setuptools]
+packages = ["core", "ui"]
+py-modules = ["main"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+qt_api = "pyqt6"
+# The offscreen platform prints a harmless warning ("This plugin does not support raise()").
+qt_log_level_fail = "CRITICAL"
+filterwarnings = [
+    # A leaked SQLite connection warns from its finalizer, which pytest reports as an
+    # unraisable exception; both filters are needed for the leak to fail a test.
+    "error::ResourceWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+]
