@@ -41,10 +41,322 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 28 | 2026-11-27 | Both §4.1 findings closed (second steps) | One target everywhere: the model's figure is never displayed; a meeting whose end failed is ended later with its real end time | 807 | in `f5174ee` |
 | 29 | 2026-11-27 | The model's price as a suggestion (owner decision; replaces step 2 of row 28) | "AI suggests $21k" beside the target, at or above the floor only; a Use button makes it the target everywhere; the pricing rule revised | 817 | `f5174ee` |
 | 30 | 2026-11-27 | New checkout set up (`alfred-alt`) | A fresh environment, a proven baseline, rows 24 to 29 found committed, the candidates for the next item laid out | 817 | none (documents only) |
-| 31 | 2026-11-27 | Panel taller than the screen, step 1 of 3 (§4.1 medium) | The window stops at the bottom of the screen; the buttons, the toast and the footer stay in view. Text that does not fit is cut until step 2 | 825 | not committed |
-| 32 | 2026-11-27 | Independent scan by an agent with no project history (no code changed) | 17 findings in `INDEPENDENT_BUG_SCAN_2026-11-27.md`: 11 already listed, 7 new open lines in checklist §4.3 (1 medium, 5 low, 3 weak tests) | 825 | not committed |
-| 33 | 2026-11-27 | Levers carried into the next meeting, step 1 of 3 (§4.3 medium, scan finding F5) | A new meeting unticks every trade lever; Save Deal stores the agency's price, not the last client's | 829 | not committed |
-| 34 | 2026-11-27 | Levers finding, step 2 of 3: the Smart Quoter | A new meeting empties the Smart Quoter; the copied summary holds no old quote. The ratings question closed by the owner ("leave it") | 832 | not committed |
+| 31 | 2026-11-27 | Panel taller than the screen, step 1 of 3 (§4.1 medium) | The window stops at the bottom of the screen; the buttons, the toast and the footer stay in view. Text that does not fit is cut until step 2 | 825 | in `7cbd97c` |
+| 32 | 2026-11-27 | Independent scan by an agent with no project history (no code changed) | 17 findings in `INDEPENDENT_BUG_SCAN_2026-11-27.md`: 11 already listed, 7 new open lines in checklist §4.3 (1 medium, 5 low, 3 weak tests) | 825 | in `7cbd97c` |
+| 33 | 2026-11-27 | Levers carried into the next meeting, step 1 of 3 (§4.3 medium, scan finding F5) | A new meeting unticks every trade lever; Save Deal stores the agency's price, not the last client's | 829 | in `7cbd97c` |
+| 34 | 2026-11-27 | Levers finding, step 2 of 3: the Smart Quoter | A new meeting empties the Smart Quoter; the copied summary holds no old quote. The ratings question closed by the owner ("leave it") | 832 | `7cbd97c` |
+| 35 | 2026-11-27 | New checkout set up (`alfred-dev`) | A fresh environment, a proven baseline, rows 31 to 34 found committed, the open steps laid out as candidates | 832 | none (documents only) |
+| 36 | 2026-11-27 | Tall panel, step 2 of 3 (§4.1 medium) | Each tab scrolls inside the capped window; no scroll bar when it fits; a long word no longer widens the tab | 848 | not committed |
+| 37 | 2026-11-27 | Levers finding, step 3 of 3 (§4.3 medium, closed) | One test over every control on the tabs and the pill; no code changed | 849 | not committed |
+| 38 | 2026-11-27 | Meeting end not retried at quit, step 1 of 2 (§4.3 low, scan finding F8) | The stop made at quit waits for the stop under way, then retries the failed end | 850 | not committed |
+| 39 | 2026-11-27 | Tall panel, step 3 of 9 (§4.1 medium): the opening bounce | The old step 3 cut into seven; the opening no longer carries a capped or nearly full panel below the screen | 862 | not committed |
+| 40 | 2026-11-27 | Recommendations put on the list (no code changed) | Eight recommendations in checklist §6: seven point at lines already open, one is new; commits are not a focus | 862 | none (documents only) |
+| 41 | 2026-11-27 | Tall panel, step 4 of 9 (§4.1 medium): the scroll position | A tab always opens at its top: on opening the panel, on a tab switch, in a new meeting | 867 | not committed |
+| 42 | 2026-11-27 | Documents checked; screen awareness written down (no code changed) | The three files agree with the code and the counts; a new feature in checklist §2.11, 13 open lines, 3 of them the owner's decisions | 867 | none (documents only) |
+| 43 | 2026-11-27 | Screen awareness: the three decisions taken (no code changed) | Key `Ctrl+Shift+K`; a look is a cue or context for advice; off until switched on, then automatic in meetings. Written down, not built | 867 | none (documents only) |
+
+## 2026-11-27 — Screen awareness: the owner takes the three proposals (no code changed)
+
+The entry below ended with three questions, each with a proposal. The owner answered: "lets go with your recommendaation, dont implement them yet, just add them in the todo. and other docs."
+
+- **Decided.** The key is `Ctrl+Shift+K` (`⌘⇧K` on macOS). Outside a meeting a look comes back as a cue on the Live copilot tab marked "From your screen"; in a meeting the screen is context for the next advice. The feature is off until switched on, because the screen goes to Groq; once on, looks in a meeting are automatic, and a setting turns them to key-only.
+- **Why this answer could be taken as a choice.** Problem 76 says a short answer is not a choice of option. Here each question had one proposal and the answer names "your recommendation", so it settles exactly those three. It does not settle the action-row question of the tall panel (step 7), which was asked with two options and no recommendation; that stays open.
+- **Written down.** Checklist §2.11: the three lines ticked as decided (decided, not built), the key, the setting's values and the two forms of a look worked into the build lines, and a note that none is to be started yet. A line under the standing decisions. The planned section of the walkthrough, and lesson 166.
+- **Not done, on the owner's word.** No code, no tests, no split of the build lines into steps.
+
+### Status at the end of the session
+
+- **Code changed:** none; the suite was not rerun (867 passed, two entries below).
+- **Checklist totals:** 216 done and 183 open, of 399 (three decisions moved from open to done).
+- **Open steps, in order, unchanged:** meeting end at quit, step 2; tall panel steps 5 to 9, of which step 7 needs the owner.
+- **Not committed**, by the owner's choice. **Nothing left running.** Checked again at the owner's request ("i dont want anything in the background"): no background task or monitor in this chat, no routine in this chat or in the account, no helper agent, and no ALFRED, pytest or scratch-script process alive. Nothing had to be stopped or deleted.
+
+## 2026-11-27 — The documents checked, and screen awareness written down (no code changed)
+
+The owner asked two things: are the documents up to date, and can ALFRED know what is on the screen, on a shortcut key, and without the key during a meeting, with a setting for that, "cus it will be too heavy to run all the time, or am i wrong?". The feature was to be added to the documents. Nothing was built.
+
+### The documents against the code
+
+| Checked | Result |
+| :--- | :--- |
+| Tests collected (`pytest --collect-only`) | 867 in 27 files; the checklist, the walkthrough and Appendix C say 867 |
+| Each test file's count against its row in checklist §3 | All 27 equal; the table adds up to 867 |
+| Open and done lines against the status line | 173 open and 212 + 1 done before this entry, as stated |
+| Timeline, problems, lessons | Rows to 41, problems to 88, lessons to 163; the last code change (a tab opens at its top) is in all three files |
+| Older totals still in the text (832, 850, 862) | Only inside the status line's history and dated entries, where they were true |
+
+Nothing had to be corrected.
+
+### The feature, and the answer on cost
+
+Written into a new §2.11 of the checklist. The owner's worry was answered first, because it decides the design: grabbing the screen costs milliseconds; sending a frame to a vision model costs seconds, tokens and rate limit, and sends everything on the screen to Groq. So a look is sent only when the screen has changed and not more often than an interval. That makes automatic looks in a meeting affordable, and the setting the owner asked for chooses between automatic and key-only.
+
+- **Three decisions for the owner**, each with a proposal: the key (`Ctrl+Shift+K`), what a look gives back (a cue marked "From your screen"; in a meeting, context for the next advice), and the starting state (off until switched on; then automatic in meetings).
+- **Ten build lines**, each one bite: a screen source behind an interface, a vision provider, the key, showing a look, looks on change in a meeting, the setting, the privacy wording and marks, the macOS permission, a cost guard, and the real numbers from a real call.
+- **What it runs into.** The advice model reads text only, so a vision-capable Groq model is needed (the stack stays PyQt6 and Groq). There is no settings screen, so the setting is a `.env` variable and a switch on the Privacy tab. On macOS the key works only while the notch is active, and a grab needs the Screen Recording permission.
+- **Not looked up.** Which Groq models read images today; the checklist says to check the name when that line is built.
+
+### Status at the end of the session
+
+- **Code changed:** none; the suite was not rerun (867 passed at the entry below).
+- **Checklist totals:** 213 done and 186 open, of 399 (13 new open lines).
+- **Open steps, in order, unchanged:** meeting end at quit, step 2; tall panel steps 5 to 9. Screen awareness waits for the owner's three answers and for its turn.
+- **Not committed**, by the owner's choice. **Nothing left running.**
+
+## 2026-11-27 — A tab always opens at its top (checklist §4.1 medium, step 4 of 9)
+
+The owner said "okay continue". One step was done, the next in line.
+
+### Found first
+
+A scratch script opened the panel on a 330px screen with a session attached, scrolled, and printed the bars.
+
+| After | The Live copilot tab stood at |
+| :--- | :--- |
+| Scrolling to the bottom | 218 of 218 |
+| A switch to Negotiation and back | 218 (each tab keeps its own place; Negotiation opened at 0) |
+| A collapse and reopen | 218 |
+| Stop, then Start Listening | 218, and Negotiation at 364 of 364 |
+
+At 218 the Start/Stop Listening button is 210px above the visible part of the tab, and the cue is out of view with it. So a panel could open, in a new meeting, showing the bottom of the last one's tab.
+
+### Settled
+
+One rule: a tab is at its top whenever it comes into view. It covers the three cases and puts the Stop button and the cue where the panel opens. The tab switch is the one case where keeping the place has something for it (reading the transcript, a look at the matrix, back). It was settled the same way for the sake of one rule, and the owner was told it is easy to change.
+
+### Tests, written first
+
+Five added to `tests/test_panel_fits_screen.py`, on a `short` fixture (an open panel with a session on the 330px screen) and a `scroll_down()` helper that asserts the bar really moved.
+
+| Test | Before the fix |
+| :--- | :--- |
+| A reopened panel starts at the top, with Start/Stop Listening in view | failed (218) |
+| A tab is at its top when it is switched to, both ways | failed (218) |
+| A new meeting starts at the top | failed (218) |
+| A start that is refused keeps the place | passed (a guard) |
+| New transcript text and a toast do not move a tab that is being read | passed (a guard) |
+
+### The fix
+
+`ExpandedView.scroll_to_top()` in `ui/notch.py` sets the four tabs' bars to 0. Three call sites, one line each: `toggle_expand` when opening, `switch_tab`, `_start_clean`. All four tabs are reset each time: a tab that is not showing is reset anyway before it shows.
+
+| Changed back | Failed | Passed |
+| :--- | ---: | ---: |
+| Not on opening | 1 | 866 |
+| Not on a tab switch | 1 | 866 |
+| Not in a new meeting | 1 | 866 |
+| Also on every content change (`refresh_size`) | 2 | 865 |
+
+### Checks
+
+- **Suite:** 867 passed, 0 failed, 0 skipped in about 10.2 seconds, offline.
+- **The scratch script again:** 0 after the switch back, after the reopen and after the new meeting; the Start/Stop button 8px below the top of the visible part.
+- **Smoke run:** `main.py` offscreen with `HOME`, `TMPDIR` and the database under `.pytest_cache/`, interrupted by process id after 3 seconds, exit code 0; the database file deleted.
+- **Rules:** everything ran in the foreground with `HOME` and `TMPDIR` inside the repo.
+
+### Status at the end of the session
+
+- **Code changed:** `ui/notch.py` (+9: `scroll_to_top()` and three calls, a phrase in a docstring); `tests/test_panel_fits_screen.py` 36 to 41.
+- **Checklist totals:** unchanged, 213 done and 173 open, of 386. The tall panel has steps 1 to 4 of 9 ticked.
+- **Left for step 5:** a new cue arriving while the tab is scrolled down. The guard above covers transcript text and a toast only, on purpose.
+- **Open steps, in order:** meeting end at quit, step 2; tall panel steps 5 to 9 (step 7 needs the owner).
+- **Not committed**, by the owner's choice. **Nothing left running.**
+
+## 2026-11-27 — Recommendations put on the list, to be worked on later (no code changed)
+
+The owner asked whether the lead would recommend anything: features, a better approach, anything else, with the tech stack staying as it is. The lead gave five points and a note on privacy. The owner's answer: add them to the to-do list, do not focus on commits, the features will be worked on later, and what is next for now.
+
+- **What went on the list.** A new §6 in the checklist with eight recommendations (R1 to R8): run one real call first; hear the client through system audio; advice that learns from the agency's own files, deals and meeting summaries; Groq's JSON mode; measuring the time from speech to cue; CI on macOS and Windows; slimming the three living files; a delete-meeting control and a written consent policy before real client calls.
+- **Counted once.** Each was looked up first. Seven were already open lines (§2.2, §2.3, §2.4, §2.5, §2.8, §3, §4, §4.1), so §6 points at them and adds the reason, a first bite-sized step and whether the step can be done in this repo offline. One line is new: slimming the living files (§5). Totals: 213 done and 173 open, of 386.
+- **One runs into a decision.** System audio was deferred by the owner on 2026-11-26. R2 is a recommendation to bring it forward; the decision stands until the owner lifts it.
+- **Not on the list.** "Commit after each step" was part of the fifth point. The owner said not to focus on commits. That is now a standing decision in the checklist and a ground rule in the walkthrough: work stays in the working tree, and nothing is committed or pushed unless the owner asks.
+- **Nothing started.** None of R1 to R8 is split into steps yet. That happens under its own line when the owner picks it, and one step is done per turn.
+- **What is next, as told to the owner.** Tall panel step 4 (the scroll position), then step 2 of the meeting end at quit. Tall panel step 7 still waits for the owner's answer on the action row.
+
+### Status at the end of the session
+
+- **Code changed:** none. Suite not rerun: no code file was touched since the 862 passed of the entry below.
+- **Checklist totals:** 213 done and 173 open, of 386.
+- **Not committed:** everything since `7cbd97c`, by the owner's choice.
+- **Nothing left running.**
+
+## 2026-11-27 — The opening bounce stays on the screen (checklist §4.1 medium, step 3 of 9)
+
+The entry below ended with two next steps: tall panel step 3 and step 2 of the meeting end at quit. The owner answered "okay go ahead", and added a rule: a task that is too big is cut into bite-sized ones on the checklist, and one is done at a time. So one thing was done, not two.
+
+### Cut first
+
+Step 3 was "the edges": the bounce, the scroll position, the keyboard, the action-row question, a manual check and the documents. It is now steps 3 to 9 under the finding, one concern each. Step 7 is the owner's question (should the action row stay in view on a capped panel) and waits for an answer that names an option. Step 2 of the meeting end at quit was already one bite and is untouched.
+
+### The defect, measured before anything was changed
+
+A scratch script sampled the opening animation every 5 ms on three patched screens. `OutBack` goes past its end value by a tenth of the distance (10.0% for Qt's default overshoot of 1.70158).
+
+| Screen | End of the animation | Lowest point on the way |
+| :--- | :--- | :--- |
+| 728px laptop, capped panel | the screen's bottom | 64px below it |
+| 330px, capped panel | the screen's bottom | 24px below it |
+| 1400px desktop | well inside | inside (the bounce is harmless) |
+
+Step 1's test of the opening read the end value only, which was right. The dip also happens to a panel that is not capped but nearly fills the screen: at the default content it travels 509px (82 to 591), overshoots 50, and so dips on any screen with less than 50px to spare. The checklist had named the capped case alone.
+
+### Tests, written first
+
+12 added to `tests/test_panel_fits_screen.py`, with a `lowest_bottom()` helper that steps the animation and returns the lowest bottom edge.
+
+| Test | Before the fix |
+| :--- | :--- |
+| Opening a capped panel never dips below the screen | failed (818 against 752) |
+| Opening with 1, 20, 40, 48 or 49px to spare never dips | failed (645 against 596 to 644) |
+| Opening with 50, 51 or 60px to spare never dips | passed (the bounce fits) |
+| The bounce is kept with 60 and with 800px to spare | passed (guards against removing it everywhere) |
+| A panel that grows for new text does not bounce | passed; added after a change back failed nothing |
+
+### The fix
+
+`update_geometry` in `ui/notch.py` (+4 lines, one constant, one import). The room below the end size is where the cap alone would end the window (`_target_rect` asked for `QWIDGETSIZE_MAX`) less where it does end. The opening keeps `OutBack` only if `OUT_BACK_OVERSHOOT` (0.1) times the height travelled fits in that room; otherwise it uses `OutCubic`, which never passes its end. With no screen attached the room is unlimited and nothing changes.
+
+Turned down: no bounce whenever the window is capped (misses the nearly full panel; five tests fail), and no bounce at all (the bounce is the Template's look; two tests fail).
+
+| Changed back | Failed | Passed |
+| :--- | ---: | ---: |
+| A bounce on every opening (the old code) | 6 | 855 |
+| Never a bounce | 2 | 859 |
+| Half the overshoot (0.05) | 3 | 858 |
+| A bounce only when not capped | 5 | 856 |
+| A bounce on content changes too | 0, then 1 of 862 once its test was added | 861 |
+
+A first try used `sys.maxsize` for "no limit". `QRect` holds C integers, so the no-screen path would have overflowed; `QWIDGETSIZE_MAX` is Qt's own largest widget size and was used before the suite was run.
+
+### Checks
+
+- **Suite:** 862 passed, 0 failed, 0 skipped in about 10.2 seconds, offline.
+- **Measured again with the scratch script:** 0px below the screen on both capped screens (`OutCubic`), the bounce still there on the desktop screen.
+- **Smoke run:** `main.py` offscreen with `HOME`, `TMPDIR` and the database under `.pytest_cache/`, interrupted by process id after 3 seconds, exit code 0, no traceback; the database file deleted.
+- **Rules:** every command ran in the foreground with `HOME` and `TMPDIR` inside the repo; nothing outside the repo was read or written.
+
+### Status at the end of the session
+
+- **Code changed:** `ui/notch.py` (`update_geometry`, `OUT_BACK_OVERSHOOT`); `tests/test_panel_fits_screen.py` 24 to 36.
+- **Checklist totals:** unchanged, 213 done and 172 open, of 385. The tall panel has steps 1 to 3 of 9 ticked.
+- **Open steps, in order:** tall panel step 4 (the scroll position); meeting end at quit, step 2; then tall panel steps 5 to 9, of which step 7 needs the owner.
+- **Not committed:** everything since `7cbd97c`.
+- **Not verified:** how the opening looks on a real display (step 8).
+- **Nothing left running:** the smoke run was ended by its process id.
+
+## 2026-11-27 — Three next steps, one step each: the tab scrolls, every control is tested, the quit retries
+
+The setup entry below ended with three next steps. The owner answered "okay continue, keep the docs updated, also if any promises made then go ahead". Read as the standing rule for that sentence: each of the three, one small step, in the order given. The third was not started before, so it was split into steps in the checklist first.
+
+### 1. Tall panel, step 2 of 3: the tab scrolls (checklist §4.1 medium)
+
+**What was left after step 1.** The window stopped at the bottom of the screen and the layout squeezed the tab: buttons in view, wrapped text cut, nothing to scroll with.
+
+**Tests, written first.** 14 added to `tests/test_panel_fits_screen.py`; all 14 failed. Eight of them failed on `AttributeError` at first (`.widget()` on what was still a bare page), which is not a failure for the right reason (lesson 137). A helper that asserts the type with a message was added and the run repeated against the old code: 14 failed, each on an assertion ("CueText: 37 >= 89", "CopilotTab is not inside a scroll area").
+
+**The fix.**
+
+- `scrolling(page)` in `ui/widgets.py`: a frameless `QScrollArea` that resizes the page to its own width and at least the page's height. `ExpandedView` adds each of the four pages to the tab stack through it, and `content_height()` measures the page inside the area.
+- `ExpandedView.set_scrollable(capped)` switches the vertical bar of all four areas between as-needed and always-off. `NotchWindow._fit_view(target)` calls it from `update_geometry` and `reposition`, the two places a target rectangle is used, with "the capped height is less than the content needs".
+- `ui/theme.py`: an 8px bar without arrows, in the panel's greys.
+
+**A regression found before it shipped.** With the suite green, one question was tried by hand: what makes the page wider than the panel? A 300-character word in the transcript did. The page became 1,788px wide and the Start/Stop Listening button left the screen. Before this step the layout squeezed the label and only the word was cut. Cause: a scroll area honours its widget's minimum width, and a wrapped label's minimum is its longest word. Two tests were written (both failed, 1788 against 558 and 550) and `page.setMinimumWidth(1)` fixed both.
+
+**Proof by removal**, full suite each time, the file restored after each; the numbers are from a last pass over the finished code (850 tests):
+
+| Removed or changed | Failed | Passed |
+| :--- | ---: | ---: |
+| `_fit_view` in `update_geometry` | 5 | 845 |
+| `_fit_view` in `reposition` (after an assertion was added to the smaller-screen test; before that, 0) | 1 | 849 |
+| The bar always as-needed | 5 | 845 |
+| `setWidgetResizable` | 17 | 833 |
+| `NoFrame` | 6 | 844 |
+| `setMinimumWidth(1)` | 2 | 848 |
+| The "only when expanded" guard in `_fit_view` | 0 | 850 |
+
+Three lines of the first version failed nothing when removed and were deleted: a horizontal-bar policy, an auto-fill reset after `setWidget()` (Qt 6.12 does not turn it on) and a bar policy set at creation. The guard is kept: without it the result on screen is the same, and the expanded view would be measured each time the pill is shown.
+
+**Trade-off, for the owner to see.** The action row at the bottom of a tab (Negotiate & Estimate, Save Deal) now scrolls with the tab. Step 1 kept it in view over cut text; the test that said so now says it can be scrolled to. Start/Stop Listening is at the top of the tab and is in view when the panel opens. Whether the action row should be pinned is written into step 3 as the owner's call.
+
+**Looked at.** Two offscreen renders of the capped panel on the 728px screen, at the top and scrolled to the bottom: window 723px, tab viewport 503px, page 693px, 190px to scroll; the bar is a thin grey strip at the right edge, the toast and the footer sit below the tab in both.
+
+### 2. Levers finding, step 3 of 3: one test over every control (checklist §4.3 medium, closed)
+
+No code changed. One test added to `tests/test_new_meeting_clean.py`:
+
+- `everything(window)` walks every child widget of the four tabs and the pill and records what each button, checkbox, dropdown, field, progress bar and label shows.
+- `use_everything(window, session)` ticks every checkable control, puts every dropdown on its last choice, types "9000" into every field, opens the details, lets the last client's advice arrive, applies the model's price and saves the deal. The test asserts that every control it moved now differs from the first meeting, and that all six of the last client's phrases are on screen.
+- After the next Start, the differences from the window's own first meeting must equal `KEPT` exactly: the details button reads "Hide details" and the details label is visible with "No rationale yet.".
+
+Two controls are left out by name (`OWNERS_SWITCHES`): Mute and the screen-share switch. They are the owner's settings and are meant to outlive a meeting; the real session starts a new meeting muted if it was muted.
+
+**Proof.** The fix already existed, so the test cannot fail first. Ten changes were made one at a time and each failed it: the five reset lines of `_start_clean` (`clear_levers`, `set_target`, `deals.reset`, `clear_quote`, `_clear_live_view`), the stage line of `DealsTab.reset`, the retainer line of `clear_quote`, and three controls added without a reset (a checkbox on the Negotiation tab, a field on the Deals tab, a dropdown on the Copilot tab).
+
+**Noticed, and listed in the checklist as open lines.** `FakeSession.start()` goes to "listening" when muted, which the real session does not (§3). A toast of the last meeting can still be showing when the next starts (§4, low). The test does not cover the header, the footer or the toast.
+
+### 3. Meeting end not retried at quit, step 1 of 2 (checklist §4.3 low, scan finding F8)
+
+**Split first.** Step 1: the retry in `Session.stop`, proven at the session. Step 2: the same through the window's close and `main()`, the cross-reference to the repair at launch for a retry that fails again, and the documents.
+
+**The cause, read in the code.** A quit is `stop(wait=False)` from the closing window, then `stop()` in `main()`. The second finds the first's helper pending, joins it and returns. `_end_unended()` ran only in the branch where no helper was pending.
+
+**Test, written first.** `test_it_is_also_ended_by_the_stop_made_at_quit` makes `end_meeting` fail once, blocks the helper inside the microphone's `stop()`, and opens that gate from the helper's patched `join`, which the final stop calls. So the final stop always finds the helper pending and the helper's write always fails after it, without a sleep. It failed: meeting 1 stayed open. The old test of that name made its first stop with `wait=True`; it is kept as `test_it_is_also_ended_by_a_later_stop`.
+
+**The fix.** In `core/session.py`, the two `elif wait and ...` branches became one: join the pending helper if there is one, then `_end_unended()`.
+
+| Changed back | Failed | Passed |
+| :--- | ---: | ---: |
+| The retry before the join | 1 | 849 |
+| The old condition (retry only when no stop is under way) | 1 | 849 |
+| No retry | 2 | 848 |
+| No join | 3 | 847 |
+
+### Checks
+
+- **Suite:** 850 passed, 0 failed, 0 skipped in about 9.7 seconds, offline, after each of the three steps (848, 849, 850).
+- **Smoke run:** `main.py` offscreen with `HOME`, `TMPDIR` and the database under `.pytest_cache/`, interrupted by process id after 3 seconds, exit code 0, no traceback; the database file deleted.
+- **Rule exception, reported.** The first of the scratch renders ran without `HOME` pointed into the repo; the later ones and the smoke run set it. No background command was used, so no tool output was saved outside the repo this time. Scratch files (`mutate.py`, `render.py`, the renders) are under `.pytest_cache/`, which git ignores.
+
+### Status at the end of the session
+
+- **Code changed:** `ui/widgets.py` (`scrolling()`), `ui/notch.py` (`_fit_view`, `set_scrollable`, two call sites, `content_height`), `ui/theme.py` (the scroll bar), `core/session.py` (the retry); `tests/test_panel_fits_screen.py` 8 to 24, `tests/test_new_meeting_clean.py` 13 to 14, `tests/test_store_failure_visible.py` 8 to 9.
+- **Checklist totals:** 213 done and 172 open, of 385. The levers finding moved from open to done; two noticed problems are new open lines. §4.1 stays at 6 of 22 (the tall panel is open for step 3), §4.3 at 1 of 7.
+- **Open steps:** tall panel step 3 (the edges, and the action-row question); F8 step 2.
+- **Not committed:** everything since `7cbd97c`.
+- **Not verified:** a real display, a real wheel or trackpad on the scroll area, Windows, a microphone, Groq.
+- **Nothing left running:** the smoke run was ended by its process id.
+
+## 2026-11-27 — New checkout set up (`alfred-dev`), candidates for the next item (no code changed)
+
+A setup session in a fresh checkout, `alfred-dev` (origin `ashu-s1ngh/alfred`), with `main` at `7cbd97c` and a clean working tree. No code file was edited; the owner asked for the environment, a reading of the three living files and of the code, and three next steps.
+
+- **What `7cbd97c` contains.** The four entries below that end with "not committed" (timeline rows 31 to 34): step 1 of the tall panel, the independent scan with its report, and steps 1 and 2 of the levers finding (`git show --stat 7cbd97c`: 8 files, 971 lines added, 21 removed; `ui/notch.py`, `ui/tabs.py`, `tests/test_panel_fits_screen.py` (new), `tests/test_new_meeting_clean.py`, `INDEPENDENT_BUG_SCAN_2026-11-27.md` (new, now tracked) and the three living files). The checklist's status line, rows 31 to 34 of the timeline and Appendix A still said "not committed" and were corrected. The entries themselves keep their wording, which was true when written.
+- **Dependency files.** Unchanged: `requirements.txt` (PyQt6 only), `requirements-dev.txt` (adds pytest and pytest-qt), `pyproject.toml` (the same, plus the optional `ai`, `audio`, `hotkeys` and `live` extras and the pytest settings). No `setup.py`. `requirements-dev.txt` was installed; the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root with the walkthrough's recipe (`python3 -m venv`, `pip --isolated --no-cache-dir`, `TMPDIR` in a `.venv-tmp` folder inside the repo, deleted afterwards): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the same versions as the last five checkouts. `git status` stays clean before the document edits: `.venv/` and `.pytest_cache/` are ignored.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: **832 passed, 0 failed, 0 skipped** in 9.1 seconds, offline. This matches the last recorded result.
+- **Checklist totals recounted.** `grep -c '^- \[ \]'` gives 171 open and `grep -c '^- \[x\]'` gives 211, which with the one indented line is the 212 the status line says. Unchanged: 212 done and 171 open, of 383.
+- **Rule exception, reported.** The install and the suite ran as one background command. The tool harness saved its output in its own folder under the home directory, and that file was read once from there to get the result. Nothing else outside the repo was read or written. From now on a background command writes its output to a file inside the repo (lesson 149).
+- **Working rules restated by the owner.** The same as in the `alfred-alt` checkout, unchanged.
+
+### Candidates for the next item
+
+No high finding is open. Two findings are half done, and that decides the list this time: a started fix is finished before a new one is ranked (lesson 148). Each function named was opened in this session before the line was written (lesson 112). The owner chooses; nothing is started before that.
+
+| Rank | Candidate | Where | Read in the code today | Can it be proven offline |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Tall panel, step 2 of 3: the tab area scrolls when the panel is capped | §4.1 Medium; `_target_rect` and `content_height()` in `ui/notch.py` | `_target_rect` caps the height at the screen's bottom; `content_height()` still adds up the uncapped need; there is no `QScrollArea` in `ui/`. So text that step 1 cuts cannot be reached at all today, which is the one harm a user can meet in a call | Yes, with the `tall` fixture of `tests/test_panel_fits_screen.py` |
+| 2 | Levers finding, step 3 of 3: a test over every control on the tabs | §4.3 Medium (scan F5); `_start_clean` in `ui/notch.py`, `clear_levers()` and `clear_quote()` in `ui/tabs.py` | `_start_clean` now calls `clear_levers()`, `set_target()`, `clear_quote()` and `_clear_live_view()`; the tests still name the controls one by one. Tests only; it closes the finding | Yes |
+| 3 | A meeting end that fails while quitting is not retried | §4.3 Low (scan F8); `Session.stop` in `core/session.py` | The branch for a helper that is still pending joins it and returns; `_end_unended()` runs only in the `pending is None` branch, and a quit takes the first one (`stop(wait=False)`, then `stop()`). Not started; to be split into steps first | Yes, with a store that fails once |
+
+Left for after these: tall panel step 3 (the `OutBack` overshoot, the scroll position, a manual check), the other four low lines of §4.3, and the older candidates of the `alfred-alt` setup (amounts with a dot or comma, `SIGTERM`, Enter before any cue).
+
+### Status at the end of the session
+
+- **Committed:** everything through step 2 of the levers finding, as `7cbd97c`.
+- **Not committed:** this entry and the matching corrections in `TODO_CHECKLIST.md` (status line) and `PROJECT_WALKTHROUGH_AND_LESSONS.md` (a line in the setup recipe, lessons 148 and 149).
+- **Checklist totals:** unchanged, 212 done and 171 open, of 383. §4.1 at 6 of 22 fixed, §4.2 at 8 of 20, §4.3 at 0 of 7.
+- **Not verified:** unchanged (nothing on Windows, on a real display, with a microphone or against Groq).
+- **Nothing left running:** the background command has exited.
 
 ## 2026-11-27 — A new meeting empties the Smart Quoter (checklist §4.3 medium, step 2 of 3)
 
@@ -1791,6 +2103,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `7edb4a5` | 2026-11-27 18:32 | 2026-11-27 05:02 | `84cb282` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-base | The notch following screen changes, the record of the scan and the panel-sizing fix: `ui/notch.py`, `ui/widgets.py`, `tests/test_screen_changes.py`, `tests/test_panel_sizing.py`, the three living files; 715 tests |
 | `686eb20` | 2026-11-28 01:07 | 2026-11-27 11:37 | `7edb4a5` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-try | The closed-window fix, the session-state fix and the second bug check: `core/session.py`, `ui/notch.py`, `tests/test_close_ends_capture.py`, `tests/test_close_quits.py`, `tests/test_session_state_truth.py`, the three living files; 746 tests |
 | `f5174ee` | 2026-11-28 03:10 | 2026-11-27 13:40 | `686eb20` | Sync A.L.F.R.E.D. updates from alfred | The three privacy fixes and their follow-ups, the Save finding, both §4.1 medium findings and the model's price as a suggestion: `core/session.py`, `core/store.py`, `ui/bridge.py`, `ui/notch.py`, `ui/tabs.py`, `ui/widgets.py`, six new test files, the three living files; 817 tests |
+| `7cbd97c` | 2026-11-28 04:18 | 2026-11-27 14:48 | `f5174ee` | Sync A.L.F.R.E.D. updates from alfred-alt | Step 1 of the tall panel, the independent scan and its report, steps 1 and 2 of the levers finding: `ui/notch.py`, `ui/tabs.py`, `tests/test_panel_fits_screen.py`, `tests/test_new_meeting_clean.py`, `INDEPENDENT_BUG_SCAN_2026-11-27.md`, the three living files; 832 tests |
 
 Things a reader of `git log` should know:
 
@@ -1801,6 +2114,7 @@ Things a reader of `git log` should know:
 - **The screen-change work, the scan record and the panel-sizing fix are committed as `7edb4a5`** (checked 2026-11-27 in the `a.l.f.r.e.d-try` checkout; their entries still end with "not committed", which was true when they were written).
 - **The closed-window fix, the session-state fix and the second bug check are committed as `686eb20`** (checked 2026-11-27 in the `alfred` checkout; the same holds for their entries).
 - **Timeline rows 24 to 29 are committed as `f5174ee`** (checked 2026-11-27 in the `alfred-alt` checkout; their entries still end with "not committed", which was true when they were written).
+- **Timeline rows 31 to 34 are committed as `7cbd97c`** (checked 2026-11-27 in the `alfred-dev` checkout; the same holds for their entries).
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -1899,6 +2213,12 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 78 | The open panel could reach below the screen: Save Deal, the toast and the footer were out of view on a small laptop (step 1 of 3 of the §4.1 finding) | `_target_rect()` used the content's height with no upper limit | The height is capped at the available height less `TOP_OFFSET`, with the pill's height as a floor; the layout takes the shortfall from the tab area. Text that does not fit is cut until step 2 | `test_panel_fits_screen.py`, 8 tests, 5 failed first; three removals fail 5, 2 and 4 |
 | 79 | A new meeting kept the last client's ticked levers, so its deal was pre-filled and saved at their discounted price (found by the independent scan, F5; step 1 of 3) | `_start_clean()` reset the target and the live view, not the lever checkboxes | `NegotiationTab.clear_levers()`, called after the form has been read and before the target is reset | 4 tests in `test_new_meeting_clean.py`, 3 failed first; removing the call fails 3, moving it before the typed-value decision fails 1 |
 | 80 | A new meeting kept the last client's Smart Quoter choices, so the copied summary held their quote and stored it under the new meeting (F5, step 2 of 3) | `_start_clean()` did not touch the services, timeline or retainer | `NegotiationTab.clear_quote()` puts the tab back as it is built | 3 tests in `test_new_meeting_clean.py`, 2 failed first; four removals fail 2, 2, 1 and 1 |
+| 81 | On a capped panel the text in the cards was cut and could not be reached (tall panel, step 2 of 3) | Step 1 capped the window and nothing scrolled | Each tab page in a `QScrollArea`; a scroll bar allowed only while the window is capped | 14 tests in `test_panel_fits_screen.py`, all failed first; six removals fail 5, 1, 5, 17, 6 and 2 |
+| 82 | One long unbroken word widened the tab to 1,788px and took Start/Stop Listening off screen (introduced and caught inside step 2) | A scroll area never makes its widget narrower than the widget's minimum, and a wrapped label's minimum is its longest word | `page.setMinimumWidth(1)` in `scrolling()` | 2 tests, both failed against the first version of the fix |
+| 83 | The tests of "nothing of the last client is carried over" named the controls one by one, so a control added later was not covered (F5, step 3 of 3) | Each test listed what its own fix reset | One test that walks every widget on the tabs and the pill; what a new meeting keeps is written down with its values | Ten changes (seven reset lines removed, three controls added) each fail it |
+| 84 | A meeting end that failed while quitting was not retried (F8, step 1 of 2) | `Session.stop(wait=True)` retried only when no stop was under way, and at a quit one always is | The retry runs after the join in every case | `test_it_is_also_ended_by_the_stop_made_at_quit`, failed first; four changes back fail 1, 1, 2 and 3 |
+| 87 | The opening animation carried a capped panel 64px below the screen, and a nearly full one up to 50px (tall panel, step 3 of 9) | `OutBack` goes a tenth of the distance past its end value, and the end was the bottom of the screen or close to it | The bounce is kept only where a tenth of the height travelled fits below the end size; otherwise `OutCubic` | 12 tests in `test_panel_fits_screen.py`, 6 failed first; five changes back fail 6, 2, 3, 5 and 1 |
+| 88 | A scrolled tab kept its place, so a panel reopened, a tab switched to or a new meeting could show the bottom of the tab with Start/Stop Listening and the cue out of view (tall panel, step 4 of 9) | A scroll area keeps its position until told otherwise, and nothing told it | `ExpandedView.scroll_to_top()` on opening, on a tab switch and in `_start_clean` | 5 tests in `test_panel_fits_screen.py`, 3 failed first; four changes back fail 1, 1, 1 and 2 |
 
 ### Problems with tools and process
 
@@ -1917,6 +2237,8 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 65 | `QTest.mouseDClick()` looked like the way to test a double-click and tests nothing of the kind | It sends the `MouseButtonDblClick` event alone; a button needs the press and release before it and the release after | Probed first; the tests send the four events one by one |
 | 66 | A smoke run of `main.py` was left running for about a minute | `pkill -f 'python main.py'` matched nothing: the `.venv` interpreter re-executes as the framework's `Python` | Found with `pgrep`, its working folder checked, interrupted by process id. Keep the process id when starting it |
 | 76 | A product decision was built on the owner's "okay go on", and was not what the owner wanted | A reply to a message that held both a question with two options and a list of next steps was read as answering the question | The change was small and uncommitted and was replaced a turn later. A question that is the owner's to answer now waits for an answer that names an option |
+| 85 | A file outside the repo was read during a setup, and one scratch render ran with the real home folder | The tool harness keeps a background command's output under the home folder; the render script did not set `HOME` as the suite's fixture does | Both reported to the owner. Commands now run in the foreground or write under `.pytest_cache/`, and scratch scripts get `HOME` and `TMPDIR` inside the repo |
+| 86 | Eight new tests first failed on `AttributeError`, not on what they were written to show | They called `.widget()` on what was still a bare page | A helper asserts the type with a message; run again against the old code, all 14 failed on an assertion |
 
 ## Appendix C — How the suite grew
 
@@ -1957,5 +2279,10 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | The panel stops at the screen's bottom | 825 | 8 | `test_panel_fits_screen.py` |
 | A new meeting unticks the levers | 829 | 4 | none (`test_new_meeting_clean.py`) |
 | A new meeting empties the Smart Quoter | 832 | 3 | none (`test_new_meeting_clean.py`) |
+| The tab scrolls on a capped panel | 848 | 16 | none (`test_panel_fits_screen.py`: 8 to 24) |
+| One test over every control | 849 | 1 | none (`test_new_meeting_clean.py`) |
+| The stop made at quit retries | 850 | 1 | none (`test_store_failure_visible.py`: one renamed, one new) |
+| The opening bounce stays on the screen | 862 | 12 | none (`test_panel_fits_screen.py`: 24 to 36) |
+| A tab always opens at its top | 867 | 5 | none (`test_panel_fits_screen.py`: 36 to 41) |
 
 The run time stayed between 3.5 and 9 seconds throughout, because nothing waits on a network, a device or a fixed sleep.

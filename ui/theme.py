@@ -141,6 +141,12 @@ QCheckBox::indicator { width: 14px; height: 14px; border-radius: 4px;
 QCheckBox::indicator:hover { border-color: rgba(255, 255, 255, 0.4); }
 QCheckBox::indicator:checked { background-color: $emerald; border-color: $emerald; }
 
+QScrollBar:vertical { background: transparent; border: none; width: 8px; margin: 2px 2px 2px 0px; }
+QScrollBar::handle:vertical { background-color: rgba(255, 255, 255, 0.2); border-radius: 3px; min-height: 24px; }
+QScrollBar::handle:vertical:hover { background-color: rgba(255, 255, 255, 0.4); }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
+
 QProgressBar { background-color: #262626; border: none; border-radius: 3px; }
 QProgressBar::chunk { background-color: $emerald; border-radius: 3px; }
 """).substitute(_TOKENS)

@@ -166,10 +166,12 @@ class Session:
                 return
         if ending:
             self._finish(worker, meeting_id)
-        elif wait and pending is not None and pending is not threading.current_thread():
-            pending.join(FINISH_TIMEOUT_SECONDS)
-        elif wait and pending is None:
-            self._end_unended()  # the last chance before the application quits
+        elif wait:
+            if pending is not None and pending is not threading.current_thread():
+                pending.join(FINISH_TIMEOUT_SECONDS)
+            # The last chance before the application quits, and after the join: an end that
+            # the stop under way could not write is on the list only once that stop is done.
+            self._end_unended()
 
     def _finish(self, worker: threading.Thread | None, meeting_id: int | None) -> None:
         try:

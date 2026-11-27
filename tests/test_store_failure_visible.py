@@ -1,6 +1,7 @@
 """A database write that fails does not hide the live transcript or the advice."""
 
 import sqlite3
+import threading
 
 import pytest
 from PyQt6.QtWidgets import QLabel
@@ -117,9 +118,26 @@ def test_a_meeting_whose_end_failed_is_ended_when_the_next_one_starts(session, s
     assert before <= ended <= after
 
 
-def test_it_is_also_ended_by_the_stop_made_at_quit(session, store, monkeypatch):
+def test_it_is_also_ended_by_a_later_stop(session, store, monkeypatch):
     meeting, _ = stop_with_a_locked_database(session, store, monkeypatch)
-    session.stop()  # main() calls this once more when the window closes
+    session.stop()
+    assert open_meetings(store) == []
+
+
+def test_it_is_also_ended_by_the_stop_made_at_quit(session, store, monkeypatch):
+    """A quit is two stops: the closing window's, which does not wait, then main()'s, which finds
+    the first still releasing the microphone and waits for it. The first one's write then fails."""
+    failing(monkeypatch, store, "end_meeting")
+    released = threading.Event()
+    monkeypatch.setattr(session.audio, "stop", lambda: released.wait(10))
+    session.stop(wait=False)
+    helper = session._finisher
+    join = helper.join
+    monkeypatch.setattr(helper, "join", lambda timeout=None: (released.set(), join(timeout))[1])
+
+    session.stop()
+
+    assert not helper.is_alive() and session.events.named("error") == [(LOCKED,)]
     assert open_meetings(store) == []
 
 

@@ -5,7 +5,7 @@ import time
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtProperty
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton,
-                             QVBoxLayout, QWidget)
+                             QScrollArea, QVBoxLayout, QWidget)
 
 from ui import theme
 
@@ -134,6 +134,18 @@ def set_checked_silently(checkable, checked: bool) -> None:
     was_blocked = checkable.blockSignals(True)
     checkable.setChecked(checked)
     checkable.blockSignals(was_blocked)
+
+
+def scrolling(page) -> QScrollArea:
+    """`page` at its full height whatever room there is: what does not fit is scrolled to, not cut."""
+    area = QScrollArea()
+    area.setFrameShape(QFrame.Shape.NoFrame)
+    area.setWidgetResizable(True)  # the page gets the area's width and at least its own height
+    # A scroll area never makes its widget narrower than the widget's minimum, and a wrapped label's
+    # minimum is its longest word: one long word would push the right-hand buttons out of view.
+    page.setMinimumWidth(1)
+    area.setWidget(page)
+    return area
 
 
 def natural_height(widget, width: int) -> int:

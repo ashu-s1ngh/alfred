@@ -1,6 +1,7 @@
 """A new meeting never opens showing the previous meeting's cue, target, leverage or transcript."""
 
-from PyQt6.QtWidgets import QApplication, QLabel
+from PyQt6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QLabel, QLineEdit, QProgressBar,
+                             QWidget)
 
 from core.llm import Advice
 from core.session import Session
@@ -177,3 +178,71 @@ def test_a_start_that_is_refused_keeps_the_quote(wired_notch, fake_session):
     fake_session.state = "stopping"
     assert not wired_notch.start_listening()
     assert quoted(wired_notch) == before
+
+
+# ---- everything on the four tabs and the pill, so a control added later is covered without being listed
+
+PAGES = ("copilot", "negotiation", "deals", "privacy", "view_collapsed")
+# The owner's switches, not the client's: a muted session stays muted and a hidden notch stays hidden.
+OWNERS_SWITCHES = ("MuteBtn", "ScreenShareToggle")
+# All that a new meeting keeps: the details stay open, and they hold nothing of the last client.
+KEPT = {"copilot.QPushButton.WhyToggleBtn": ("Hide details ▴", False),
+        "copilot.QLabel.WhyDetails": ("No rationale yet.", True)}
+
+
+def controls(window):
+    for page in PAGES:
+        for number, widget in enumerate(getattr(window, page).findChildren(QWidget)):
+            yield f"{page}.{type(widget).__name__}.{widget.objectName() or number}", widget
+
+
+def everything(window) -> dict:
+    """What every button, checkbox, dropdown, field, bar and label shows."""
+    state = {}
+    for key, widget in controls(window):
+        if isinstance(widget, QAbstractButton):
+            state[key] = (widget.text(), widget.isChecked())
+        elif isinstance(widget, QComboBox):
+            state[key] = widget.currentIndex()
+        elif isinstance(widget, (QLabel, QLineEdit)):
+            state[key] = (widget.text(), not widget.isHidden())
+        elif isinstance(widget, QProgressBar):
+            state[key] = widget.value()
+    return state
+
+
+def use_everything(window, session) -> list:
+    """The last client's meeting with every control moved: each box ticked, each dropdown on its last
+    choice, each field typed in, the details opened, the model's price applied, the deal saved."""
+    moved = []
+    for key, widget in controls(window):
+        if isinstance(widget, QAbstractButton):
+            if not widget.isCheckable() or widget.objectName() in OWNERS_SWITCHES:
+                continue
+            widget.setChecked(True)
+        elif isinstance(widget, QComboBox):
+            widget.setCurrentIndex(widget.count() - 1)
+        elif isinstance(widget, QLineEdit):
+            widget.setText("9000")  # good as a name, a value and a next action
+        else:
+            continue
+        moved.append(key)
+    window.copilot.toggle_why()
+    last_clients_meeting(session)
+    window.use_suggested_target()
+    window.save_deal()
+    return moved
+
+
+def test_a_new_meeting_shows_what_a_first_one_did_and_what_it_keeps(wired_notch, fake_session):
+    assert wired_notch.start_listening()
+    fresh = everything(wired_notch)
+
+    moved = use_everything(wired_notch, fake_session)
+    used = everything(wired_notch)
+    assert moved and all(used[key] != fresh[key] for key in moved)
+    assert all(any(secret in str(value) for value in used.values()) for secret in SECRETS)
+
+    assert wired_notch.start_listening()
+    after = everything(wired_notch)
+    assert {key: after[key] for key in fresh if after[key] != fresh[key]} == KEPT

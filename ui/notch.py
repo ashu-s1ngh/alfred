@@ -11,8 +11,8 @@ if __package__ in (None, ""):  # run as `python ui/notch.py`
 from PyQt6.QtCore import QEasingCurve, QPropertyAnimation, QRect, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
-    QApplication, QButtonGroup, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QStackedWidget,
-    QVBoxLayout, QWidget,
+    QWIDGETSIZE_MAX, QApplication, QButtonGroup, QFrame, QGraphicsDropShadowEffect, QHBoxLayout,
+    QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from core import quoter
@@ -20,7 +20,7 @@ from ui import theme
 from ui.bridge import SessionBridge
 from ui.formatting import money, money_short
 from ui.tabs import CopilotTab, DealsTab, NegotiationTab, PrivacyTab
-from ui.widgets import StatusDot, button, label, natural_height, row
+from ui.widgets import StatusDot, button, label, natural_height, row, scrolling
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +32,7 @@ TAB_TITLES = ("Live copilot", "Negotiation •", "Deals CRM", "Privacy")
 BASE_SIZES = {"collapsed": (380, 42), "expanded": (560, 580)}
 SHADOW_PAD = 20
 TOP_OFFSET = 5
+OUT_BACK_OVERSHOOT = 0.1  # how far past its end value the opening bounce goes, as a share of the way there
 TOAST_MS = 3200
 TOAST_ERROR_CHARS = 160
 SIGNAL_POLL_MS = 200
@@ -211,9 +212,15 @@ class NotchWindow(QWidget):
         height = max(min(height, area.height() - TOP_OFFSET), BASE_SIZES["collapsed"][1] + 2 * SHADOW_PAD)
         return QRect(area.x() + (area.width() - width) // 2, area.y() + TOP_OFFSET, width, height)
 
+    def _fit_view(self, target: QRect) -> None:
+        if self.current_state == "expanded":
+            self.view_expanded.set_scrollable(
+                target.height() - 2 * SHADOW_PAD < self.view_expanded.content_height())
+
     def update_geometry(self, state, custom_height=None, first=False):
         self.current_state = state
         target = self._target_rect(state, custom_height)
+        self._fit_view(target)
         if first:
             self.setGeometry(target)
             return
@@ -222,8 +229,12 @@ class NotchWindow(QWidget):
             return
         self.anim.stop()
         opening = state == "expanded" and not custom_height
+        # The bounce carries the window past its end size. It is kept only where that stays on the
+        # screen: a capped panel, or one that nearly fills the screen, would dip below the bottom.
+        room = self._target_rect(state, height=QWIDGETSIZE_MAX).bottom() - target.bottom()
+        bounce = opening and (target.height() - self.height()) * OUT_BACK_OVERSHOOT <= room
         self.anim.setDuration(250 if custom_height else 350)
-        self.anim.setEasingCurve(QEasingCurve.Type.OutBack if opening else QEasingCurve.Type.OutCubic)
+        self.anim.setEasingCurve(QEasingCurve.Type.OutBack if bounce else QEasingCurve.Type.OutCubic)
         self.anim.setStartValue(self.geometry())
         self.anim.setEndValue(target)
         self.anim.start()
@@ -233,6 +244,7 @@ class NotchWindow(QWidget):
         if self._shut_down:
             return
         target = self._target_rect(self.current_state)
+        self._fit_view(target)
         if self.anim.state() == QPropertyAnimation.State.Running or target != self.geometry():
             self.anim.stop()
             self.setGeometry(target)
@@ -277,6 +289,7 @@ class NotchWindow(QWidget):
 
     def toggle_expand(self):
         if self.current_state == "collapsed":
+            self.view_expanded.scroll_to_top()
             self.stack.setCurrentWidget(self.view_expanded)
             self.update_geometry("expanded")
         else:
@@ -411,8 +424,8 @@ class NotchWindow(QWidget):
 
     def _start_clean(self) -> None:
         """Nothing of the last client is carried into a new meeting: not the live view, not a
-        target the owner applied or a lever ticked for them, not their quote, and not their saved
-        deal, which Save Deal would store again. A deal form that was edited since, or never
+        target the owner applied or a lever ticked for them, not their quote, not the place a tab
+        was scrolled to, and not their saved deal, which Save Deal would store again. A deal form that was edited since, or never
         saved, is the user's and stays."""
         try:
             saved = self._saved_deal is not None and self.deals.read() == self._saved_deal[0]
@@ -428,6 +441,7 @@ class NotchWindow(QWidget):
             self.deals.value_input.setText(value)
         self.negotiation.clear_quote()
         self._clear_live_view()
+        self.view_expanded.scroll_to_top()
 
     def show_toast(self, message: str) -> None:
         self.view_expanded.toast.setText(message)
@@ -697,7 +711,7 @@ class ExpandedView(QFrame):
         self.privacy_tab = PrivacyTab()
         self.tab_stack = QStackedWidget()
         for page in (self.copilot_tab, self.negotiation_tab, self.deals_tab, self.privacy_tab):
-            self.tab_stack.addWidget(page)
+            self.tab_stack.addWidget(scrolling(page))
         self.copilot_tab.content_changed.connect(self.refresh_size)
         self.negotiation_tab.content_changed.connect(self.refresh_size)
 
@@ -780,20 +794,34 @@ class ExpandedView(QFrame):
     def switch_tab(self, idx):
         self.tab_stack.setCurrentIndex(idx)
         self.tab_buttons[idx].setChecked(True)
+        self.scroll_to_top()
         self.refresh_size()
+
+    def scroll_to_top(self) -> None:
+        """A tab always opens at its top: when the panel opens, on a tab switch, in a new meeting.
+        Start/Stop Listening and the cue are there."""
+        for index in range(self.tab_stack.count()):
+            self.tab_stack.widget(index).verticalScrollBar().setValue(0)
 
     def content_height(self) -> int:
         """Height the panel needs for its chrome plus the current tab only."""
         self.ensurePolished()
         margins = self.contentsMargins()
         width = BASE_SIZES["expanded"][0] - margins.left() - margins.right()
-        parts = [self.header, self.nav, self.tab_stack.currentWidget(), self.footer]
+        parts = [self.header, self.nav, self.tab_stack.currentWidget().widget(), self.footer]
         if not self.toast.isHidden():
             parts.append(self.toast)
         return margins.top() + margins.bottom() + sum(natural_height(part, width) for part in parts)
 
     def refresh_size(self):
         self.request_resize.emit(self.content_height())
+
+    def set_scrollable(self, capped: bool) -> None:
+        """A scroll bar only when the panel ends at the screen's bottom with content left over.
+        A panel that fits is also shorter than its content while it animates open, and shows none."""
+        policy = Qt.ScrollBarPolicy.ScrollBarAsNeeded if capped else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        for index in range(self.tab_stack.count()):
+            self.tab_stack.widget(index).setVerticalScrollBarPolicy(policy)
 
     def show_db_state(self, connected: bool):
         self.db_badge.setText("Deals DB Connected" if connected else "Deals DB Offline")
