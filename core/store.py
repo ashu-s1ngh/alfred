@@ -162,9 +162,10 @@ class Store:
         return self._write("INSERT INTO meetings(title, started_at) VALUES(?, ?)",
                            (_text(title, "meeting title"), time.time()))
 
-    def end_meeting(self, meeting_id: int) -> None:
+    def end_meeting(self, meeting_id: int, ended_at: float | None = None) -> None:
+        """`ended_at` is for an end that could not be written when it happened. The first end wins."""
         self._write("UPDATE meetings SET ended_at = ? WHERE id = ? AND ended_at IS NULL",
-                    (time.time(), meeting_id))
+                    (time.time() if ended_at is None else ended_at, meeting_id))
 
     def list_meetings(self, limit: int = 20) -> list[dict]:
         return self._read("SELECT id, title, started_at, ended_at FROM meetings"

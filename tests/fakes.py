@@ -97,7 +97,7 @@ class FakeStore:
         self.meetings.append(row)
         return row["id"]
 
-    def end_meeting(self, meeting_id):
+    def end_meeting(self, meeting_id, ended_at=None):
         self.calls.append(("end_meeting", meeting_id))
 
     def list_meetings(self, limit=20):
@@ -150,7 +150,7 @@ class FakeStore:
 class FakeSession:
     """A running session whose events the test fires by hand with `emit`."""
 
-    EVENTS = ("transcript", "advice", "state", "error")
+    EVENTS = ("transcript", "advice", "state", "error", "recovered")
 
     def __init__(self, title="Acme discovery call"):
         self.title = title

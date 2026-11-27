@@ -26,13 +26,350 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 13 | 2026-11-27 | Bug and vulnerability scan (no code changed) | 22 findings listed in checklist §4.1: 2 high, 6 medium, 14 low | 707 | in `7edb4a5` |
 | 14 | 2026-11-27 | Panel-sizing fix (§4.1, first high finding) | `natural_height()` drops stale cached sizes before measuring; the panel fits new text at once | 715 | `7edb4a5` |
 | 15 | 2026-11-27 | New checkout set up (`a.l.f.r.e.d-try`) | A fresh environment, a proven baseline, the candidates for the next item laid out | 715 | none (documents only) |
-| 16 | 2026-11-27 | Closed-window fix, step 1 of 3 (§4.1, second high finding) | Closing the window stops the session: microphone released, meeting row ended. The app does not quit yet (step 2) | 719 | not committed |
-| 17 | 2026-11-27 | Closed-window fix, step 2 of 3 | Closing the window also quits the app; the finding is closed | 724 | not committed |
-| 18 | 2026-11-27 | Closed-window fix, step 3 of 3 | Tests for a close that comes from the window system; the real-key check written out as a manual item | 727 | not committed |
-| 19 | 2026-11-27 | Session-state fix, step 1 of 3 (§4.1, first medium finding) | A failed un-mute is shown truthfully and can be retried; the state after a failure is read from the microphone | 730 | not committed |
-| 20 | 2026-11-27 | Session-state fix, step 2 of 3 | A failure from the previous meeting's call no longer touches the new meeting | 732 | not committed |
-| 21 | 2026-11-27 | Session-state fix, step 3 of 3 | The state after a failure is chosen and set as one action; the finding is closed | 734 | not committed |
-| 22 | 2026-11-27 | Second bug check: a review of the two fixes and a hunt through the rest | 20 findings in checklist §4.2; the 5 in the fixes themselves fixed, 15 listed (3 medium, 12 low) | 746 | not committed |
+| 16 | 2026-11-27 | Closed-window fix, step 1 of 3 (§4.1, second high finding) | Closing the window stops the session: microphone released, meeting row ended. The app does not quit yet (step 2) | 719 | in `686eb20` |
+| 17 | 2026-11-27 | Closed-window fix, step 2 of 3 | Closing the window also quits the app; the finding is closed | 724 | in `686eb20` |
+| 18 | 2026-11-27 | Closed-window fix, step 3 of 3 | Tests for a close that comes from the window system; the real-key check written out as a manual item | 727 | in `686eb20` |
+| 19 | 2026-11-27 | Session-state fix, step 1 of 3 (§4.1, first medium finding) | A failed un-mute is shown truthfully and can be retried; the state after a failure is read from the microphone | 730 | in `686eb20` |
+| 20 | 2026-11-27 | Session-state fix, step 2 of 3 | A failure from the previous meeting's call no longer touches the new meeting | 732 | in `686eb20` |
+| 21 | 2026-11-27 | Session-state fix, step 3 of 3 | The state after a failure is chosen and set as one action; the finding is closed | 734 | in `686eb20` |
+| 22 | 2026-11-27 | Second bug check: a review of the two fixes and a hunt through the rest | 20 findings in checklist §4.2; the 5 in the fixes themselves fixed, 15 listed (3 medium, 12 low) | 746 | `686eb20` |
+| 23 | 2026-11-27 | New checkout set up (`alfred`) | A fresh environment, a proven baseline, the candidates for the next item laid out | 746 | none (documents only) |
+| 24 | 2026-11-27 | Three privacy fixes in one hour (§4.2 medium twice, §4.1 medium) | A double-click counts as one click on the capture controls; a new meeting opens clean; a failed call stays on the pill | 772 | not committed |
+| 25 | 2026-11-27 | Follow-ups to the three fixes | A "recovered" event ends the pill's "Error" after a silent call that works; a double-click on Save stores one deal (step 1 of 3 of the Save finding) | 778 | not committed |
+| 26 | 2026-11-27 | Save finding, steps 2 and 3 (§4.2 medium, closed) | An unchanged form is saved once; a saved form is not carried into the next meeting | 790 | not committed |
+| 27 | 2026-11-27 | First steps of two §4.1 medium findings | A model target below the floor is refused; a line or advice whose database write fails is still shown | 802 | not committed |
+| 28 | 2026-11-27 | Both §4.1 findings closed (second steps) | One target everywhere: the model's figure is never displayed; a meeting whose end failed is ended later with its real end time | 807 | not committed |
+| 29 | 2026-11-27 | The model's price as a suggestion (owner decision; replaces step 2 of row 28) | "AI suggests $21k" beside the target, at or above the floor only; a Use button makes it the target everywhere; the pricing rule revised | 817 | not committed |
+
+## 2026-11-27 — The model's price is a suggestion the owner can use (owner decision; replaces the "never displayed" step)
+
+### A short answer read as a choice, and corrected
+
+The entry below records that the owner's "okay go on" was taken as agreement to never display the model's figure. It was not agreement. The owner's next message asked to keep the other option if possible and to discuss first: the model is smart, it can judge a price where a static table cannot, and is the project not using retrieval over the agency's habits, so that it learns and prices better?
+
+Nothing was edited in that turn. The answer given, from the code:
+
+- **There is no retrieval yet.** `build_system_prompt()` pastes every `*.md` file in `context/` whole into the prompt, once, at launch. `context/context.md` is sample data with one fixed target ($18,500) and one floor ($14,000). No past deal and no meeting summary is given to the model, and nothing carries over from one call to the next. Those are open items in §2.8.
+- **The caution was never about the model being weak.** It reads what the client says. "Our budget is nine thousand" can become the number on the owner's pill in the middle of a sentence.
+- **A third design keeps the judgement and the control:** show the model's figure as its own labelled suggestion beside the agency's target when it is at or above the floor, and let one click make it the target.
+
+The owner chose that design ("ur suggestion"). The standing pricing rule in the checklist was rewritten to match, with the old wording kept beside it.
+
+### Step 3: the suggestion is shown, and moves nothing
+
+`CopilotTab.set_suggestion()` (`ui/tabs.py`) puts "AI suggests $21k" in a neutral badge to the left of the green target badge. `apply_advice()` (`ui/notch.py`) shows it when the model's figure is at or above the floor and differs from the current target; hides it when the next advice has no figure; and refuses a figure below the floor exactly as before (toast, log line, no badge). The pill, the target badge and the matrix do not move.
+
+| Decision | Chosen | Rejected | Why |
+| :--- | :--- | :--- | :--- |
+| How it looks | A neutral badge that names its source | The same green badge with a new number | Two numbers must not be confusable in a glance: green is the agency's, grey is the model's |
+| How long it lasts | As long as the advice it came with | Until replaced | A figure from three exchanges ago beside a new cue would look as if it belonged to it |
+| The same figure as the target | Not shown | Shown | There is nothing to suggest |
+| The collapsed pill | Unchanged | A second figure on the pill | 380 pixels, read at a glance; the pill shows the target that is in force. Listed as not done |
+
+All 10 tests failed first. Suite 809 passed. An offscreen render was looked at before going on.
+
+### Step 4: Use
+
+A `Use` button beside the suggestion calls `use_suggested_target()`. `NegotiationTab` now holds its target (`set_target()`), and `recalculate()` passes it to `quoter.negotiate()`, which always took a target and was only ever given the default. From that one call the matrix's target, the live quote and, through the existing `negotiation_changed` signal, the deal value follow; the window then sets the pill and the badge, hides the suggestion and says "Target set to $21,000". The floor does not move, so the margin warning still fires if the levers take an applied target under it.
+
+**A new meeting goes back to the agency's target.** A target applied for one client must not be where the next client's quote starts, and there is no other control to change it back. That reset rewrites the deal value, which exposed an ordering problem with the fix made earlier today: the "is this form still the saved deal" check has to be made before the target is reset, or a saved form whose value has just been rewritten no longer matches and is carried over. `_start_clean()` now does the three resets in a fixed order (decide, reset the target, reset or restore the form, clear the live view). A deal value the user typed ahead of the call is put back; one that only mirrored the matrix follows it.
+
+**The first render showed a word, not a button.** With the "link" style `Use` looked like plain text beside the badges. It was changed to the compact button style used by Stop Listening and rendered again. That made the row 6 pixels taller, so `set_suggestion()` now announces a content change and a test checks the panel's height with and without the button; with the announcement removed that test fails.
+
+**Tests.** 8 more, 7 failing first: the button present only with a suggestion; one click moving all five places and nothing moving before it; levers trading from the applied target; the applied target becoming what later suggestions are compared with; a forced figure under the floor not applied; a new meeting back at the agency's target; a typed deal value surviving that; the panel's size. Removed in turn: the floor check in `use_suggested_target()` (1 fails), the target reset (2), the "typed" test (1), the refusal's `target = None` (4), the content-change announcement (1). Suite 817 passed. `main.py` started and quit with exit code 0.
+
+### What this does not do
+
+- It does not make the model's price better. With the sample context it will mostly return $18,500. The improvement the owner is after needs the agency's real numbers in `context/`, past deals with their outcomes, saved meeting summaries and retrieval over them: §2.8, all open.
+- The system prompt still says to take prices only from the agency context. That is still right; a suggestion should be grounded in it.
+- The suggestion is not on the collapsed pill.
+
+### Status at the end of the session
+
+- **Suite:** 817 passed, 0 failed, 0 skipped in about 8 seconds, offline.
+- **Code changed in this entry:** `ui/notch.py` +20 net, `ui/tabs.py` +23 −2; `tests/test_target_guard.py` rewritten (8 to 18 tests).
+- **Checklist totals:** 211 done and 164 open, of 375 (one new done line in §1.3). §4.1 stays at 6 of 22 fixed.
+- **Decision recorded:** the pricing rule under "Standing project decisions", revised by the owner.
+- **Not committed:** today's seven entries in this checkout, on top of `686eb20`.
+- **Not verified:** unchanged; how the suggestion row looks on a real display.
+- **Nothing left running:** no background task, routine or agent. Checked again at the owner's request after this entry: no background task or monitor in this chat, no routine in this chat or in the account, no agent, and no ALFRED or pytest process alive. Nothing had to be stopped or deleted; two smoke runs and one earlier install were the only background commands of the day and each had already exited.
+
+## 2026-11-27 — One target everywhere, and a meeting that always gets its end (checklist §4.1 medium, both closed)
+
+The owner said go on. The two second steps were taken in order.
+
+### 1. The pill and the badge always show the matrix's target (model-target finding, step 2 of 2)
+
+**The decision, and how it was reached.** Step 1 left a question for the owner: let a model target at or above the floor move the matrix, or never display a model figure. The last reply recommended the second and gave the reason, the standing decision that no price is ever invented by the model. The owner's answer was "okay go on". That is taken as agreement, the reply said so before any code was changed, and the change is one line to reverse (pass `target` to `set_cue` again in `apply_advice`). It is recorded here as assumed and not as stated.
+
+**The fix** (`ui/notch.py`, net +1). `apply_advice()` calls `set_cue()` without a target. The pill, the cue badge, the Negotiation tab's "QUOTE TARGET" and the deal value now all come from `core/quoter.py`. A model figure under the floor still produces the toast and the log line from step 1: the figure is not shown, but the cue beside it may have been written around it, and the owner should know.
+
+**What it costs.** The model's anchor price is no longer visible anywhere. The prompt still asks for it, and it now only feeds the below-floor warning. If the model's anchor is wanted on screen later, it needs its own label that does not look like the agency's target.
+
+**Tests.** `tests/test_target_guard.py` went from 7 to 8: three targets at or above the floor, up to the parser's limit of 10,000,000, leave both badges at $18.5k; pill, badge and matrix show one figure. Four failed first; passing the target on again fails all 8. Two existing tests described the old behaviour: `test_apply_advice_drives_all_four_setters` looked for the model's "20" on the badge and now looks for the matrix's "18.5", and the "last client's secrets" in `tests/test_new_meeting_clean.py` lost their target, which can no longer be on screen. Suite 803 passed.
+
+### 2. A meeting whose end could not be written is ended later (database-write finding, step 2 of 2)
+
+**The bug.** `Session._finish()` tried `end_meeting` once. With the database locked at that moment, the meeting row kept an empty `ended_at` for ever; the error toast was the only trace.
+
+**The fix** (`core/session.py` +23, `core/store.py` +3 −2). `_finish()` reads the wall clock before it tries. On failure it keeps the meeting id and that time in `_unended`. `_end_unended()` writes the kept ends, oldest first, and is called in three places: at the next `start()`, at the start of the next `_finish()`, and in a waiting `stop()` on a session that is not running, which is the call `main()` makes at quit. `Store.end_meeting()` takes an optional `ended_at`; its `WHERE ended_at IS NULL` already made the first end win.
+
+| Decision | Chosen | Rejected | Why |
+| :--- | :--- | :--- | :--- |
+| When to retry | At the next start, stop and quit | A timer, or a loop with sleeps | A locked database is locked for longer than a sleep is worth, and SQLite has already waited 5 seconds inside the call. The next user action is a natural later moment and needs no thread |
+| The end time | The time the meeting really ended, kept with the id | The time of the retry | A meeting retried an hour later would look an hour longer |
+| A retry that fails | Logged, kept on the list | Announced again | It was announced when it happened; a second toast at the start of the next meeting says nothing new |
+| The lock | Its own small lock, inside which nothing else is taken | `_lock` | `_finish()` runs on a helper thread. Holding `_lock` across a database write there would freeze a Mute click for up to 5 seconds |
+
+**The first version failed its own third test.** The retry was wired into `start()` and the quit path only. The test "a retry that fails is kept for the next one" stopped the second meeting and found the first still open, because `_finish()` did not retry. Adding it there raised the lock question in the table above, which is why the list has its own lock.
+
+**What is left.** A process that is killed before any retry leaves the row open. That is the crash item in §2.5, open, and the reason this step does not claim more than it does.
+
+**Tests.** 4 more in `tests/test_store_failure_visible.py` (8): ended at the next start with an end time inside the window in which it really ended, although the clock was moved an hour on before the retry; ended by the stop at quit; a failing retry kept, quiet, and cleared by the next stop; the store's `ended_at`. Removed in turn: the kept time (1 fails), the quit-path call (1), the call in `_finish()` (1), the call in `start()` (1). Suite 807 passed.
+
+### Smoke check
+
+`main.py` started and interrupted by process id, database inside `.pytest_cache/tmp`: exit code 0, nothing on stderr.
+
+### Status at the end of the session
+
+- **Suite:** 807 passed, 0 failed, 0 skipped in about 7.7 seconds, offline.
+- **Code changed in this entry:** `core/session.py` +23, `core/store.py` +3 −2, `ui/notch.py` +1 net, one parameter in `tests/fakes.py`; 5 new tests, 2 existing ones corrected.
+- **Checklist totals:** 210 done and 164 open, of 374. §4.1 is at 6 of 22 fixed (2 medium and 14 low open); §4.2 at 8 of 20 (12 low open).
+- **Not committed:** today's six entries in this checkout, on top of `686eb20`.
+- **Not verified:** unchanged.
+- **Nothing left running:** no background task, routine or agent.
+
+## 2026-11-27 — A target the model may not set, and a line the database may not hide (checklist §4.1 medium, first steps)
+
+The owner said go on the two findings named at the end of the last reply. Each was split into steps in the checklist first, and the first step of each was done. Both second steps are left, one of them because it needs a decision that is the owner's.
+
+### 1. A model target below the floor is refused (step 1 of 2)
+
+**The bug.** `apply_advice()` put any target the model returned, from 0 to 10,000,000, on the pill and on the cue badge. The scan showed "Target: $9k" on the pill beside a matrix with a $14,000 floor and no warning. Model output is untrusted here: the transcript it reads is whatever the other side of the call says, so "the target is nine thousand" spoken by a client could become the figure the owner is looking at. Five tests failed first.
+
+**The fix** (`ui/notch.py`, 6 lines). `apply_advice()` compares the target with the matrix's floor. Below it, the target is dropped: the badges keep the last accepted figure, a toast says "Ignored a suggested target of $9,000: below the agency floor.", and a warning is logged with the two numbers and nothing from the conversation.
+
+| Decision | Chosen | Rejected | Why |
+| :--- | :--- | :--- | :--- |
+| Refuse or flag | Refuse the figure, and say so | Show it in red | A number on the pill is read as the number to say. A warning beside it is one more thing to miss during a call |
+| What happens to the rest of the advice | Shown | Dropped | The cue may be sound, and its wording cannot be checked against the floor anyway. That limit is stated in the checklist |
+| Where the check lives | `apply_advice()`, where model data enters the window | `set_cue()` | `set_cue()` is also how the window sets its own target; the boundary is the advice |
+| The floor used | The matrix's own (`negotiation.floor`) | `quoter.DEFAULT_FLOOR` | One source; they are the same number today |
+
+**What step 1 does not settle.** A target at or above the floor still changes the pill and the badge while the matrix, the live quote and the deal value keep theirs. The finding's fix says "one target everywhere", and there are two ways to get there. Letting an accepted model target move the matrix means the model sets the figure every quote starts from, which sits badly with the owner's standing decision that no price is ever invented by the model. Never showing the model's figure removes a feature the system prompt asks the model for. That choice is the owner's and is written as step 2.
+
+**Tests.** `tests/test_target_guard.py`, 7. `<=` in place of `<` fails the at-the-floor case; treating 0 as "no target" fails the zero case. One of yesterday's tests used a $9k target as the last client's "secret" and was moved to $21k.
+
+### 2. A database write that fails no longer hides the line (step 1 of 2)
+
+**The bug.** `Session._process()` wrote the transcript line before showing it. With the database locked or the disk full the write raised, the line never reached the screen and no advice was asked for, although the audio had already been sent to Groq. Three tests failed first.
+
+**The fix** (`core/session.py`, +20 −7). Both writes go through `_store()`, which catches the failure, reports it through `_report()` and returns False. The call goes on: the line is added to the conversation, shown, advised on, and the advice shown. `_process()` returns whether every write worked.
+
+**The part that took a second look.** The first run of the new window test failed: the pill went red and at once green again. Two rules written earlier today collided with the new behaviour. `step()` announced "recovered" after any `_process()` that returned, and the window cleared its mark on any transcript or advice; both assumed that a line on screen means the call worked. Now a line can be on screen and the write behind it failed. So `step()` announces recovery only when `_process()` says every write worked, and the window clears the mark on "recovered" alone. The session is the only place that knows, and the window no longer guesses. The test that said a transcript clears the mark was replaced by one that says it does not.
+
+| Decision | Chosen | Rejected | Why |
+| :--- | :--- | :--- | :--- |
+| Show first or store first | Store first, and show even if it fails | Show first, store after | The order on screen and in the record stays the same as before; only the failure path changed |
+| How the failure is reported | `_report()`, as any failed call | Only an error event | The back-off and the failure mark come with it, so a failing database is visible on the pill for as long as it fails |
+| The unsaved line | Kept in the conversation given to the advisor | Left out | The advice should be about what was said, not about what was stored |
+
+**What is lost, plainly.** The line or the advice is missing from the database. Nothing retries the write. And a failed `end_meeting` still leaves the meeting open: step 2.
+
+**Tests.** `tests/test_store_failure_visible.py`, 4, with a real store whose method is made to raise "database is locked" once. Announcing recovery regardless fails 2; the old direct write fails 2.
+
+### Smoke check
+
+`main.py` started on the offscreen platform with the database inside `.pytest_cache/tmp` and interrupted by process id: exit code 0, nothing on stderr.
+
+### Status at the end of the session
+
+- **Suite:** 802 passed, 0 failed, 0 skipped in about 7.6 seconds, offline.
+- **Code changed in this entry:** `core/session.py` +20 −7, `ui/notch.py` +6 −1 net; two new test files (11 tests), one test added and one replaced in `tests/test_call_failure_visible.py`, one value changed in `tests/test_new_meeting_clean.py`.
+- **Checklist totals:** 208 done and 166 open, of 374 (the margin-guard item in §2.6 is done). §4.1 stays at 4 of 22 fixed: both findings are open with one step done.
+- **Not committed:** today's five entries in this checkout, on top of `686eb20`.
+- **Not verified:** unchanged. A really locked or full database was not produced; the tests make the store's method raise.
+- **Nothing left running:** no background task, routine or agent.
+
+## 2026-11-27 — One deal per form: the Save finding closed (checklist §4.2 medium, steps 2 and 3 of 3)
+
+The owner said to go on. The two steps left under the Save finding were taken one after the other, each with its tests first and the whole suite after.
+
+### Step 2: an unchanged form is saved once
+
+**The bug.** Step 1 stopped a double-click. A second click a second later still wrote a second row, and the pipeline counted the deal twice. One test failed first.
+
+**The plan changed on reading the code.** The checklist said step 2 "needs an update in `core/store.py`": update the row instead of inserting. But if the form has not changed, the row an update would write is the row already there, apart from its timestamp. So nothing is written at all, and the store is untouched.
+
+**The fix** (`ui/notch.py`, 7 lines). `save_deal()` keeps `_saved_deal`, the form's values and the meeting id of the last deal it wrote. If the form and the meeting are both the same, it shows "Already saved · name · value" and returns. The values are remembered only after the store has returned, so a save that failed can be tried again.
+
+| Decision | Chosen | Rejected | Cost |
+| :--- | :--- | :--- | :--- |
+| What "the same deal" means | The same five form values and the same meeting | The same name | Two deals for one client in one meeting stay possible, by changing any field |
+| | | The same form in any meeting | The same placeholder form in two meetings is two real meetings |
+| What a repeat does | Nothing, and says so | An `UPDATE` | None: the content is identical. The toast must differ from "Saved", or the user cannot tell |
+| A corrected form | A new row | Updating the saved row | A typo fixed after saving leaves both rows. There is no list or edit screen yet (§1.5, open), so the window cannot ask which the user means. Accepted and written into the finding |
+
+**Tests.** `tests/test_save_deal_once.py`, 7: the repeat from both buttons with one row, one `deal_saved` signal and the new toast; each of three fields changed; another meeting; a failed save; only the last save remembered. Comparing the form without the meeting fails 1, comparing the name alone fails 3, remembering before the write fails 1. One existing test, `test_each_save_emits_its_own_deal_id`, saved the same form twice and expected two rows: it described the bug. It now changes the name between the two saves. Suite 785 passed.
+
+### Step 3: a saved form is not carried into the next meeting
+
+**The bug.** After a meeting whose deal was saved, the form still held that client. "Save Deal" on the Live copilot tab of the next meeting stored it again, under the new meeting. Two tests failed first.
+
+**The fix** (`ui/notch.py` 11 lines, `ui/tabs.py` 8). `start_listening()` calls `_drop_saved_deal_form()` beside `_clear_live_view()`, after the refusals and before `session.start()`. If the form still equals the last deal saved, `DealsTab.reset()` puts it back to what a first meeting shows: the session title, the negotiated value, an empty next action, the default probability and stage.
+
+**The decision that mattered.** Resetting the form on every start would have been four lines shorter and would destroy what the user typed. Someone who fills in the next client's name before pressing Start Listening must not lose it, and neither must someone who typed a deal and has not saved it yet. So the form is reset only when it is provably the last meeting's saved deal. The cost: a form typed in the last meeting and never saved is still there in the next one, and can be saved under it. That is the user's own unsaved text, and losing it is the worse of the two.
+
+**Tests.** 5 more: the form back to its fresh values; "Save Deal" in the next meeting storing nothing of the last client; an edited form kept; a never-saved form kept; a refused start keeping the form. Resetting unconditionally fails 2. Suite 790 passed.
+
+### Smoke check
+
+`main.py` started on the offscreen platform with the database inside `.pytest_cache/tmp`, interrupted by its process id after three seconds (lesson 117): exit code 0, nothing on stderr, nothing left running.
+
+### Status at the end of the session
+
+- **Suite:** 790 passed, 0 failed, 0 skipped in about 7.5 seconds, offline.
+- **Code changed in this entry:** `ui/notch.py` +17 −1, `ui/tabs.py` +8; one new test file (12 tests), one existing test corrected.
+- **Checklist totals:** 207 done and 167 open, of 374. §4.2 is at 8 of 20 fixed and has no medium finding left; §4.1 is at 4 of 22 with four medium findings open.
+- **Not committed:** today's four entries in this checkout, on top of `686eb20`: `core/session.py`, `ui/bridge.py`, `ui/notch.py`, `ui/tabs.py`, `ui/widgets.py`, four new test files, three edited ones and the three living files.
+- **Not verified:** unchanged (the manual double-click check, Windows, a real microphone, Groq).
+- **Nothing left running:** no background task, routine or agent.
+
+## 2026-11-27 — Follow-ups: the "recovered" event, and one deal per double-click
+
+The owner asked for the next steps named at the end of the last reply to be carried out. There were three. Two could be done here and one cannot be done by an agent at all, so this entry is two small steps and one line that stays open.
+
+### 1. Silence after a failed call no longer keeps "Error" on the pill (§4.1, the open line under the pill finding)
+
+**The gap.** The window cleared its failure mark on a transcript or on advice. A call that works but hears no words sends neither, so one failed call followed by a quiet room left "Error" on the pill until someone spoke.
+
+**The fix** (`core/session.py` 13 lines, `ui/bridge.py` 5, `ui/notch.py` 1). The session has a fifth event, `recovered`, with no arguments. `_report()` sets `_failing`; `step()` calls `_recovered(run)` after a `_process()` that did not raise, and that sends the event once and clears the flag. `start()` clears it too. The bridge carries it as a signal and the window's `_call_worked` is connected to it.
+
+**Decisions.**
+
+| Decision | Chosen | Rejected | Why |
+| :--- | :--- | :--- | :--- |
+| What to send | A new event, only after a failure, once | An event after every call that works | One event per five seconds for the whole meeting, crossing threads, to carry no news |
+| | | Sending "state: listening" again | `_set_state()` sends only changes, by design; the state did not change |
+| Where the flag lives | In the session, set and cleared under `_state_lock` | In the window alone | Only the session knows a silent call worked. The lock is the one `_report()` holds, so a failure and a recovery cannot interleave |
+| What counts as "worked" | A `_process()` that returned, for the meeting still running | Any `step()` | A `step()` with no audio to send made no call; a call from an earlier meeting says nothing about this one (the same staleness test the transcript uses) |
+
+**Tests.** 4 more in `tests/test_call_failure_visible.py` (13), all failing first: announced once and not twice; never without a failure and never without a call; not carried into a new meeting; and a real session in the window going red and back to green in silence. Removed in turn: the reset in `start()` (1 fails), the clearing in `_recovered()` (1), its condition (3), the connection in the window (1). Two existing tests named the old list of four events and were updated to five (`test_events_constant`, `test_bridge_exposes_the_five_signals`), and the test double gained the event. Suite 776 passed.
+
+### 2. A double-click on Save stores one deal (§4.2 medium, step 1 of 3)
+
+The Save finding has three parts, so it was split in the checklist before anything was written, and only the first was done. It is the part that the guard built an hour earlier already solves: `ClickGuard` on "Save Deal" and "Save to Deals Database & Pipeline" (`ui/tabs.py`, 2 lines). Two tests with a real store failed first with two rows and a pipeline count of 2. Suite 778 passed.
+
+What this does not fix, and the checklist says so: a second click after the double-click interval still inserts a second row (step 2, which needs an update in the store), and the form of the last client can still be saved under a new meeting (step 3).
+
+### 3. The manual double-click check
+
+Not done and cannot be: it needs a person at a real mouse and trackpad on Windows and on a Mac display. The line is in §3 of the checklist with the exact things to press.
+
+### Status at the end of the session
+
+- **Suite:** 778 passed, 0 failed, 0 skipped in about 7.4 seconds, offline, run after each of the two changes.
+- **Code changed in this entry:** `core/session.py` +13 −1, `ui/bridge.py` +5, `ui/notch.py` +1, `ui/tabs.py` +2; 6 new tests, 2 updated, one line in `tests/fakes.py`.
+- **Checklist totals:** 206 done and 168 open, of 374; steps under a finding are not counted. §4.1 stays at 4 of 22 fixed, §4.2 at 7 of 20, with the Save finding at step 1 of 3.
+- **Not committed:** this entry, the entry below and the setup entry, on top of `686eb20`.
+- **Not verified:** unchanged, plus the manual check above.
+- **Nothing left running:** no background task, routine or agent.
+
+## 2026-11-27 — Three privacy fixes in an hour: double-click, a clean new meeting, a failure that stays visible
+
+The owner said go on the list from the setup entry below, with security first, research allowed and one hour as the limit, and asked that it not become a heavy task. So the three ranked candidates were taken in order, each as its own small step with its tests written and seen failing first, and the session stopped there. All three are in `ui/`; `core/` was not touched.
+
+### Research, and what was probed here
+
+One web search on how Qt reports a double-click on a button, then two probes on this machine, because the answer decides the whole design:
+
+- A window system sends a double-click as four events: press, release, **`MouseButtonDblClick`**, release. `QAbstractButton` treats the third like a press, so `clicked` fires twice. This is the finding in §4.2.
+- The usual advice for telling a click from a double-click is to delay the single click with a timer until the double-click interval has passed (the Python wiki's PyQt page and the Qt forum both give it). Rejected: Mute and Stop are privacy actions and must act at once, not 400 ms later.
+- `QApplication.doubleClickInterval()` is 400 ms on this machine.
+- Probe 1: `QTest.mouseDClick()` sends **only** the `MouseButtonDblClick` event, no press or release around it, and a button that gets it alone emits no click. A test that uses it by itself proves nothing about a double-click. The tests here send the four events one by one.
+- Probe 2: two `QTest.mouseClick()` calls are stamped 500 ms apart by QTest, so they are not a double-click either.
+
+### Step 1: a double-click counts as one click (§4.2 medium)
+
+**The bug, reproduced first.** Five tests failed on the old code: a double-click on Mute ended un-muted, on Stop ended with a new meeting started, and with a real `Session` the microphone was open again in both cases.
+
+**The fix.** `ClickGuard` in `ui/widgets.py` (30 lines), an event filter installed on a button. It drops the `MouseButtonDblClick` event, and it drops a left press that comes within the double-click interval of the last press it let through. It is put on three buttons in `ui/tabs.py`: Start/Stop Listening, Mute, and the screen-share toggle (the same bug: a double-click hid the notch and showed it again).
+
+**Decisions and what they cost.**
+
+| Decision | Chosen | Rejected | Cost |
+| :--- | :--- | :--- | :--- |
+| Where to stop the second click | An event filter on the button, so only real mouse events are judged | A time check inside `toggle_listening()` and `set_muted()` | None found. The handlers stay plain, and `click()` in code and the keyboard are unaffected, so the 746 existing tests did not change |
+| When to act | On the first click, at once | Waiting out the interval to see if a second click comes | None for privacy; this is the reason for the design |
+| Which clicks to drop | Every click of the burst after the first, whatever it would do | Only clicks that would turn capture on | A deliberate Stop within 400 ms of a Start is dropped. Accepted: nobody reads "Stop Listening" and reacts in 400 ms, and the other rule makes a double-click on Start begin and end a meeting every time |
+| Two rules, not one | The event type **and** a clock | The event type alone | Qt reports the third click of a burst as a plain press, so the type alone lets a triple click through. The clock is `time.monotonic`, replaceable on the guard for tests |
+| A dropped click | Does not restart the interval | Restarting it | With a restart, a button that bounces could never be clicked |
+
+**Tests.** `tests/test_double_click.py`, 11. Proof that each rule is needed: with the event-type rule removed 7 fail, with the clock rule removed 3 fail, with the accepted time never recorded 3 fail; with the guard taken off the screen-share toggle its test fails.
+
+### Step 2: a new meeting opens clean (§4.2 medium)
+
+**The bug, reproduced first.** After a meeting with a cue, a $9k target, leverage, a rationale with a source name and a transcript line, Start Listening left all of it on screen under "● Listening", and Enter copied the old cue to the clipboard. Three tests failed, one with a real `Session`.
+
+**The fix** (`ui/notch.py`, 11 lines). The four placeholder lines in `_attach_session()` became `_clear_live_view()`, which also puts the target back to the matrix's own target on the cue badge and on the pill. `start_listening()` calls it after the two refusals ("not set up", "still ending the last meeting") and **before** `session.start()`.
+
+**Decisions.** The view is cleared when the next meeting starts, not when the last one stops, so the last advice stays readable for the wrap-up; it is the "Listening" badge over another client's content that is the harm. It is cleared before `start()` and not after, so nothing the new meeting says can be wiped by the reset; a test makes the session speak during `start()` and fails with the two lines swapped. The cost: if the microphone then fails to start, the old content is already gone. The deal form is not reset; that belongs to the open Save finding in §4.2 and was left alone.
+
+**Tests.** `tests/test_new_meeting_clean.py`, 6.
+
+### Step 3: a failed call stays visible (§4.1 medium)
+
+**The bug.** `Session._report()` sends "error", the error, and at once "listening" again, because the microphone is still on. The only lasting sign was a toast in the expanded panel, gone after 3.2 seconds. With a bad key the pill pulsed green for the whole meeting.
+
+**The fix** (`ui/notch.py`, 24 lines). An error that arrives while a meeting is under way sets `_call_failed`. While it is set and the state is "listening", the pill reads "Error" with a steady red dot (the pulse means "listening and working") and the status line reads "Listening, but the last call failed". The header badge and the footer still say "● Listening" and "● Mic: On": the microphone **is** on, and saying otherwise would be the opposite untruth. The flag is cleared by the next transcript or advice, by a mute or un-mute click, and by a new meeting.
+
+**What is left open, and why it was not done.** A call that works but hears no words sends no event, so after one failure followed by silence the pill keeps "Error" until someone speaks. That errs on the safe side, but it is not exact. The exact fix needs a new event from `Session.step()` through `ui/bridge.py` and the test double, which is a change to `core/` and was more than this session's limit allowed. It is an open line under the finding in the checklist.
+
+**Tests.** `tests/test_call_failure_visible.py`, 9, one with a real `Session` whose first call fails and second works. Four one-line removals (the flag never shown, never cleared by a mute click, set outside a meeting, not cleared by advice) each fail one test.
+
+### Smoke check, and a process that outlived it
+
+`main.py` was started for real on the offscreen platform with `ALFRED_DB_PATH` inside `.pytest_cache/tmp`, and quit with SIGINT: exit code 0. The first attempt to send the signal used `pkill -f 'python main.py'` and matched nothing, because the `.venv` interpreter re-executes as the framework's `Python` (capital P); the app ran on for about a minute until it was found with `pgrep`, checked to have this repo as its working folder, and interrupted by process id. The database file was removed afterwards.
+
+### Status at the end of the session
+
+- **Suite:** 772 passed, 0 failed, 0 skipped in about 7.4 seconds, offline (`TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`), run after every change.
+- **Code changed** (`git diff --numstat`): `ui/notch.py` +35 −6, `ui/widgets.py` +36 −2, `ui/tabs.py` +4 −1; three new test files, 26 tests.
+- **Checklist totals:** 205 done and 169 open, of 374. §4.1 is at 4 of 22 fixed, §4.2 at 7 of 20. Two open lines were added: the silence case above, and a manual check of the double-click with a real mouse and trackpad.
+- **Not committed:** everything in this entry and the setup entry below, on top of `686eb20`.
+- **Not verified:** a real double-click on Windows or on a Mac display (the tests send Qt's own events on the offscreen platform), and everything in the standing list (Windows, a real microphone, Groq).
+- **Nothing left running:** no background task, routine or agent; no ALFRED or pytest process.
+
+## 2026-11-27 — New checkout set up (`alfred`), candidates for the next item (no code changed)
+
+A setup session in a fresh checkout, `alfred` (origin `ashu-s1ngh/alfred`), with `main` at `686eb20` and a clean working tree. No code file was edited; the owner asked for the environment, a reading of the three living files and of the code, and a short list of what to do next.
+
+- **What `686eb20` contains.** The seven entries below that end with "not committed": the closed-window fix (three steps), the session-state fix (three steps) and the second bug check with its five fixes (`git show --stat 686eb20`: `core/session.py`, `ui/notch.py`, `tests/test_close_ends_capture.py`, `tests/test_close_quits.py`, `tests/test_session_state_truth.py` and the three living files; 1,143 lines added, 46 removed). The checklist's status line, rows 16 to 22 of the timeline and Appendix A still said "not committed" and were corrected. Read against the code: `closeEvent` ends capture and quits in a `finally`, and `Session._report` takes `_state_lock`, as the entries say.
+- **Dependency files.** `requirements.txt` (PyQt6 only), `requirements-dev.txt` (adds pytest and pytest-qt) and `pyproject.toml` (the same, plus the optional `ai`, `audio`, `hotkeys` and `live` extras, and the pytest settings). There is no `setup.py`. `requirements-dev.txt` was installed; the optional live-call packages were not, since no test needs them.
+- **Environment.** A new `.venv` in the repo root with the walkthrough's recipe (`python3 -m venv`, `pip --isolated --no-cache-dir`, `TMPDIR` in a `.venv-tmp` folder inside the repo, deleted afterwards): Python 3.15.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the same versions as the last three checkouts.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: **746 passed, 0 failed, 0 skipped** in 7.6 seconds, offline. This matches the last recorded result.
+- **Working rules restated by the owner.** The same four as before (concise offline tests with network, API and hardware calls mocked; `.venv` and `TMPDIR` inside the repo root; concise replies with no unsolicited offers; the three living files kept current in detail; any next step in its own named section at the end of a reply), with one made sharper: a large or multi-part task is never attempted in one turn. It is split into atomic subtasks in `TODO_CHECKLIST.md` and a turn completes only the immediate step.
+
+### Candidates for the next item
+
+No high finding is open. The ranking is the one the last setup session used: harm to the user first, then what can be finished offline. Privacy comes before data, and data before appearance. The owner chooses; nothing is started before that, and the chosen item is split into steps under its checklist line first.
+
+| Rank | Candidate | Where | Why it is here | Can it be proven offline |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | A double-click on "Mute listening" or "Stop Listening" turns the microphone back on | §4.2 Medium; `toggle_listening` and `set_muted` in `ui/notch.py`, the mute button in `ui/tabs.py` | Privacy, and the easiest to hit by accident: the user believes capture is off while it is on. `toggle_listening` acts on whatever the state is at the second click | Yes, with two clicks through pytest-qt and the fake session |
+| 2 | A new meeting opens showing the previous meeting's cue, target, leverage and transcript | §4.2 Medium; `start_listening` in `ui/notch.py` | Privacy between clients. Read in this session: `start_listening` calls `session.start()` and updates the state and the timer, and resets no label | Yes, with the fake session |
+| 3 | A failing call is never shown while the notch is collapsed | §4.1 Medium; the pill in `ui/notch.py` | With a bad key or no network the pill shows a green "Listening" for the whole meeting while nothing is transcribed | Yes, with `fake_session.emit("error", …)` |
+| 4 | The other open medium findings: a failed database write hiding the transcript (§4.1), every Save click writing another deal (§4.2), a model target on the pill unchecked (§4.1), a panel taller than the screen (§4.1) | §4.1, §4.2 | Data loss or something untrue on screen | Yes. The dropdown lists in screen shares (§4.1) need real Windows |
+| 5 | The three missing guard tests (§3), and the decisions made and not built: the meeting title (§1.2), the system-font chain (§1.8), a way to quit (§1.1) | §1, §3 | Small, or already settled by the owner | Yes; fonts need a real display to judge |
+
+### Status at the end of the session
+
+- **Committed:** everything through the second bug check, as `686eb20`.
+- **Not committed:** this entry and the matching corrections in `TODO_CHECKLIST.md` (status line, working rules) and `PROJECT_WALKTHROUGH_AND_LESSONS.md` (a ground rule, a line in the setup recipe, lesson 112).
+- **Checklist totals:** unchanged, 202 done and 170 open, of 372.
+- **Not verified:** unchanged (nothing on Windows, on a real display, with a microphone or against Groq).
+- **Nothing left running:** no background task, routine or agent.
 
 ## 2026-11-27 — Second bug check: the two fixes reviewed, the rest hunted (checklist §4.2)
 
@@ -1183,6 +1520,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `78dfc1f` | 2026-11-27 15:39 | 2026-11-27 02:09 | `16f2d78` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-next | The toggle shortcut and the documentation-audit fixes: `ui/notch.py`, `core/store.py`, two test files, the three living files; 652 tests |
 | `84cb282` | 2026-11-27 16:58 | 2026-11-27 03:28 | `78dfc1f` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-lab | The pulse on the listening dot and the documentation audit: `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_pulse_dot.py`, the three living files; 672 tests |
 | `7edb4a5` | 2026-11-27 18:32 | 2026-11-27 05:02 | `84cb282` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-base | The notch following screen changes, the record of the scan and the panel-sizing fix: `ui/notch.py`, `ui/widgets.py`, `tests/test_screen_changes.py`, `tests/test_panel_sizing.py`, the three living files; 715 tests |
+| `686eb20` | 2026-11-28 01:07 | 2026-11-27 11:37 | `7edb4a5` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-try | The closed-window fix, the session-state fix and the second bug check: `core/session.py`, `ui/notch.py`, `tests/test_close_ends_capture.py`, `tests/test_close_quits.py`, `tests/test_session_state_truth.py`, the three living files; 746 tests |
 
 Things a reader of `git log` should know:
 
@@ -1191,6 +1529,7 @@ Things a reader of `git log` should know:
 - **The entries below this point were written before the commits existed**, which is why several end with "not committed". Those lines were true when written; this table is where to look for what is committed now.
 - **The pulse and the documentation audit are committed as `84cb282`** (corrected 2026-11-27; this bullet used to say they were in the working tree only).
 - **The screen-change work, the scan record and the panel-sizing fix are committed as `7edb4a5`** (checked 2026-11-27 in the `a.l.f.r.e.d-try` checkout; their entries still end with "not committed", which was true when they were written).
+- **The closed-window fix, the session-state fix and the second bug check are committed as `686eb20`** (checked 2026-11-27 in the `alfred` checkout; the same holds for their entries).
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -1273,6 +1612,19 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 59 | An exception in the window's clean-up during a close left the session listening behind a hidden window (found by review of fix 54/55; no real trigger today) | `_end_capture()` and `QApplication.quit()` came after `shutdown()` with nothing to guarantee they ran | Both moved into a `finally` | `test_a_clean_up_that_raises_still_ends_capture_and_quits`; fails without the change |
 | 60 | A meeting started at the instant a previous meeting's failure was being reported was shown "Error" for a moment (found by review of fix 57; forced interleaving only) | The staleness check and the state change in `_report()` were separate actions | The whole report is one action under `_state_lock`; "stale" and "running" are read together | `test_a_meeting_started_while_an_old_failure_is_being_reported_is_left_alone`; fails without the change |
 | 61 | Tests that passed with the fix half removed (found by changing one line at a time in a scratch copy) | The first tests of the session-state fix exercised the mute flag, not the new microphone flag; the race test clicked after the choice it was meant to race | 12 tests added or reshaped, each run against the one-line change it is for | Nine one-line changes, each now failing a named test |
+| 62 | A double-click on Mute, on Stop or on the screen-share toggle undid itself: the microphone came back on, or the notch was shown to the call again | Qt delivers a double-click as two clicks, and all three buttons toggle | `ClickGuard`, an event filter on the three buttons: the `MouseButtonDblClick` event and any left press within the double-click interval of the last accepted press are dropped | `test_double_click.py` (11); 5 failed before the fix, and each of the guard's rules removed in turn fails 3 to 7 |
+| 63 | A new meeting opened on the previous client's cue, target, leverage, rationale and transcript, under a green "Listening" badge; Enter copied the old cue | `start_listening()` started the session and reset no label | `_clear_live_view()` called just before `session.start()` | `test_new_meeting_clean.py` (6); 3 fail without the change, 1 more with the reset moved after `start()` |
+| 64 | With a bad key or no network the pill pulsed a green "Listening" for the whole meeting while nothing was transcribed | The session returns to "listening" at once after a failed call, since the microphone is still on, and the only lasting sign was a 3-second toast in the expanded panel | A `_call_failed` flag in the window: red "Error" on the pill and a status line until a transcript, advice, a mute click or a new meeting clears it | `test_call_failure_visible.py` (9); four one-line removals each fail one. Silence after one failure kept the mark: problem 67 |
+| 67 | After one failed call followed by a quiet room the pill kept "Error" until someone spoke | A call that works but hears no words sent no event, so the window could not know | A fifth session event, `recovered`, sent once by `step()` when a call of the current meeting works after a failure; carried by the bridge to `_call_worked` | 4 more tests in `test_call_failure_visible.py`; all failed first, and four one-line removals fail 1 to 3 each |
+| 68 | A double-click on either Save button stored the deal twice and the pipeline counted it twice (step 1 of 3 of the Save finding) | Two clicks, and every save is an `INSERT` | `ClickGuard` on both buttons. A slow second click still inserts: problem 69 | 2 more tests in `test_double_click.py` with a real store; both failed first |
+| 69 | A second click on Save, however slow, wrote the same deal again (step 2) | Every save is an `INSERT`, and nothing remembered what had been saved | The window keeps the form and meeting of the last deal written; the same again writes nothing and says "Already saved" | `test_save_deal_once.py` (7); 1 failed first, three weaker comparisons fail 1 to 3 |
+| 70 | "Save Deal" in a new meeting stored the previous client's saved deal under it (step 3) | The deal form was filled once, when the session was attached, and never again | A form still equal to the last saved deal is reset when a meeting starts; an edited or unsaved form is kept | 5 more tests in `test_save_deal_once.py`; 2 failed first, an unconditional reset fails 2 |
+| 71 | Any target the model returned was shown on the pill and the cue badge, down to $0, beside a matrix with a $14,000 floor | `apply_advice()` passed the target on unchecked | A target below the matrix's floor is refused, with a toast and a log line; the last accepted target stays (step 1; targets above the floor still differ from the matrix: open) | `test_target_guard.py` (7); 5 failed first |
+| 72 | With the database locked, a transcribed line never reached the screen and no advice was asked for | `_process()` wrote before it showed, and the write raised | Writes go through `_store()`, which reports the failure and lets the call go on (step 1; a failed `end_meeting` is open) | `test_store_failure_visible.py` (4); 3 failed first |
+| 73 | The first version of fix 72 turned the pill red and at once green | Two rules from earlier the same day took "a line on screen" to mean "the call worked": `step()` announced recovery after any call that returned, and the window cleared its mark on any transcript | Recovery is announced only when every write worked; the window clears on "recovered" alone | `test_a_step_whose_write_failed_is_not_announced_as_recovered`, `test_a_line_or_advice_alone_does_not_clear_it` |
+| 74 | A model target at or above the floor replaced the figure on the pill and the cue badge while the matrix kept its own (step 2 of fix 71) | `apply_advice()` passed the model's target to `set_cue()` | It passes none: one target everywhere, from `core/quoter.py` | `test_target_guard.py` (8); 4 failed first, and passing it on again fails all 8 |
+| 75 | A meeting whose `end_meeting` failed kept an empty end time for ever (step 2 of fix 72) | `_finish()` tried once and only announced the failure | The id and the real end time are kept and written at the next start, stop or quit; `Store.end_meeting(ended_at=)` | 4 more tests in `test_store_failure_visible.py`; all failed first, four removals fail 1 each |
+| 77 | Resetting the target for a new meeting made a saved deal form look edited, so it would have been carried into the next meeting (caught while writing the reset, before any test failed) | The reset rewrites the deal value, and the "still the saved deal" check ran after it | `_start_clean()` decides first, then resets the target, then resets or restores the form | `test_a_new_meeting_goes_back_to_the_agency_target`, and the step 3 tests in `test_save_deal_once.py`, which fail with the target reset removed |
 
 ### Problems with tools and process
 
@@ -1288,6 +1640,9 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 49 | Reverting a file with `git stash` to prove new tests also removed other uncommitted work | A stash takes the whole file | Reverse a patch of just the change, or patch the file in memory and restore it |
 | 50 | A status line said work was uncommitted after it had been committed | The line was written before `78dfc1f` and never revisited | Corrected; statements about git are now checked against `git log` |
 | 51 | A recurring test routine was set up and removed three times | A local schedule has no owner and keeps costing | Removed each time; hosted CI is the open item |
+| 65 | `QTest.mouseDClick()` looked like the way to test a double-click and tests nothing of the kind | It sends the `MouseButtonDblClick` event alone; a button needs the press and release before it and the release after | Probed first; the tests send the four events one by one |
+| 66 | A smoke run of `main.py` was left running for about a minute | `pkill -f 'python main.py'` matched nothing: the `.venv` interpreter re-executes as the framework's `Python` | Found with `pgrep`, its working folder checked, interrupted by process id. Keep the process id when starting it |
+| 76 | A product decision was built on the owner's "okay go on", and was not what the owner wanted | A reply to a message that held both a question with two options and a list of next steps was read as answering the question | The change was small and uncommitted and was replaced a turn later. A question that is the owner's to answer now waits for an answer that names an option |
 
 ## Appendix C — How the suite grew
 
@@ -1312,5 +1667,18 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | Session-state fix, step 2 | 732 | 2 | none (`test_session_state_truth.py`) |
 | Session-state fix, step 3 | 734 | 2 | none (`test_session_state_truth.py`) |
 | Second bug check: follow-ups to the two fixes | 746 | 12 | none (9 in `test_session_state_truth.py`, 3 in `test_close_ends_capture.py`) |
+| Double-click guard | 757 | 11 | `test_double_click.py` |
+| A clean new meeting | 763 | 6 | `test_new_meeting_clean.py` |
+| A failed call stays visible | 772 | 9 | `test_call_failure_visible.py` |
+| The "recovered" event | 776 | 4 | none (`test_call_failure_visible.py`) |
+| One deal per double-click | 778 | 2 | none (`test_double_click.py`) |
+| An unchanged form is saved once | 785 | 7 | `test_save_deal_once.py` |
+| A saved form is not carried over | 790 | 5 | none (`test_save_deal_once.py`) |
+| Target guard | 797 | 7 | `test_target_guard.py` |
+| A failed write does not hide the line | 802 | 5 | `test_store_failure_visible.py` (4), plus 1 in `test_call_failure_visible.py` |
+| One target everywhere | 803 | 1 | none (`test_target_guard.py`: 2 added, 1 removed) |
+| A failed meeting end is retried | 807 | 4 | none (`test_store_failure_visible.py`) |
+| The model's price as a suggestion | 809 | 2 | none (`test_target_guard.py` rewritten: 8 to 10) |
+| The Use button | 817 | 8 | none (`test_target_guard.py`) |
 
-The run time stayed between 3.5 and 6 seconds throughout, because nothing waits on a network, a device or a fixed sleep.
+The run time stayed between 3.5 and 7.5 seconds throughout, because nothing waits on a network, a device or a fixed sleep.

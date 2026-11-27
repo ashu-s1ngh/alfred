@@ -78,7 +78,7 @@ def stop_sessions():
 # --- basics -------------------------------------------------------------------------------
 
 def test_events_constant():
-    assert EVENTS == ("transcript", "advice", "state", "error")
+    assert EVENTS == ("transcript", "advice", "state", "error", "recovered")
 
 
 def test_a_new_session_is_idle(store):

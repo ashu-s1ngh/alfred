@@ -12,7 +12,9 @@ from core.audio import AudioChunk, AudioSource, SoundDeviceAudioSource
 from core.llm import Advisor, GroqAdvisor, build_system_prompt
 from core.stt import GroqTranscriber, Transcriber
 
-EVENTS = ("transcript", "advice", "state", "error")
+# "recovered" has no arguments: a call has worked again after one that failed. It is the only
+# sign of that when nobody is speaking, since a call that hears no words sends nothing else.
+EVENTS = ("transcript", "advice", "state", "error", "recovered")
 IDLE_WAIT_SECONDS = 0.05
 ERROR_WAIT_SECONDS = 1.0
 JOIN_TIMEOUT_SECONDS = 5.0
@@ -48,6 +50,9 @@ class Session:
         self._muted = False
         self._audio_on = False  # the source was started and not stopped since: the mic is open
         self._failures = 0
+        self._failing = False  # a call of this meeting failed and none has worked since
+        self._unended: list[tuple[int, float]] = []  # meetings whose end could not be written
+        self._unended_lock = threading.Lock()  # nothing else is taken while it is held
         self._started_at: float | None = None
         self._stopped_at: float | None = None
 
@@ -77,10 +82,12 @@ class Session:
                 return self.meeting_id
             if self._finisher is not None:
                 raise RuntimeError("the previous meeting is still stopping")
+            self._end_unended()
             self.meeting_id = self.store.start_meeting(self.title)
             self._running = True
             self._stop = threading.Event()
             self._lines.clear()
+            self._failing = False
             self._started_at, self._stopped_at = self._clock(), None
             thread = None
             if threaded and self.audio is not None:
@@ -103,7 +110,8 @@ class Session:
             chunk = self.audio.read_chunk()
             if chunk is None:
                 return False
-            self._process(chunk, run)
+            if self._process(chunk, run):
+                self._recovered(run)
         except Exception as exc:
             self._report(exc, recover=True, run=run)
         return True
@@ -160,21 +168,41 @@ class Session:
             self._finish(worker, meeting_id)
         elif wait and pending is not None and pending is not threading.current_thread():
             pending.join(FINISH_TIMEOUT_SECONDS)
+        elif wait and pending is None:
+            self._end_unended()  # the last chance before the application quits
 
     def _finish(self, worker: threading.Thread | None, meeting_id: int | None) -> None:
         try:
             self._stop_audio()
             if worker is not None and worker.is_alive() and worker is not threading.current_thread():
                 worker.join(JOIN_TIMEOUT_SECONDS)
+            ended_at = time.time()
+            self._end_unended()
             try:
                 self.store.end_meeting(meeting_id)
             except Exception as exc:
+                with self._unended_lock:
+                    self._unended.append((meeting_id, ended_at))
                 self._emit("error", exc)
         finally:
             with self._state_lock:
                 with self._lock:
                     self._finisher = None
                 self._set_state("stopped")
+
+    def _end_unended(self) -> None:
+        """Write the ends that failed, each with the time its meeting really ended. A failure
+        here is logged, not announced: it was announced when it first happened, and the
+        meeting stays on the list for the next start, stop or quit."""
+        with self._unended_lock:
+            while self._unended:
+                meeting_id, ended_at = self._unended[0]
+                try:
+                    self.store.end_meeting(meeting_id, ended_at)
+                except Exception as exc:
+                    log.warning("Meeting %s is still not ended (%s)", meeting_id, type(exc).__name__)
+                    return
+                self._unended.pop(0)
 
     def _run(self, stop: threading.Event) -> None:
         while not stop.is_set():
@@ -188,21 +216,34 @@ class Session:
     def _capturing(self) -> bool:
         return self._running and not self._muted and self._audio_on and self.audio is not None
 
-    def _process(self, chunk: AudioChunk, run: threading.Event) -> None:
+    def _process(self, chunk: AudioChunk, run: threading.Event) -> bool:
+        """Transcribe, store, show, advise. False if a database write failed along the way."""
         text = (self.transcriber.transcribe(chunk) or "").strip() if self.transcriber else ""
         if not text or not self._capturing() or run is not self._stop:
-            return
+            return True
         speaker = _SPEAKERS.get(chunk.source, chunk.source)
-        self.store.log_transcript(speaker, text, self.meeting_id)
+        stored = self._store(run, self.store.log_transcript, speaker, text, self.meeting_id)
         self._lines.append(f"{speaker}: {text}")
         self._emit("transcript", speaker, text)
         if self.advisor is None:
-            return
+            return stored
         advice = self.advisor.advise(list(self._lines))
         if run.is_set() or run is not self._stop or not (advice.cue or advice.bullets):
-            return
-        self.store.log_advice(list(advice.bullets) or [advice.cue], self.meeting_id)
+            return stored
+        stored &= self._store(run, self.store.log_advice, list(advice.bullets) or [advice.cue],
+                              self.meeting_id)
         self._emit("advice", advice)
+        return stored
+
+    def _store(self, run: threading.Event, write: Callable[..., Any], *args: Any) -> bool:
+        """A write that fails is reported and the call goes on: the audio has already been sent,
+        so the line and the advice are still shown, though they will be missing from the record."""
+        try:
+            write(*args)
+        except Exception as exc:
+            self._report(exc, recover=True, run=run)
+            return False
+        return True
 
     def _start_audio(self) -> bool:
         if self.audio is not None:
@@ -236,6 +277,7 @@ class Session:
                 log.info("A call from an earlier meeting failed (%s)", type(exc).__name__)
                 return
             self._failures += 1
+            self._failing = True
             if running:  # a call that fails after stop() must not leave the session in "error"
                 self._set_state("error")
             self._emit("error", exc)
@@ -244,6 +286,12 @@ class Session:
                 # sets its own state after changing the microphone, so it lands wholly before this
                 # (and is read here) or wholly after (and has the last word).
                 self._set_state(self._resting_state())
+
+    def _recovered(self, run: threading.Event) -> None:
+        with self._state_lock:  # the lock _report() holds, so the two cannot interleave
+            if self._failing and run is self._stop and not run.is_set():
+                self._failing = False
+                self._emit("recovered")
 
     def _resting_state(self) -> str:
         """The state to return to after a failure, read from the microphone and not assumed."""

@@ -8,6 +8,7 @@ class SessionBridge(QObject):
     advice = pyqtSignal(object)
     state = pyqtSignal(str)
     error = pyqtSignal(str)
+    recovered = pyqtSignal()
 
     def __init__(self, session, parent=None):
         super().__init__(parent)
@@ -16,6 +17,7 @@ class SessionBridge(QObject):
         session.subscribe("advice", self._on_advice)
         session.subscribe("state", self._on_state)
         session.subscribe("error", self._on_error)
+        session.subscribe("recovered", self._on_recovered)
 
     @property
     def active(self) -> bool:
@@ -36,6 +38,9 @@ class SessionBridge(QObject):
 
     def _on_error(self, exc):
         self._forward("error", str(exc) or type(exc).__name__)
+
+    def _on_recovered(self):
+        self._forward("recovered")
 
     def _forward(self, name, *args):
         if not self._active:

@@ -58,6 +58,11 @@ STATE_VIEWS = {
     "demo": ("● Demo", "neutral", "Sample content · not listening", "● Mic: Off"),
 }
 
+# A call that failed during a meeting: the microphone is still on, so the state returns to
+# "listening" at once. The pill and the status line keep showing the failure until a call works.
+CALL_FAILED_PILL = ("Error", "red")
+CALL_FAILED_STATUS = "Listening, but the last call failed"
+
 # Collapsed pill mode text; idle, stopped and unknown states show the product mode.
 PILL_MODE = "Live Copilot"
 PILL_MODES = {"listening": "Listening", "muted": "Muted", "stopping": "Stopping", "error": "Error",
@@ -87,6 +92,8 @@ class NotchWindow(QWidget):
         self._capture_hidden = False
         self._shown_once = False
         self._shut_down = False
+        self._call_failed = False
+        self._saved_deal = None  # the form and meeting of the last deal written, to save it once
 
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
                             | Qt.WindowType.Tool)
@@ -139,6 +146,7 @@ class NotchWindow(QWidget):
         self.copilot.estimate_btn.clicked.connect(self.open_negotiation)
         self.copilot.save_deal_btn.clicked.connect(self.save_deal)
         self.copilot.listen_btn.clicked.connect(self.toggle_listening)
+        self.copilot.use_suggestion_btn.clicked.connect(self.use_suggested_target)
         self.negotiation.quote_changed.connect(self.quote_changed)
         self.negotiation.negotiation_changed.connect(self._show_negotiated_value)
         self.negotiation.log_deal_btn.clicked.connect(self.log_deal_from_quote)
@@ -167,16 +175,15 @@ class NotchWindow(QWidget):
         self.bridge.advice.connect(self.apply_advice)
         self.bridge.state.connect(self._show_session_state)
         self.bridge.error.connect(self._show_session_error)
+        # Not on a transcript or advice: a line is shown even when storing it failed.
+        self.bridge.recovered.connect(self._call_worked)
 
         title = getattr(session, "title", "")
         if title:
             self.view_expanded.subtitle.setText(title)
             self.deals.name_input.setText(title)
         self.deals.action_input.clear()
-        self.copilot.set_cue(LIVE_CUE)
-        self.copilot.set_leverage(*LIVE_LEVERAGE)
-        self.copilot.set_rationale(())
-        self.copilot.set_transcript_text(LIVE_TRANSCRIPT)
+        self._clear_live_view()
         self._show_session_state(getattr(session, "state", "idle"))
         self._show_elapsed()
         self.clock.start()
@@ -327,12 +334,39 @@ class NotchWindow(QWidget):
     def set_rationale(self, lines, sources=()) -> None:
         self.copilot.set_rationale(lines, sources)
 
+    def _clear_live_view(self) -> None:
+        """Placeholders in place of the cue, target, leverage, rationale and transcript."""
+        self.set_cue(LIVE_CUE, self.negotiation.negotiation.target)
+        self.copilot.set_suggestion(None)
+        self.set_leverage(*LIVE_LEVERAGE)
+        self.set_rationale(())
+        self.copilot.set_transcript_text(LIVE_TRANSCRIPT)
+
     def apply_advice(self, advice) -> None:
-        self.set_cue(advice.cue or self.copilot.cue_text.text(), advice.target)
+        # Model output is untrusted: what it reads is whatever is said on the call. Its price is
+        # shown as a labelled suggestion and never replaces the target, which stays the matrix's.
+        # One under the floor is refused and called out, since the cue beside it may lean on it.
+        target, own = advice.target, self.negotiation.negotiation
+        if target is not None and target < own.floor:
+            log.warning("Ignored a suggested target of %s: below the agency floor of %s", target, own.floor)
+            self.show_toast(f"Ignored a suggested target of {money(target)}: below the agency floor.")
+            target = None
+        self.copilot.set_suggestion(None if target == own.target else target)
+        self.set_cue(advice.cue or self.copilot.cue_text.text())
         if advice.leverage or advice.directive:
             self.set_leverage(advice.leverage or self.copilot.leverage_badge.text(),
                               advice.directive or self.copilot.leverage_text.text())
         self.set_rationale(advice.rationale or advice.bullets, advice.sources)
+
+    def use_suggested_target(self):
+        """The owner accepts the model's price: the matrix, the quote and the deal value follow."""
+        amount = self.copilot.suggested_amount
+        if amount is None or amount < self.negotiation.negotiation.floor:
+            return
+        self.negotiation.set_target(amount)
+        self.copilot.set_suggestion(None)
+        self.set_cue(self.copilot.cue_text.text(), amount)
+        self.show_toast(f"Target set to {money(amount)}")
 
     def copy_cue(self):
         if self.current_state == "expanded" and self.current_tab() != TAB_COPILOT:
@@ -354,9 +388,13 @@ class NotchWindow(QWidget):
         if self.store is None:
             self.show_toast("No database connected. Deal not saved.")
             return
+        meeting_id = getattr(self.session, "meeting_id", None)
         try:
             deal = self.deals.read()
-            deal_id = self.store.save_deal(**deal, meeting_id=getattr(self.session, "meeting_id", None))
+            if (deal, meeting_id) == self._saved_deal:  # every save is a new row: do not repeat it
+                self.show_toast(f"Already saved · {deal['name']} · {money(deal['value'])}")
+                return
+            deal_id = self.store.save_deal(**deal, meeting_id=meeting_id)
         except ValueError as exc:
             self.show_toast(str(exc))
             return
@@ -364,8 +402,26 @@ class NotchWindow(QWidget):
             log.exception("Saving the deal failed")
             self.show_toast(f"Could not save the deal ({type(exc).__name__}).")
             return
+        self._saved_deal = (deal, meeting_id)
         self.deal_saved.emit(int(deal_id))
         self.show_toast(f"Saved to Deals DB · {deal['name']} · {money(deal['value'])}")
+
+    def _start_clean(self) -> None:
+        """Nothing of the last client is carried into a new meeting: not the live view, not a
+        target the owner applied for them, and not their saved deal, which Save Deal would store
+        again. A deal form that was edited since, or never saved, is the user's and stays."""
+        try:
+            saved = self._saved_deal is not None and self.deals.read() == self._saved_deal[0]
+        except ValueError:
+            saved = False
+        value = self.deals.value_input.text()
+        typed = value != money(self.negotiation.negotiation.current)  # else it only mirrors the matrix
+        self.negotiation.set_target(quoter.DEFAULT_TARGET)  # this also rewrites the deal value
+        if saved:
+            self.deals.reset(getattr(self.session, "title", ""), self.negotiation.negotiation.current)
+        elif typed:
+            self.deals.value_input.setText(value)
+        self._clear_live_view()
 
     def show_toast(self, message: str) -> None:
         self.view_expanded.toast.setText(message)
@@ -386,9 +442,13 @@ class NotchWindow(QWidget):
     def _show_session_state(self, state):
         badge, tone, status, footer = STATE_VIEWS.get(state, STATE_VIEWS["idle"])
         self.view_expanded.show_listening_state(badge, tone, footer)
+        failing = self._call_failed and state == "listening"
+        mode = PILL_MODES.get(state, PILL_MODE)
+        if failing:
+            (mode, tone), status = CALL_FAILED_PILL, CALL_FAILED_STATUS
         self.view_collapsed.show_tone(tone)
-        self.view_collapsed.show_mode(PILL_MODES.get(state, PILL_MODE))
-        self.view_collapsed.set_pulsing(state in PULSE_STATES and not self._shut_down)
+        self.view_collapsed.show_mode(mode)
+        self.view_collapsed.set_pulsing(state in PULSE_STATES and not failing and not self._shut_down)
         self.copilot.set_status(status)
         self.copilot.show_listening(state in RUNNING_STATES, self.listening_available(),
                                     stopping=state == "stopping")
@@ -397,6 +457,14 @@ class NotchWindow(QWidget):
 
     def _show_session_error(self, message):
         self.show_toast(f"Session error: {message[:TOAST_ERROR_CHARS]}")
+        if self.is_listening():
+            self._call_failed = True
+            self._show_session_state(self.session.state)
+
+    def _call_worked(self, *_):
+        if self._call_failed:
+            self._call_failed = False
+            self._show_session_state(self.session.state)
 
     def listening_available(self) -> bool:
         return getattr(self.session, "audio", None) is not None
@@ -418,6 +486,10 @@ class NotchWindow(QWidget):
         if self.session.state == "stopping":
             self.show_toast("Still ending the last meeting. Try again in a moment.")
             return False
+        # Before start(), so nothing from the last client is on screen under "Listening" and
+        # nothing the new meeting says is wiped.
+        self._start_clean()
+        self._call_failed = False
         try:
             self.session.start()
         except Exception as exc:
@@ -447,6 +519,7 @@ class NotchWindow(QWidget):
     def set_muted(self, muted: bool) -> None:
         state = "muted" if muted else "demo"
         if self.session is not None:
+            self._call_failed = False  # a failure before this click says nothing about what follows
             self.session.set_muted(bool(muted))
             state = getattr(self.session, "state", state)
         self._show_session_state(state)

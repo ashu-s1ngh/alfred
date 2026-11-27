@@ -607,6 +607,7 @@ def test_each_save_emits_its_own_deal_id(wired_notch, fake_store, qtbot):
     seen = []
     wired_notch.deal_saved.connect(seen.append)
     child(wired_notch, "CommitDealBtn", QPushButton).click()
+    child(wired_notch, "DealNameInput", QLineEdit).setText("Globex")  # an unchanged form is saved once
     child(wired_notch, "SaveDealBtn", QPushButton).click()
     assert seen == [41, 42]
     assert len(fake_store.deals) == 2
@@ -732,7 +733,7 @@ def test_apply_advice_drives_all_four_setters(notch):
                     rationale=("Deadline is fixed", "No competing bid"), sources=("context.md",))
     notch.apply_advice(advice)
     assert "Hold at the target and trade scope." in child(notch, "CueText", QLabel).text()
-    assert "20" in child(notch, "TargetBadge", QLabel).text()
+    assert "18.5" in child(notch, "TargetBadge", QLabel).text()  # the matrix's target, not the model's
     assert "Medium Power" in child(notch, "LeverageBadge", QLabel).text()
     assert "Trade scope, not price." in child(notch, "LeverageText", QLabel).text()
     why = all_text(child(notch, "WhyDetails"))
@@ -765,9 +766,9 @@ def test_setters_work_while_collapsed_and_show_after_expanding(notch):
 
 # --- session bridge -----------------------------------------------------------------------
 
-def test_bridge_exposes_the_four_signals():
+def test_bridge_exposes_the_five_signals():
     assert issubclass(SessionBridge, QObject)
-    for name in ("transcript", "advice", "state", "error"):
+    for name in ("transcript", "advice", "state", "error", "recovered"):
         assert isinstance(getattr(SessionBridge, name), pyqtSignal)
 
 

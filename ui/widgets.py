@@ -1,8 +1,11 @@
 """Small widget factories so the tab modules read as layout, not styling."""
 
-from PyQt6.QtCore import Qt, pyqtProperty
+import time
+
+from PyQt6.QtCore import QEvent, QObject, Qt, pyqtProperty
 from PyQt6.QtGui import QColor, QPainter
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton,
+                             QVBoxLayout, QWidget)
 
 from ui import theme
 
@@ -69,6 +72,37 @@ def button(text, name=None, variant=None, checkable=False) -> QPushButton:
         widget.setProperty("variant", variant)
     widget.setCheckable(checkable)
     return widget
+
+
+class ClickGuard(QObject):
+    """Makes a burst of mouse clicks on one button count as a single click.
+
+    Qt delivers a double-click as two clicks, so on a button that toggles, the second click
+    undoes the first: a double-click on Mute or Stop would turn the microphone back on. The
+    first click is acted on at once and later ones inside the double-click interval are dropped.
+    Clicks made in code (`click()`) and from the keyboard are not mouse events and pass.
+    """
+
+    def __init__(self, button, clock=time.monotonic):
+        super().__init__(button)
+        self.clock = clock
+        self._accepted_at = None
+        button.click_guard = self
+        button.installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        kind = event.type()
+        if kind == QEvent.Type.MouseButtonDblClick:
+            return True
+        if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            now = self.clock()
+            # Qt reports the third click of a burst as a plain press, hence the clock. A dropped
+            # press does not restart the interval, or a bouncing button could never be clicked.
+            if (self._accepted_at is not None
+                    and now - self._accepted_at < QApplication.doubleClickInterval() / 1000):
+                return True
+            self._accepted_at = now
+        return False
 
 
 def card(kind="dark", margin=12, spacing=6, horizontal=False):

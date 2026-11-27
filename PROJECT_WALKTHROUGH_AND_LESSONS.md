@@ -219,6 +219,7 @@ Limits to know: the writer lock is inside one process and does nothing for a sec
 | `advice` | an `Advice` | Advice with a cue or bullets was stored |
 | `state` | the new state | The state changed (never sent twice for the same state) |
 | `error` | the exception | A provider, the store or a subscriber failed |
+| `recovered` | none | A call of the current meeting worked after one that failed. Sent once per failure streak; it is the only sign of recovery when nobody is speaking |
 
 A callback runs on whichever thread caused the event: the worker for transcripts and advice, the helper for "stopped", the caller's thread for a state caused by a click. If a callback raises, `_emit()` logs it and sends an `error` event; a failing `error` callback is only logged, so it cannot loop.
 
@@ -393,7 +394,7 @@ Every colour and font is a constant in `ui/theme.py`. The constants are substitu
 | `card` | `QFrame` | dark, raised, inset, ghost |
 | `state` | `#ScreenShareStatus` | hidden, unavailable |
 
-Qt does not re-read a style rule when a property changes, so `theme.set_property()` sets the value and then un-polishes and re-polishes the widget. `ui/widgets.py` has the factories (`label`, `button`, `card`, `row`), `natural_height()` for measuring, and `StatusDot`, the one widget that paints itself and takes its colour from `theme.SIGNAL_COLORS` instead of the style sheet.
+Qt does not re-read a style rule when a property changes, so `theme.set_property()` sets the value and then un-polishes and re-polishes the widget. `ui/widgets.py` has the factories (`label`, `button`, `card`, `row`), `natural_height()` for measuring, `ClickGuard`, which makes a burst of mouse clicks on one button count as one (it is on Start/Stop Listening, Mute, the screen-share toggle and the two Save buttons), and `StatusDot`, the one widget that paints itself and takes its colour from `theme.SIGNAL_COLORS` instead of the style sheet.
 
 `label()` sets plain-text format on every label it makes. That one line is the defence against HTML in a transcript or in model output.
 
@@ -515,6 +516,7 @@ Known defects in these paths, found by the scan of 2026-11-27 and not fixed yet,
 - **Everything stays inside the repo root.** The `.venv`, pip's and pytest's temp files (`TMPDIR`) and any throwaway database for a manual start; nothing is read or created outside it.
 - **One checklist item at a time, in steps.** An item that is heavy or long is split into steps under its line in `TODO_CHECKLIST.md` and the steps are ticked as they finish. Agents are capped: at most two at once, each on its own file and reporting in at most three points, and never more than four (both set by the owner 2026-11-27; once four have been used in a session, the lead does the work alone).
 - **Lay out the choices, then wait.** A setup session edits no code. It lists the candidates for the next item with the reason for each, and the owner picks. Any next step a reply mentions goes in its own named section at the end of the reply, so it cannot be missed in the body.
+- **Never a large task in one turn.** A large or multi-part task is split into atomic subtasks under its line in `TODO_CHECKLIST.md`; a turn completes only the immediate step and leaves the rest for later turns (restated by the owner 2026-11-27 in the `alfred` checkout).
 
 ## How to run it today
 
@@ -537,7 +539,7 @@ TMPDIR="$PWD/.venv-tmp" .venv/bin/python -m pip install --no-cache-dir -r requir
 rm -rf .venv-tmp
 ```
 
-`uv` is faster but keeps its cache in the home folder, so it is not used here. Adding `--isolated` to the `pip install` line also makes pip ignore any per-user configuration file and `PIP_*` environment variables, so the install depends on nothing outside the repo but the package index (used for the `a.l.f.r.e.d-try` checkout, 2026-11-27).
+`uv` is faster but keeps its cache in the home folder, so it is not used here. Adding `--isolated` to the `pip install` line also makes pip ignore any per-user configuration file and `PIP_*` environment variables, so the install depends on nothing outside the repo but the package index (used for the `a.l.f.r.e.d-try` checkout and again for the `alfred` checkout, 2026-11-27; `requirements-dev.txt` is the one file to install, `pyproject.toml` lists the same packages and there is no `setup.py`).
 
 | Start command | Result |
 | :--- | :--- |
@@ -578,7 +580,7 @@ TMPDIR="$PWD/.pytest_cache/tmp" .venv/bin/python -m pytest -q
 
 ## Testing approach
 
-The suite is pytest plus pytest-qt and runs offline: 746 tests in 20 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
+The suite is pytest plus pytest-qt and runs offline: 817 tests in 26 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
 
 | File | What it covers |
 | :--- | :--- |
@@ -603,6 +605,12 @@ The suite is pytest plus pytest-qt and runs offline: 746 tests in 20 files (the 
 | `tests/test_close_ends_capture.py` | Closing the window ends capture: the session is stopped without waiting, a real session releases the microphone and ends its meeting row, a failing stop does not block the close, the preview closes with no session |
 | `tests/test_session_state_truth.py` | The session's state after a failure: a failed un-mute never shows "listening", never reads the closed device and can be retried, in the session and in the window; a failure from the previous meeting's call leaves the new meeting alone; a click during a report keeps the last word |
 | `tests/test_close_quits.py` | Closing the window quits the app: stop then quit, a close arriving from the window system in three forms, the preview, `run_app()` returning on a close, a close outside the event loop, and the real `main.py` in a subprocess closed while listening |
+| `tests/test_double_click.py` | A double-click counts as one click on Mute, Stop, Start and the screen-share toggle, sent as the four events a window system sends; a third fast click; a click after the interval; a real session whose microphone stays closed |
+| `tests/test_new_meeting_clean.py` | A new meeting opens on the placeholders, the last one stays readable until then, a refused start keeps the view, and the view is cleared before `start()` |
+| `tests/test_call_failure_visible.py` | A failed call stays on the pill and the status line while the microphone is still reported as on, and what clears it |
+| `tests/test_save_deal_once.py` | One deal per form: a repeat save of an unchanged form writes nothing; a changed form, another meeting and a retry after a failure do write; a saved form is cleared at the next meeting and an edited or unsaved one is kept |
+| `tests/test_target_guard.py` | The model's price: refused below the floor, shown as a labelled suggestion at or above it without moving the target, and applied everywhere by the Use button; a new meeting goes back to the agency's target |
+| `tests/test_store_failure_visible.py` | A failed database write still shows the line and the advice, is reported, and keeps the failure on the pill until a write works; a meeting whose end could not be written is ended later with its real end time |
 | `tests/test_hardening.py` | The audit fixes: plain-text labels, limits on model output, the client-safe quote summary, the privacy disclosure, private database files, the `.env` location, amount caps, quote logging |
 
 **Offscreen Qt.** `tests/conftest.py` defaults `QT_QPA_PLATFORM` to `offscreen` before anything creates a `QApplication`. No test creates its own application; pytest-qt's `qtbot` and `qapp` own it.
@@ -921,6 +929,47 @@ A review later the same day tightened two of these. The report is now locked fro
 
 Taken together the three cases gave the session one sentence it can now keep: the state it reports after a failure is read from the real microphone, for the meeting the failure belongs to, in a single locked action.
 
+### The capture controls: one click per burst, a clean start, a failure that stays (2026-11-27)
+
+Three privacy findings, fixed in one session in `ui/` only. Each is a case of the screen or a button saying one thing while the microphone or the content was another.
+
+**A double-click.** Qt sends a double-click as press, release, `MouseButtonDblClick`, release, and a button turns that into two clicks. On a button that toggles, the second click undoes the first: Mute un-muted, Stop started a new meeting, "Hide island in screen share" showed the notch again. `ClickGuard` (`ui/widgets.py`) is an event filter on those three buttons. It drops the double-click event, and any left press within `QApplication.doubleClickInterval()` of the last press it accepted.
+
+| Decision | Chosen | Rejected | Cost |
+| :--- | :--- | :--- | :--- |
+| Where | An event filter on the button | A time check in the click handlers | None found; `click()` in code and the keyboard never reach the filter, so no existing test changed |
+| When the first click acts | At once | After the interval, the textbook way to tell a click from a double-click | None; a privacy action must not wait 400 ms |
+| What is dropped | Every later click of the burst | Only clicks that would turn capture on | A deliberate Stop within 400 ms of a Start is dropped |
+| How a burst is recognised | The event type and a clock | The event type alone | The third click of a burst is a plain press to Qt; the clock catches it |
+
+**A new meeting.** `start_listening()` now calls `_clear_live_view()` just before `session.start()`: cue, both target badges, leverage, rationale and transcript go back to their placeholders. Before `start()`, so that the old client's words are never under a "Listening" badge and the new meeting's first words are never wiped. At the start of the next meeting and not at the end of the last, so the advice can still be read after the call.
+
+**A failed call.** The session goes back to "listening" right after a failed call, correctly, because the microphone is on. The window now remembers the failure (`_call_failed`) and shows it where the user is looking: a steady red "Error" on the pill and "Listening, but the last call failed" on the status line, until the session reports `recovered`, the user mutes or un-mutes, or a new meeting starts (a transcript or advice alone no longer clears it, because both are now shown even when storing them failed). The badge and footer keep saying the microphone is on. Two true statements are shown side by side instead of one of them hiding the other. `recovered` was added in a follow-up the same day: a call that works but hears nothing sent no event, so the mark outlived the failure in a quiet room. The session now says so once, from `step()`, under the lock `_report()` uses; it does not announce every call that works, which would be an event every five seconds carrying no news.
+
+### Saving a deal: once per form, and not into the next meeting (2026-11-27)
+
+`Store.save_deal()` is an `INSERT`, and the window called it on every click. Three things followed: a double-click made two deals, a second click a minute later made two deals, and the next meeting's "Save Deal" stored the last client again. They were fixed as three steps, and none touched the store.
+
+1. **A double-click** is stopped by `ClickGuard` on both Save buttons.
+2. **A repeat** is stopped in `save_deal()`: the window remembers the form values and the meeting id of the last deal written (`_saved_deal`). The same again writes nothing and the toast says "Already saved". It is remembered after the write, so a failed save can be retried.
+3. **A carry-over** is stopped in `start_listening()`: if the form still equals that last saved deal, `DealsTab.reset()` returns it to the session title, the negotiated value, an empty next action and the default dropdowns.
+
+The rule in step 3 is narrow on purpose. The form is reset only when it is known to be the last meeting's saved deal. Anything the user typed since, and anything not yet saved, stays, because the window cannot tell old leftovers from notes for the coming call, and deleting someone's typing is worse than keeping it.
+
+What is still missing is a way to correct a saved deal. A form saved, fixed and saved again is two rows, because with no list of deals on screen there is nothing to say which row the user means. That is the open "list of saved deals and editing" item in the checklist, §1.5.
+
+### Untrusted numbers and unreliable disks (2026-11-27)
+
+Two first steps on findings from the scan, both about what the window may believe.
+
+**The model's target.** Everything the model returns is treated as untrusted, because what it reads is whatever is said on the call. Text was already shown as plain text and capped in length. A number was not checked at all: `apply_advice()` now refuses a target below the matrix's floor. The figure is not shown, the last accepted one stays, and a toast and a log line say why. It refuses and does not merely warn, because the pill is read at a glance in the middle of a sentence. The cue's own wording cannot be checked this way and is still shown. A second step the same day went further and stopped displaying the model's figure altogether. That was built on a misreading of the owner's answer and lasted one turn. The owner's decision, and the design now in the code: the model's price is a **suggestion**. `apply_advice()` shows it as "AI suggests $21k" in a grey badge beside the green target when it is at or above the floor; the target itself never moves because of the model. A `Use` button is the owner's way to accept it: `use_suggested_target()` sets the matrix's target (`NegotiationTab.set_target()`), and the live quote, the deal value, the pill and the badge follow. A new meeting returns to the agency's target (`_start_clean()`).
+
+Why this shape: the model reads what the other side says, so its number can be steered by the client; but it can also weigh a deadline or a competing bid that a table cannot. Showing the number with its source, bounded by the floor, and leaving the decision to a click keeps the judgement and removes the steering. It will only be as good as what it is given: today that is one sample file pasted whole into the prompt at launch, with no past deals and no retrieval (checklist §2.8).
+
+**A write that fails.** `Session._process()` used to stop at a failed `log_transcript`, so a locked database blanked the live view while audio kept going to Groq. Writes now go through `_store()`: a failure is reported like any failed call (error event, back-off, the mark on the pill) and the line and the advice are shown anyway. `_process()` returns whether the writes worked and `step()` announces "recovered" only if they did. The cost is stated in the code: the line is on screen and missing from the record. The end of a meeting is treated with more care, because a row with no end is wrong for ever: `_finish()` keeps the id and the real end time of a meeting it could not end, and `_end_unended()` writes them at the next start, stop or quit (`Store.end_meeting(ended_at=)`). The list has its own lock, so the helper thread never holds the session's main lock across a database write. A process killed before a retry still leaves the row open; closing those at start-up is an open item.
+
+The second fix broke an assumption made twice the same morning, that a line on screen means the call behind it worked. The session now reports that fact itself, and the window stopped inferring it from transcripts.
+
 ## How the project was built
 
 The order of work is itself something to learn from. The dated detail is in `PROJECT_JOURNAL.md`; this is the shape.
@@ -938,6 +987,7 @@ The order of work is itself something to learn from. The dated detail is in `PRO
 11. **Split the item, cap the helpers.** From the screen-change work onwards an item is written into the checklist as steps before it is started, at most two agents work on it at once (one on the code, one on the tests, against one contract; four is the cap, after which the lead works alone), and the lead reads both diffs, runs the suite and smoke-starts the app before reporting.
 12. **Fix a finding one reproduced case at a time.** The closed-window fix was split by harm (stop listening, then quit, then the operating system's own close); the session-state fix by the scan's three reproductions (a failed un-mute, an old meeting's call, a click during a report). Each step had its own failing tests first, its own suite run and its own entry in these files, and each report said what was still wrong.
 13. **Review the fix, and test the tests.** After the two fixes, one agent reviewed them and another hunted through the rest of the code. The reviewer's sharpest tool was mutation: change one line of the fix in a scratch copy and see whether any test fails. Six changes to the new microphone flag failed nothing, so the tests were not yet evidence for the fix. Each such change now has a named test, and the lead ran the changes again to see them fail.
+14. **Work to a time limit by ranking first.** Given one hour and "security first", the session took the three ranked privacy findings in order, each with its failing tests first and the full suite after, and wrote down the part of the third that did not fit instead of starting a change to `core/`.
 
 What has never been done, and so cannot be claimed: a run on Windows, a run with a real microphone or a real Groq key, a look at the notch on a real display, a packaged build, CI.
 
@@ -1054,3 +1104,24 @@ What has never been done, and so cannot be claimed: a run on Windows, a run with
 109. **A race test must make its move where the race is.** The first version of the click test fired the click inside the function that sets the state, after the state had been chosen, so it could not catch code that chose too early. The move has to be made at the read, not at the write.
 110. **Fix what is yours, list what is not.** The check found 20 things. Five were flaws in the day's own fixes and were closed at once, because a fix with a known hole is not finished. Fifteen were older bugs or choices about behaviour; fixing them unasked would have turned a check into a rewrite and taken the choice of what matters most away from the owner. They went into the checklist with their evidence.
 111. **Tell a helper every rule, with examples.** The hunting agent was told to stay inside the repo and still passed `/dev/null` as a database path and once ran the system Python. Neither did harm, and it reported both itself. "Stay inside the repo" was the rule as I understood it; the prompt should also have said "that includes paths you pass to the program under test, and the interpreter you run".
+112. **Read the code behind a candidate before ranking it.** A setup session lists what could be done next from the checklist, and a checklist line is a claim made in an earlier session. Before a finding was put near the top of the list in the `alfred` checkout, the function it names was opened (`start_listening` does reset nothing; `closeEvent` does have the fix the last commit claims). It takes a minute, and it stops a list from sending the owner to something already fixed, as nearly happened in the `a.l.f.r.e.d-try` checkout.
+113. **Know what your test tool sends before you trust a test.** `QTest.mouseDClick()` sends one event, the double-click itself, with no press or release around it; a button ignores it. A test built on it would have passed with or without the fix. A ten-line probe that printed the events showed this before any test was written.
+114. **On a toggle, a double-click is a bug.** Any button whose second click undoes its first needs to treat a burst as one click. Where the first click is a privacy action, act on it at once and drop the rest; do not delay it to see whether a second is coming.
+115. **Two states can both be true; show both.** "The microphone is on" and "the last call failed" were fighting over one label, and the newer one won. Giving the failure its own place (the pill and the status line) and leaving the microphone's (the badge and the footer) alone made the screen truthful without changing the session.
+116. **Clear the old before starting the new, not after.** Resetting the view after `start()` looks the same in a test with a quiet double, and wipes the first words of a real meeting that speaks at once. Order it so the reset can only ever remove old content, and write the test that makes the new meeting speak early.
+117. **Keep the process id of anything you start.** A smoke run was to be stopped with `pkill -f 'python main.py'`; the interpreter had re-executed under another name and the pattern matched nothing. Start it with `&`, keep `$!`, and signal that.
+118. **If the screen waits for good news, something has to send it.** The failure mark was cleared by a transcript or by advice, and a call that works in a quiet room produces neither. The fix was not a cleverer window but a fact the session alone knew, sent as its own event, once.
+119. **Split the finding before the first line, and let the first step be the one already paid for.** The Save finding has three causes. Writing the three steps into the checklist first showed that step 1 was two lines with a guard that already existed, and kept steps 2 and 3, which change the store, from being started in the same turn.
+120. **Read the code before believing the plan's "needs".** The checklist said the repeat-save fix needed an update statement in the store. Reading `save_deal()` showed an unchanged form would update a row to itself. The fix became seven lines in the window and the store was not opened.
+121. **A test can be a description of the bug.** `test_each_save_emits_its_own_deal_id` saved one form twice and expected two rows. It failed after the fix, correctly. Before changing a failing old test, say in one sentence what behaviour it protects; here that sentence was the finding itself, so the test was changed and the reason written beside it.
+122. **When a reset could delete the user's typing, reset only what you can prove is stale.** Clearing the deal form on every Start Listening was the short fix. The form is cleared only when it still equals the deal already saved; that leaves one case uncovered and loses nobody's notes.
+123. **A number from the model is input, like its text.** The labels were already plain text with length caps. The target went through with only a range of zero to ten million. Check every field of untrusted output against what the application itself knows, here the floor.
+124. **When a fix needs a product decision, do the part that does not and write the question down.** Refusing a target under the floor is safe under either answer to "may the model move the matrix?". Step 1 was done; step 2 is the question, with both answers and their costs, in the checklist.
+125. **An inference that was true this morning can be false after lunch.** "A transcript arrived, so the call worked" held until transcripts were shown despite a failed write. The test caught it in one run because it checked the pill and not only the label. Prefer a fact reported by the part that knows over an inference by the part that watches.
+126. **A short answer is not a choice.** "Okay go on" came after a message that held a question with two options and a list of next steps. It was read as choosing the recommended option, and the reply said so before building it. The owner had not chosen; they wanted the other direction and a discussion. Saying which reading was taken made the mistake visible in one turn, and keeping the change small and uncommitted made it cheap, but the right move for a decision that belongs to the owner was to do the steps that did not depend on it and wait for an answer that names an option.
+127. **Keep the fact with the failure.** A write that fails now and is retried later must carry what was true at the time: here the real end time, stored beside the meeting id. Retrying with "now" would have quietly made the record wrong in a new way.
+128. **A test for "the next one" finds the call you forgot.** The retry was wired into start and quit. The test that failed a retry and then stopped again showed the stop path had none, and adding it there is what raised the question of which lock to hold.
+129. **When the owner asks "but isn't it smart?", answer from the code.** The honest answer had three parts: yes, it can judge; no, nothing is retrieved or learned yet, here are the lines that show it; and the risk was never its intelligence but who is talking into it. That turned a disagreement into a third design neither side had started with.
+130. **Two numbers side by side need two looks.** The model's figure went into a grey badge that names its source, beside the green target. If it had reused the target's badge, the screen would again have shown a figure without saying whose it was.
+131. **A reset can undo an earlier fix by changing what that fix compares.** Returning the target to the default rewrote the deal value, and the morning's "is the form still the saved deal" check would then have said no. The order of the three resets is now fixed in one function, with a comment saying why.
+132. **Look at the render before calling a control done.** `Use` passed every test as a link-styled button and looked like a stray word. One picture showed it; no assertion would have.

@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QLineEdit, QProgr
 from core import quoter
 from ui.formatting import clock, money, money_short, parse_money
 from ui.theme import set_property
-from ui.widgets import button, card, label, row, set_checked_silently
+from ui.widgets import ClickGuard, button, card, label, row, set_checked_silently
 
 MAX_INPUT_CHARS = 120
 MAX_TRANSCRIPT_CHARS = 600
@@ -74,6 +74,7 @@ class CopilotTab(QWidget):
         self.status_label = label("🎤 Listening to client discussion", "muted")
         self.timer_label = label("01:24 elapsed", name="TimerLabel")
         self.listen_btn = button(self.LISTEN_TEXT[False], "StartListeningBtn", "compact")
+        ClickGuard(self.listen_btn)  # a double-click on Stop must not start a new meeting
         self.show_listening(False, False)
         return row(self.status_label, None, self.timer_label, self.listen_btn)
 
@@ -95,8 +96,14 @@ class CopilotTab(QWidget):
     def _build_cue_card(self):
         frame, layout = card("raised", margin=14, spacing=8)
         self.target_badge = label(f"Target {money_short(quoter.DEFAULT_TARGET)}", name="TargetBadge", tone="emerald")
+        # The model's price is shown apart from the agency's target and labelled as the model's.
+        self.suggested_target = label(name="SuggestedTarget", tone="neutral")
+        self.use_suggestion_btn = button("Use", "UseSuggestionBtn", "compact")
+        self.use_suggestion_btn.setToolTip("Make this the target for the quote and the deal.")
         self.cue_text = label(DEMO_CUE, name="CueText", wrap=True)
-        layout.addLayout(row(label("● SAY THIS NEXT · REAL-TIME CUE", "caption"), None, self.target_badge))
+        layout.addLayout(row(label("● SAY THIS NEXT · REAL-TIME CUE", "caption"), None,
+                             self.suggested_target, self.use_suggestion_btn, self.target_badge))
+        self.set_suggestion(None)
         layout.addWidget(self.cue_text)
         return frame
 
@@ -137,6 +144,7 @@ class CopilotTab(QWidget):
     def _build_actions(self):
         self.estimate_btn = button("Negotiate && Estimate →", "EstimateBtn", "primary")
         self.save_deal_btn = button("Save Deal", "SaveDealBtn")
+        ClickGuard(self.save_deal_btn)  # a double-click must not store the deal twice
         actions = row(spacing=8)
         actions.addWidget(self.estimate_btn, 3)
         actions.addWidget(self.save_deal_btn, 2)
@@ -160,6 +168,14 @@ class CopilotTab(QWidget):
 
     def set_target(self, target):
         self.target_badge.setText(f"Target {money_short(target)}")
+
+    def set_suggestion(self, amount: int | None):
+        """The price the model suggests with the current advice; None hides it."""
+        self.suggested_amount = amount
+        self.suggested_target.setVisible(amount is not None)
+        self.use_suggestion_btn.setVisible(amount is not None)
+        self.suggested_target.setText("" if amount is None else f"AI suggests {money_short(amount)}")
+        self.content_changed.emit()  # the button makes the row a little taller
 
     def set_transcript(self, speaker, text):
         if len(text) > MAX_TRANSCRIPT_CHARS:
@@ -192,6 +208,7 @@ class NegotiationTab(QWidget):
     def __init__(self):
         super().__init__()
         self.negotiation = None
+        self.target = quoter.DEFAULT_TARGET
         self.quote = (0, 0, 0, 0)
         layout = _page_layout(self, spacing=10)
         layout.addWidget(label("Negotiation Matrix & Margin Guard", "title"))
@@ -303,8 +320,14 @@ class NegotiationTab(QWidget):
     def selected_services(self) -> list[str]:
         return [box.property("service") for box in self.service_boxes if box.isChecked()]
 
+    def set_target(self, amount: int):
+        """The price the levers trade down from. The floor does not move with it."""
+        if amount != self.target:
+            self.target = amount
+            self.recalculate()
+
     def recalculate(self):
-        result = quoter.negotiate(self.applied_levers())
+        result = quoter.negotiate(self.applied_levers(), target=self.target)
         self.negotiation = result
         spread = max(result.target - result.floor, 1)
         self.target_label.setText(money(result.target))
@@ -364,6 +387,7 @@ class DealsTab(QWidget):
         layout.addLayout(heading)
         layout.addWidget(self._build_form())
         self.commit_btn = button("Save to Deals Database && Pipeline", "CommitDealBtn", "primary")
+        ClickGuard(self.commit_btn)
         layout.addWidget(self.commit_btn)
         layout.addStretch()
 
@@ -411,6 +435,14 @@ class DealsTab(QWidget):
     def set_value(self, amount: int):
         self.value_input.setText(money(amount))
 
+    def reset(self, name: str, amount: int):
+        """The form as a new meeting finds it: its title, the negotiated value, nothing else."""
+        self.name_input.setText(name)
+        self.set_value(amount)
+        self.action_input.clear()
+        self.prob_combo.setCurrentIndex(self.prob_combo.findData(DEFAULT_PROBABILITY))
+        self.stage_combo.setCurrentIndex(0)
+
     def read(self) -> dict:
         """The form as `Store.save_deal` keyword arguments. ValueError carries a message for the user."""
         name = self.name_input.text().strip()
@@ -452,6 +484,7 @@ class PrivacyTab(QWidget):
     def _build_audio_card(self):
         frame, layout = card("inset", spacing=8)
         self.mute_btn = button("Mute listening", "MuteBtn", checkable=True)
+        ClickGuard(self.mute_btn)  # a double-click on Mute must not un-mute
         layout.addWidget(label("AUDIO SOURCES", "caption"))
         layout.addLayout(row(label("Microphone", "body"), None, label("Default input", "muted")))
         layout.addLayout(row(label("System audio", "body"), None, label("Not captured yet", "muted")))
@@ -462,6 +495,7 @@ class PrivacyTab(QWidget):
     def _build_share_card(self):
         frame, layout = card("inset", spacing=8)
         self.share_toggle = button("Hide island in screen share", "ScreenShareToggle", checkable=True)
+        ClickGuard(self.share_toggle)  # a double-click must not show the notch to the call again
         self.share_status = label(self.SHARE_TEXT["visible"], name="ScreenShareStatus", wrap=True)
         layout.addWidget(label("SCREEN-SHARING VISIBILITY", "caption"))
         layout.addWidget(label("Hide sensitive guidance while presenting.", "muted"))
