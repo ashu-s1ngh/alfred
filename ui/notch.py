@@ -206,6 +206,9 @@ class NotchWindow(QWidget):
         if screen is None:  # no display: a headless session, or every monitor unplugged
             return QRect(self.x(), self.y(), width, height)
         area = screen.availableGeometry()
+        # Stop at the bottom of the screen. The layout takes the shortfall out of the tab area alone,
+        # so the header, the buttons, the toast and the footer stay in view.
+        height = max(min(height, area.height() - TOP_OFFSET), BASE_SIZES["collapsed"][1] + 2 * SHADOW_PAD)
         return QRect(area.x() + (area.width() - width) // 2, area.y() + TOP_OFFSET, width, height)
 
     def update_geometry(self, state, custom_height=None, first=False):
@@ -408,19 +411,22 @@ class NotchWindow(QWidget):
 
     def _start_clean(self) -> None:
         """Nothing of the last client is carried into a new meeting: not the live view, not a
-        target the owner applied for them, and not their saved deal, which Save Deal would store
-        again. A deal form that was edited since, or never saved, is the user's and stays."""
+        target the owner applied or a lever ticked for them, not their quote, and not their saved
+        deal, which Save Deal would store again. A deal form that was edited since, or never
+        saved, is the user's and stays."""
         try:
             saved = self._saved_deal is not None and self.deals.read() == self._saved_deal[0]
         except ValueError:
             saved = False
         value = self.deals.value_input.text()
         typed = value != money(self.negotiation.negotiation.current)  # else it only mirrors the matrix
-        self.negotiation.set_target(quoter.DEFAULT_TARGET)  # this also rewrites the deal value
+        self.negotiation.clear_levers()  # this and the next line also rewrite the deal value
+        self.negotiation.set_target(quoter.DEFAULT_TARGET)
         if saved:
             self.deals.reset(getattr(self.session, "title", ""), self.negotiation.negotiation.current)
         elif typed:
             self.deals.value_input.setText(value)
+        self.negotiation.clear_quote()
         self._clear_live_view()
 
     def show_toast(self, message: str) -> None:

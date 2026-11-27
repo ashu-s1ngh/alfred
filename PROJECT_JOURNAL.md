@@ -34,12 +34,281 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 21 | 2026-11-27 | Session-state fix, step 3 of 3 | The state after a failure is chosen and set as one action; the finding is closed | 734 | in `686eb20` |
 | 22 | 2026-11-27 | Second bug check: a review of the two fixes and a hunt through the rest | 20 findings in checklist §4.2; the 5 in the fixes themselves fixed, 15 listed (3 medium, 12 low) | 746 | `686eb20` |
 | 23 | 2026-11-27 | New checkout set up (`alfred`) | A fresh environment, a proven baseline, the candidates for the next item laid out | 746 | none (documents only) |
-| 24 | 2026-11-27 | Three privacy fixes in one hour (§4.2 medium twice, §4.1 medium) | A double-click counts as one click on the capture controls; a new meeting opens clean; a failed call stays on the pill | 772 | not committed |
-| 25 | 2026-11-27 | Follow-ups to the three fixes | A "recovered" event ends the pill's "Error" after a silent call that works; a double-click on Save stores one deal (step 1 of 3 of the Save finding) | 778 | not committed |
-| 26 | 2026-11-27 | Save finding, steps 2 and 3 (§4.2 medium, closed) | An unchanged form is saved once; a saved form is not carried into the next meeting | 790 | not committed |
-| 27 | 2026-11-27 | First steps of two §4.1 medium findings | A model target below the floor is refused; a line or advice whose database write fails is still shown | 802 | not committed |
-| 28 | 2026-11-27 | Both §4.1 findings closed (second steps) | One target everywhere: the model's figure is never displayed; a meeting whose end failed is ended later with its real end time | 807 | not committed |
-| 29 | 2026-11-27 | The model's price as a suggestion (owner decision; replaces step 2 of row 28) | "AI suggests $21k" beside the target, at or above the floor only; a Use button makes it the target everywhere; the pricing rule revised | 817 | not committed |
+| 24 | 2026-11-27 | Three privacy fixes in one hour (§4.2 medium twice, §4.1 medium) | A double-click counts as one click on the capture controls; a new meeting opens clean; a failed call stays on the pill | 772 | in `f5174ee` |
+| 25 | 2026-11-27 | Follow-ups to the three fixes | A "recovered" event ends the pill's "Error" after a silent call that works; a double-click on Save stores one deal (step 1 of 3 of the Save finding) | 778 | in `f5174ee` |
+| 26 | 2026-11-27 | Save finding, steps 2 and 3 (§4.2 medium, closed) | An unchanged form is saved once; a saved form is not carried into the next meeting | 790 | in `f5174ee` |
+| 27 | 2026-11-27 | First steps of two §4.1 medium findings | A model target below the floor is refused; a line or advice whose database write fails is still shown | 802 | in `f5174ee` |
+| 28 | 2026-11-27 | Both §4.1 findings closed (second steps) | One target everywhere: the model's figure is never displayed; a meeting whose end failed is ended later with its real end time | 807 | in `f5174ee` |
+| 29 | 2026-11-27 | The model's price as a suggestion (owner decision; replaces step 2 of row 28) | "AI suggests $21k" beside the target, at or above the floor only; a Use button makes it the target everywhere; the pricing rule revised | 817 | `f5174ee` |
+| 30 | 2026-11-27 | New checkout set up (`alfred-alt`) | A fresh environment, a proven baseline, rows 24 to 29 found committed, the candidates for the next item laid out | 817 | none (documents only) |
+| 31 | 2026-11-27 | Panel taller than the screen, step 1 of 3 (§4.1 medium) | The window stops at the bottom of the screen; the buttons, the toast and the footer stay in view. Text that does not fit is cut until step 2 | 825 | not committed |
+| 32 | 2026-11-27 | Independent scan by an agent with no project history (no code changed) | 17 findings in `INDEPENDENT_BUG_SCAN_2026-11-27.md`: 11 already listed, 7 new open lines in checklist §4.3 (1 medium, 5 low, 3 weak tests) | 825 | not committed |
+| 33 | 2026-11-27 | Levers carried into the next meeting, step 1 of 3 (§4.3 medium, scan finding F5) | A new meeting unticks every trade lever; Save Deal stores the agency's price, not the last client's | 829 | not committed |
+| 34 | 2026-11-27 | Levers finding, step 2 of 3: the Smart Quoter | A new meeting empties the Smart Quoter; the copied summary holds no old quote. The ratings question closed by the owner ("leave it") | 832 | not committed |
+
+## 2026-11-27 — A new meeting empties the Smart Quoter (checklist §4.3 medium, step 2 of 3)
+
+Two things happened between the entry below and this one. Asked "what two ratings?", the lead showed the owner both bugs with each rating; the owner said "leave it", so the screen-share popups stay Medium and the quote summary stays Low, and that question is closed. Asked "whats next?", the lead named three items with this one as its pick, and the owner said "okay go ahead". Only this step was done.
+
+### What was left after step 1
+
+Step 1 unticked the levers. The Smart Quoter on the same tab still held the last client's services, timeline and retainer. Nothing of it reaches a deal, but "Copy Quote Summary" in the next meeting copied "Quote range: $18,560 – $24,128 for FastAPI backend (8+ weeks, retainer: 6 months)" for a client who had been quoted nothing, and stored a quote row under the new meeting's id.
+
+### Tests, written first
+
+Three tests added to `tests/test_new_meeting_clean.py`. `quote_for_acme()` ticks a service and moves both dropdowns to their third choice, and asserts that a range is shown.
+
+| Test | Before the fix |
+| :--- | :--- |
+| A new meeting starts with an empty Smart Quoter, equal to a fresh window: no service, both dropdowns at index 0, "Select a service", no detail | failed |
+| The next meeting's copied summary is "Live quote: $18,500" alone, and no quote row is stored | failed (the old range and "Support: $2,400/mo" were in it) |
+| A start that is refused keeps the quote | passed (a guard) |
+
+### The fix
+
+- `NegotiationTab.clear_quote()` in `ui/tabs.py` (+7): unticks every service and sets both dropdowns to index 0. That is the state the tab is built in; there is no separate list of defaults to keep in step.
+- `_start_clean()` in `ui/notch.py` (+1, and one phrase in its docstring): calls it after the deal form has been dealt with. The Smart Quoter does not write to the deal form, so its position does not matter the way the levers' does; it sits with the other resets.
+
+Proof by removal, full suite each time, the files restored after each:
+
+| Removed | Failed | Passed |
+| :--- | ---: | ---: |
+| The `clear_quote()` call | 2 | 830 |
+| The services loop | 2 | 830 |
+| The timeline line | 1 | 831 |
+| The retainer line | 1 | 831 |
+
+### Trade-off
+
+The same as step 1: a quote put together as preparation before Start is emptied. A quote is more likely than a lever to be prepared ahead, so this one costs more. It was kept for one rule ("a new meeting starts from nothing of the last") over two; the owner was told in the reply.
+
+### Checks
+
+- **Suite:** 832 passed, 0 failed, 0 skipped in about 8.5 seconds, offline.
+- **Smoke run:** `main.py` offscreen with the database in `.pytest_cache/tmp`, interrupted by process id after 3 seconds, exit code 0, no traceback; the database file deleted.
+
+### Status at the end of the session
+
+- **Code changed:** `ui/tabs.py` +7, `ui/notch.py` +1 and a docstring; `tests/test_new_meeting_clean.py` +3 tests (10 to 13).
+- **Checklist totals:** unchanged, 212 done and 171 open, of 383. The finding stays open with steps 1 and 2 of 3 ticked.
+- **Decision recorded:** the two ratings stay as they were (owner, "leave it").
+- **Not committed:** everything since `f5174ee`.
+- **Nothing left running:** the smoke run was ended by its process id and checked gone. Checked again at the owner's request at the end of the session, after a last full run (832 passed): no background task or monitor in this chat, no routine in this chat or in the account, the scan agent finished and not running, and no ALFRED or pytest process alive. Nothing had to be stopped or deleted.
+
+## 2026-11-27 — A new meeting unticks the last client's levers (checklist §4.3 medium, step 1 of 3)
+
+The entry below ended with two next steps: two severity ratings for the owner to settle, and the levers finding as the fix to do first. The owner answered "okay go ahead". The fix was done. The ratings were not decided: a "go ahead" names no option (problem 76 in Appendix B), so both existing ratings stand and the question is still open.
+
+### The finding
+
+Scan finding F5. `_start_clean()` promised that nothing of the last client is carried into a new meeting and reset the live view, the target and a saved deal form. The trade levers stayed ticked. With "scope" and "logo" ticked for the first client, the second meeting opened with a live quote and a deal value of $15,000, and Save Deal on the Live copilot tab, where neither is visible, stored the second client's deal at that price.
+
+### Split into three steps first
+
+Under the finding in the checklist: (1) the levers; (2) the Smart Quoter's services, timeline and retainer; (3) a test that starts from every control the tabs hold, and the documents. Only step 1 was done. The levers come first because they are what reaches the database: the Smart Quoter's choices change a copied text, not a stored deal.
+
+### Tests, written first
+
+Four tests added to `tests/test_new_meeting_clean.py`, with a `concede()` helper that ticks two levers and asserts the $15,000 it expects, so the tests cannot pass on a matrix that did not move.
+
+| Test | Before the fix |
+| :--- | :--- |
+| A new meeting starts with no lever ticked; live quote and deal value at $18,500 | failed (`['scope', 'logo']`, $15,000) |
+| Save Deal in the next meeting stores the agency's price (real `Store`: 18500, then the first client's 15000) | failed (15000 twice) |
+| A deal value the user typed outlives the lever reset | failed (levers still ticked) |
+| A start that is refused keeps the levers | passed (a guard) |
+
+### The fix
+
+- `NegotiationTab.clear_levers()` in `ui/tabs.py` (+4): unticks every box. Each one that was ticked fires `toggled`, which recalculates the matrix; at most three recalculations, so no signal blocking was added for it.
+- `_start_clean()` in `ui/notch.py` (+1, and its docstring): calls it just before the target is reset.
+
+**The order is the fix's one subtlety.** A recalculation writes the matrix's figure into the deal's value field. `_start_clean()` first reads the form to decide two things, whether it is still the deal that was saved and whether its value was typed by the user, and only then may anything recalculate. The new call sits after both decisions. Moved above them, the typed value is overwritten before it is read and is lost; one test catches exactly that.
+
+Proof by removal, full suite each time, the file restored after each:
+
+| Changed | Failed | Passed |
+| :--- | ---: | ---: |
+| The `clear_levers()` call removed | 3 | 826 |
+| The call moved before the "was it typed" decision | 1 | 828 |
+
+### A trade-off, written down
+
+Levers ticked as preparation, before Start Listening, are unticked too. The window cannot tell a lever left from the last client from one ticked for the next. An applied target already follows the same rule (a new meeting returns to the agency's target), so this is consistent, and the harm on the other side is a wrong price in the database. Telling the two apart, or saying so in a toast, is not built.
+
+### Checks
+
+- **Suite:** 829 passed, 0 failed, 0 skipped in about 8.5 seconds, offline.
+- **Smoke run:** `main.py` with `ALFRED_DB_PATH` in `.pytest_cache/tmp` and the offscreen platform, interrupted by process id after 3 seconds, exit code 0, no traceback; the database file deleted.
+- **Not looked at in a render:** nothing on screen is new; the levers are the existing checkboxes.
+
+### Status at the end of the session
+
+- **Code changed:** `ui/tabs.py` +4, `ui/notch.py` +1 and a docstring; `tests/test_new_meeting_clean.py` +4 tests (6 to 10).
+- **Checklist totals:** unchanged, 212 done and 171 open, of 383. The finding stays open with step 1 of 3 ticked.
+- **Open questions for the owner:** the two ratings (screen-share popups High or Medium; quote summary Medium or Low). **Answered the same day:** asked what the two ratings were, the owner was shown both bugs with each rating and the lead's view that the scan was right on both, and said "leave it". The ratings in §4.1 stay Medium and Low; nothing else changed.
+- **Not committed:** everything since `f5174ee`.
+- **Nothing left running:** the smoke run was ended by its process id and checked gone.
+
+## 2026-11-27 — An independent scan by an agent that knew nothing (checklist §4.3, no code changed)
+
+The owner asked for a separate agent that knows nothing about the project to check for bugs and vulnerabilities and record what it finds.
+
+### How it was set up
+
+- **One agent, no history.** Its brief named the code to read, what kinds of harm to look for, how to give evidence ("Reproduced" with the command and output, or "By reading" with the reason), and the repository's working rules. It gave no finding, no fix and no description of the product.
+- **Kept from the record.** It was told not to open `TODO_CHECKLIST.md`, `PROJECT_JOURNAL.md`, `PROJECT_WALKTHROUGH_AND_LESSONS.md`, `git log` or old diffs. Those hold 42 earlier findings, and a reviewer who reads them reviews the list, not the code.
+- **Read-only.** No existing file edited; scratch scripts under `.pytest_cache/tmp/scan/`, deleted afterwards; the existing `.venv`; no network, installs, keys or microphone; `groq` and `sounddevice` replaced by stand-ins in `sys.modules`.
+- **Its own record.** It wrote `INDEPENDENT_BUG_SCAN_2026-11-27.md` at the repo root (396 lines): a header, a summary table, one section per finding, a "checked and found sound" list and a list of weak tests.
+
+### What came back
+
+17 findings: 1 high, 4 medium, 12 low. Suite before and after its work: 825 passed. It started `main.py` eight times with the database in the scratch folder; three stayed up and were stopped by process id.
+
+Compared with the checklist by the lead, finding by finding (the table is in §4.3):
+
+| | Count | Which |
+| :--- | ---: | :--- |
+| Already listed | 11 | F1, F2, F4, F6, F7, F9, F10, F11, F14, F16, F17 (F9 and F10 are one line here; F14 and F16 are open feature items) |
+| New | 6 | F5 (medium), F3, F8, F12, F13, F15 (low) |
+| Weak tests | 9 items | Seven belong to findings (F1, F2, F3, F4, F5, F8, F15); two items, three tests, stand alone and got one line |
+
+That is 7 new open lines. Nothing was fixed.
+
+- **The one that matters most is F5.** The clean-new-meeting fix of earlier today promised that nothing of the last client is carried over. It resets the cue, the target, the leverage, the transcript and a saved deal form. It does not untick the trade levers or reset the Smart Quoter, so the next client's deal form opens at the last client's discounted price and Save Deal stores it. The test file for that fix compares seven labels and none of these. The lead reproduced it with the fake session: two levers ticked in meeting 1, still ticked in meeting 2, live quote and deal value $15,000.
+- **F8 is a gap in another of today's fixes.** The retry of a failed meeting end runs "at the next start, stop or quit". On the quit path the window calls `stop(wait=False)` and `main()` then calls `stop()`; that second call joins the helper and returns without calling `_end_unended()`. The test named for the quit case makes its first stop with `wait=True`. Read in `Session.stop` by the lead: the retry is in the branch for "no helper pending" only.
+- **Two ratings differ from this file's.** The scan rates the dropdown lists and tooltips in screen shares High (Medium in §4.1) and the two prices in "Copy Quote Summary" Medium (Low in §4.1). The existing lines were left as they are; the ratings are recorded beside them in §4.3 for the owner to settle.
+- **F3 was listed as low here, medium by the scan.** That only the microphone is captured is the owner's standing decision and a feature item in §2.3. What is new is the wording: the status line says "Listening to client discussion" and the model is told "you:" is the owner. The new line is for the wording.
+- **Checked and found sound**, in its words: no capture before consent, a clean quit on Ctrl+C, mute and stop releasing the device, the lock order in `Session`, bound parameters in every SQL statement, the key masked in `repr` and in errors, the env parser, the caps on model output, and all 63 quote combinations against exact decimal arithmetic.
+
+### What the lead checked, and did not
+
+- **Checked:** `git status --short` (the report is the only new file; `ui/notch.py` and the test file are this session's own step 1); no ALFRED or pytest process alive; the scratch folder gone; F5 re-run; the code for F8, F12 (`_on_audio` ignores `status`) and F13 (`_migrate` applies every migration to any version-0 file) read.
+- **Not re-run:** F2, F3, F13 and F15, which the report reproduces with output; F1, F12, F16 and F17, which it marks "by reading".
+- **Two rule exceptions, reported by the agent itself:** one early offscreen Qt run used the real home folder (later runs set `HOME` inside the scratch folder), and the tool harness saved one oversized command output outside the repo, which the agent did not open. Neither wrote into the project; both are outside the "everything inside the repo root" rule and are recorded here as such.
+
+### Status at the end of the session
+
+- **Code changed:** none.
+- **New file:** `INDEPENDENT_BUG_SCAN_2026-11-27.md` (untracked).
+- **Checklist totals:** 212 done and 171 open, of 383 (7 new open lines in the new §4.3).
+- **Not committed:** everything since `f5174ee`.
+- **Nothing left running:** the agent has finished; no background task, routine or process.
+
+## 2026-11-27 — The panel stops at the bottom of the screen (checklist §4.1 medium, step 1 of 3)
+
+The setup entry below ended with three candidates and a recommendation, the panel taller than the screen. The owner answered "okay go ahead". That was read as the recommended item and nothing more: it picks an order for fixing recorded bugs and decides nothing about the product, unlike problem 76 in Appendix B. The other two candidates were not touched.
+
+### The finding, measured again
+
+`ExpandedView.content_height()` adds up what the header, the tab bar, the current tab, the toast and the footer need, and `_target_rect()` made the window that tall whatever the screen. On a patched 1366 × 768 laptop screen with 728 usable pixels, a long cue, leverage line and transcript with the details open and a toast showing need 873px of panel, 913 with the shadow margin. The window ran from y = 5 to y = 917, 190px past the bottom: Save Deal, the toast and the footer were off the screen.
+
+### Split into three steps first
+
+Written under the finding in the checklist before any code: (1) the window stops at the bottom of the screen; (2) the tab area scrolls, so what step 1 cuts can be reached; (3) the edges (the opening animation's overshoot, the scroll position after a tab switch or a new meeting, a manual check on a small real display, the documents). Only step 1 was done.
+
+### A probe before the design
+
+The open question for step 1 was what the layout does with a window shorter than its content. A cap alone could have squeezed the footer or the buttons, which would have needed more code in the same step. A throwaway script in `.pytest_cache/tmp` (deleted afterwards) wrapped `_target_rect` with a cap and printed each part's geometry:
+
+| Part | Wants | Gets with the cap |
+| :--- | ---: | ---: |
+| Header | 58 | 58 |
+| Tab bar | 48 | 48 |
+| Tab area | 693 | 503 |
+| Toast | 42 | 42 |
+| Footer | 30 | 30 |
+
+The layout takes the whole shortfall from the tab area and leaves the rest at full size. Inside the tab area the four cards and the button row keep their places and the wrapped text in the cards is cut top and bottom (looked at in a render). So step 1 could be the cap alone, and it makes nothing worse: what was off the screen and unreachable is now on it, and the text that is cut was cut by the screen edge before.
+
+### The fix
+
+One line in `_target_rect()` (`ui/notch.py`, +3 with its comment), after the screen's available area is read:
+
+```
+height = max(min(height, area.height() - TOP_OFFSET), BASE_SIZES["collapsed"][1] + 2 * SHADOW_PAD)
+```
+
+- **The cap** is the available height less the 5px the window sits below the top, so the window's bottom edge is the area's bottom edge. The window includes a 20px transparent shadow margin, so the visible panel ends 20px above it.
+- **The floor** is the pill's own window height (82). Without it a screen area shorter than that would give a height of 25 or less, or a negative one.
+- **One place.** A content change (`handle_tab_resize`), an opening (`toggle_expand`) and a screen change (`reposition`) all ask `_target_rect()`, so none of them needed a change, and a bigger screen gives the height back by the same path.
+- **Not done on purpose:** `content_height()` still reports what the content needs. Step 2 needs that number to know whether to scroll.
+
+### Tests, written first
+
+`tests/test_panel_fits_screen.py`, 8 tests from 7 functions, with `QApplication.primaryScreen` patched as in `tests/test_screen_changes.py`. The `tall` fixture asserts its own premise (the content needs more than the screen has), so the tests cannot pass because the sample text got shorter.
+
+| Test | Before the fix |
+| :--- | :--- |
+| The window ends at the bottom of the screen | failed (bottom 942, screen 752) |
+| The header, tab bar, toast and footer keep their full height; the footer and Save Deal are above the bottom | failed (footer at 921) |
+| An opening on a small screen ends inside it (the animation's end value and the settled window) | failed |
+| A move to a smaller screen shortens the open panel | failed |
+| A panel that fits keeps its natural height | passed (a guard) |
+| A bigger screen gives the height back | passed (a guard) |
+| A screen shorter than the pill, collapsed and expanded | expanded failed (591), collapsed passed |
+
+5 failed and 3 passed before the line was written; 8 passed after. One slip on the way: the second test named `save_btn`, which does not exist (`save_deal_btn`), so its first failure was for the wrong reason. It was corrected and seen to fail on the footer's position before the fix went in.
+
+Proof by removal, full suite each time, the file restored after each:
+
+| Removed | Failed | Passed |
+| :--- | ---: | ---: |
+| The whole line | 5 | 820 |
+| The floor (`max`) | 2 | 823 |
+| `- TOP_OFFSET` | 4 | 821 |
+
+### Checks
+
+- **Suite:** 825 passed, 0 failed, 0 skipped in about 8.5 seconds, offline. No existing test changed: the offscreen screen is 800px tall and the panel-sizing tests stay under it.
+- **Render:** the capped panel at 600 × 723 on the patched screen, looked at: header, tabs, four cards, both buttons, the toast and the footer are all inside the window; the text in the cards is cut, as the probe showed.
+- **Smoke run:** `main.py` with `ALFRED_DB_PATH` in `.pytest_cache/tmp` and the offscreen platform, started, interrupted by process id after 3 seconds, exit code 0, no traceback; the database file deleted.
+
+### What this does not do
+
+- Text that does not fit is cut, not reachable. That is step 2.
+- The opening animation uses `OutBack`, which overshoots its end height for a moment; on a capped panel that moment reaches past the bottom. Step 3.
+- Nothing was seen on a real small display.
+
+### Status at the end of the session
+
+- **Code changed:** `ui/notch.py` +3; `tests/test_panel_fits_screen.py` new (104 lines, 8 tests).
+- **Checklist totals:** 212 done and 164 open, of 376 (one new done line in §3 for the test file). The finding stays open with step 1 of 3 ticked; §4.1 stays at 6 of 22 fixed.
+- **Not committed:** this entry, the setup entry below, the code and the test file, on top of `f5174ee`.
+- **Not verified:** unchanged, plus the capped panel on a real display.
+- **Nothing left running:** the smoke run was ended by its process id and checked gone; the probe script, its two pictures and the smoke database were deleted.
+
+## 2026-11-27 — New checkout set up (`alfred-alt`), candidates for the next item (no code changed)
+
+A setup session in a fresh checkout, `alfred-alt` (origin `ashu-s1ngh/alfred`), with `main` at `f5174ee` and a clean working tree. No code file was edited; the owner asked for the environment, a reading of the three living files and of the code, and three next steps.
+
+- **What `f5174ee` contains.** The six entries below that end with "not committed" (timeline rows 24 to 29): the three privacy fixes, their follow-ups, the Save finding, both §4.1 medium findings and the model's price as a suggestion (`git show --stat f5174ee`: 18 files, 1,538 lines added, 60 removed; `core/session.py`, `core/store.py`, `ui/bridge.py`, `ui/notch.py`, `ui/tabs.py`, `ui/widgets.py`, `tests/fakes.py`, six new test files, two changed ones and the three living files). The checklist's status line, rows 24 to 29 of the timeline and Appendix A still said "not committed" and were corrected. The entries themselves keep their wording, which was true when written.
+- **Dependency files.** Unchanged: `requirements.txt` (PyQt6 only), `requirements-dev.txt` (adds pytest and pytest-qt), `pyproject.toml` (the same, plus the optional `ai`, `audio`, `hotkeys` and `live` extras and the pytest settings). No `setup.py`. `requirements-dev.txt` was installed; the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root with the walkthrough's recipe (`python3 -m venv`, `pip --isolated --no-cache-dir`, `TMPDIR` in a `.venv-tmp` folder inside the repo, deleted afterwards): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the same versions as the last four checkouts. `git status` stays clean: `.venv/` and `.pytest_cache/` are ignored.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: **817 passed, 0 failed, 0 skipped** in 9.1 seconds, offline. This matches the last recorded result.
+- **Checklist totals recounted.** `grep -c '^- \[ \]'` gives 164 open, as the status line says. `grep -c '^- \[x\]'` gives 210, one fewer than the 211 it says. The difference is one indented line under the pill finding in §4.1 ("Was left open, low … Fixed 2026-11-27"), which the status line counted as an open item when it was added and as a done one when it was closed. The totals stand at 211 and 164 of 375; how they are counted is now written beside them (lesson 133).
+- **Working rules restated by the owner.** The same as in the `alfred` checkout, unchanged: concise offline tests with network, API and hardware calls mocked; `.venv` and `TMPDIR` inside the repo root, nothing read or created outside it; concise replies with no unsolicited offers; the three living files kept current in detail; a large or multi-part task split into atomic subtasks in `TODO_CHECKLIST.md`, with only the immediate step done in a turn; any next step in its own named section at the end of a reply. A setup turn ends with three next steps and nothing else.
+
+### Candidates for the next item
+
+No high finding is open, and no medium finding of the second check. The ranking is the one the earlier setup sessions used: harm to the user first, then what can be finished offline. Each function named was opened in this session before the line was written (lesson 112). The owner chooses; nothing is started before that, and the chosen item is split into steps under its checklist line first.
+
+| Rank | Candidate | Where | Read in the code today | Can it be proven offline |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | The panel can grow taller than the screen | §4.1 Medium; `content_height()` in `ui/notch.py`, `natural_height()` in `ui/widgets.py` | `content_height()` adds up the natural heights of the header, tabs, current tab, footer and toast and emits the sum; nothing compares it with `availableGeometry()`, and there is no `QScrollArea` in `ui/`. The last medium finding that needs no Windows machine | Yes, with a patched screen as in `tests/test_screen_changes.py` |
+| 2 | Amounts with a dot or comma are saved as the wrong number | §4.2 Low; `parse_money` in `ui/formatting.py`, `_dollars` in `core/llm.py` | `_MONEY` accepts `18.500` as 18 and a fraction, and the result is rounded: $19, with a normal "saved" toast. Wrong money stored without a word | Yes, pure functions |
+| 3 | Closing the terminal, or `kill`, leaves the meeting without an end | §4.2 Low; `run_app` in `ui/notch.py` | Only `signal.SIGINT` is given the quit handler (one `signal.signal` call); `SIGTERM` and `SIGHUP` are not | Yes, by calling the installed handlers; a real `kill` is a manual check |
+| 4 | Enter before any cue copies the placeholder sentence over the clipboard | §4.1 Low; `copy_cue` in `ui/notch.py` | `copy_cue` copies `cue_text.text()` whatever it holds | Yes |
+| 5 | The dropdown lists and tooltips shown in screen shares | §4.1 Medium | Not opened: the proof needs a real Windows capture | No |
+| 6 | Decisions made and not built (meeting title §1.2, system-font chain §1.8, a way to quit §1.1), the missing guard tests (§3), and retrieval over the agency's history (§2.8), which the owner wants for the model's price | §1, §2.8, §3 | `ui/dashboard.py` is still one docstring; §2.8 is all open and needs real `context/` data first | Mostly; fonts need a real display, retrieval needs data |
+
+### Status at the end of the session
+
+- **Committed:** everything through the model's price as a suggestion, as `f5174ee`.
+- **Not committed:** this entry and the matching corrections in `TODO_CHECKLIST.md` (status line) and `PROJECT_WALKTHROUGH_AND_LESSONS.md` (a line in the setup recipe, lesson 133).
+- **Checklist totals:** unchanged, 211 done and 164 open, of 375. §4.1 at 6 of 22 fixed, §4.2 at 8 of 20.
+- **Not verified:** unchanged (nothing on Windows, on a real display, with a microphone or against Groq).
+- **Nothing left running:** the install and the suite ran as one background command, which has exited.
 
 ## 2026-11-27 — The model's price is a suggestion the owner can use (owner decision; replaces the "never displayed" step)
 
@@ -1521,6 +1790,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `84cb282` | 2026-11-27 16:58 | 2026-11-27 03:28 | `78dfc1f` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-lab | The pulse on the listening dot and the documentation audit: `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_pulse_dot.py`, the three living files; 672 tests |
 | `7edb4a5` | 2026-11-27 18:32 | 2026-11-27 05:02 | `84cb282` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-base | The notch following screen changes, the record of the scan and the panel-sizing fix: `ui/notch.py`, `ui/widgets.py`, `tests/test_screen_changes.py`, `tests/test_panel_sizing.py`, the three living files; 715 tests |
 | `686eb20` | 2026-11-28 01:07 | 2026-11-27 11:37 | `7edb4a5` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-try | The closed-window fix, the session-state fix and the second bug check: `core/session.py`, `ui/notch.py`, `tests/test_close_ends_capture.py`, `tests/test_close_quits.py`, `tests/test_session_state_truth.py`, the three living files; 746 tests |
+| `f5174ee` | 2026-11-28 03:10 | 2026-11-27 13:40 | `686eb20` | Sync A.L.F.R.E.D. updates from alfred | The three privacy fixes and their follow-ups, the Save finding, both §4.1 medium findings and the model's price as a suggestion: `core/session.py`, `core/store.py`, `ui/bridge.py`, `ui/notch.py`, `ui/tabs.py`, `ui/widgets.py`, six new test files, the three living files; 817 tests |
 
 Things a reader of `git log` should know:
 
@@ -1530,6 +1800,7 @@ Things a reader of `git log` should know:
 - **The pulse and the documentation audit are committed as `84cb282`** (corrected 2026-11-27; this bullet used to say they were in the working tree only).
 - **The screen-change work, the scan record and the panel-sizing fix are committed as `7edb4a5`** (checked 2026-11-27 in the `a.l.f.r.e.d-try` checkout; their entries still end with "not committed", which was true when they were written).
 - **The closed-window fix, the session-state fix and the second bug check are committed as `686eb20`** (checked 2026-11-27 in the `alfred` checkout; the same holds for their entries).
+- **Timeline rows 24 to 29 are committed as `f5174ee`** (checked 2026-11-27 in the `alfred-alt` checkout; their entries still end with "not committed", which was true when they were written).
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -1625,6 +1896,9 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 74 | A model target at or above the floor replaced the figure on the pill and the cue badge while the matrix kept its own (step 2 of fix 71) | `apply_advice()` passed the model's target to `set_cue()` | It passes none: one target everywhere, from `core/quoter.py` | `test_target_guard.py` (8); 4 failed first, and passing it on again fails all 8 |
 | 75 | A meeting whose `end_meeting` failed kept an empty end time for ever (step 2 of fix 72) | `_finish()` tried once and only announced the failure | The id and the real end time are kept and written at the next start, stop or quit; `Store.end_meeting(ended_at=)` | 4 more tests in `test_store_failure_visible.py`; all failed first, four removals fail 1 each |
 | 77 | Resetting the target for a new meeting made a saved deal form look edited, so it would have been carried into the next meeting (caught while writing the reset, before any test failed) | The reset rewrites the deal value, and the "still the saved deal" check ran after it | `_start_clean()` decides first, then resets the target, then resets or restores the form | `test_a_new_meeting_goes_back_to_the_agency_target`, and the step 3 tests in `test_save_deal_once.py`, which fail with the target reset removed |
+| 78 | The open panel could reach below the screen: Save Deal, the toast and the footer were out of view on a small laptop (step 1 of 3 of the §4.1 finding) | `_target_rect()` used the content's height with no upper limit | The height is capped at the available height less `TOP_OFFSET`, with the pill's height as a floor; the layout takes the shortfall from the tab area. Text that does not fit is cut until step 2 | `test_panel_fits_screen.py`, 8 tests, 5 failed first; three removals fail 5, 2 and 4 |
+| 79 | A new meeting kept the last client's ticked levers, so its deal was pre-filled and saved at their discounted price (found by the independent scan, F5; step 1 of 3) | `_start_clean()` reset the target and the live view, not the lever checkboxes | `NegotiationTab.clear_levers()`, called after the form has been read and before the target is reset | 4 tests in `test_new_meeting_clean.py`, 3 failed first; removing the call fails 3, moving it before the typed-value decision fails 1 |
+| 80 | A new meeting kept the last client's Smart Quoter choices, so the copied summary held their quote and stored it under the new meeting (F5, step 2 of 3) | `_start_clean()` did not touch the services, timeline or retainer | `NegotiationTab.clear_quote()` puts the tab back as it is built | 3 tests in `test_new_meeting_clean.py`, 2 failed first; four removals fail 2, 2, 1 and 1 |
 
 ### Problems with tools and process
 
@@ -1680,5 +1954,8 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | A failed meeting end is retried | 807 | 4 | none (`test_store_failure_visible.py`) |
 | The model's price as a suggestion | 809 | 2 | none (`test_target_guard.py` rewritten: 8 to 10) |
 | The Use button | 817 | 8 | none (`test_target_guard.py`) |
+| The panel stops at the screen's bottom | 825 | 8 | `test_panel_fits_screen.py` |
+| A new meeting unticks the levers | 829 | 4 | none (`test_new_meeting_clean.py`) |
+| A new meeting empties the Smart Quoter | 832 | 3 | none (`test_new_meeting_clean.py`) |
 
-The run time stayed between 3.5 and 7.5 seconds throughout, because nothing waits on a network, a device or a fixed sleep.
+The run time stayed between 3.5 and 9 seconds throughout, because nothing waits on a network, a device or a fixed sleep.

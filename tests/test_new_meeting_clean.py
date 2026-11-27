@@ -83,3 +83,97 @@ def test_a_real_second_meeting_opens_clean(make_notch, store):
     assert window.start_listening()
     assert shown(window) == fresh
     session.stop()
+
+
+# ---- the trade levers ticked for the last client
+
+TARGET = "$18,500"
+CONCEDED = "$15,000"
+
+
+def concede(window, keys=("scope", "logo")):
+    for key in keys:
+        window.negotiation.lever_boxes[key].setChecked(True)
+    assert window.negotiation.live_quote_label.text() == window.deals.value_input.text() == CONCEDED
+
+
+def priced(window):
+    return (window.negotiation.applied_levers(), window.negotiation.live_quote_label.text(),
+            window.deals.value_input.text())
+
+
+def test_a_new_meeting_starts_with_no_lever_ticked(wired_notch, fake_session):
+    concede(wired_notch)
+    last_clients_meeting(fake_session)
+    assert wired_notch.start_listening()
+    assert priced(wired_notch) == ([], TARGET, TARGET)
+
+
+def test_save_deal_in_the_next_meeting_stores_the_agencys_price(make_notch, store, fake_session):
+    fake_session.meeting_id = store.start_meeting("Acme discovery call")
+    window = make_notch(store=store, session=fake_session)
+    concede(window)
+    window.save_deal()
+    last_clients_meeting(fake_session)
+
+    fake_session.meeting_id = store.start_meeting("Globex discovery call")
+    window.start_listening()
+    window.save_deal()
+
+    assert [deal["value"] for deal in store.list_deals()] == [18500, 15000]  # newest first
+
+
+def test_a_deal_value_the_user_typed_outlives_the_levers(wired_notch, fake_session):
+    concede(wired_notch)
+    wired_notch.deals.value_input.setText("$21,000")
+    last_clients_meeting(fake_session)
+    wired_notch.start_listening()
+    assert priced(wired_notch) == ([], TARGET, "$21,000")
+
+
+def test_a_start_that_is_refused_keeps_the_levers(wired_notch, fake_session):
+    concede(wired_notch)
+    fake_session.state = "stopping"
+    assert not wired_notch.start_listening()
+    assert priced(wired_notch) == (["scope", "logo"], CONCEDED, CONCEDED)
+
+
+# ---- the Smart Quoter filled in for the last client
+
+def quote_for_acme(window):
+    tab = window.negotiation
+    tab.service_boxes[0].setChecked(True)
+    tab.timeline_combo.setCurrentIndex(2)
+    tab.retainer_combo.setCurrentIndex(2)
+    assert quoted(window)[3] != "Select a service"
+
+
+def quoted(window):
+    tab = window.negotiation
+    return (tab.selected_services(), tab.timeline_combo.currentIndex(), tab.retainer_combo.currentIndex(),
+            tab.quote_range_label.text(), tab.quote_detail_label.text())
+
+
+def test_a_new_meeting_starts_with_an_empty_smart_quoter(wired_notch, fake_session):
+    fresh = quoted(wired_notch)
+    quote_for_acme(wired_notch)
+    last_clients_meeting(fake_session)
+    assert wired_notch.start_listening()
+    assert quoted(wired_notch) == fresh == ([], 0, 0, "Select a service", "")
+
+
+def test_the_next_meetings_quote_summary_holds_no_old_quote(wired_notch, fake_session, fake_store):
+    quote_for_acme(wired_notch)
+    last_clients_meeting(fake_session)
+    wired_notch.start_listening()
+    wired_notch.copy_quote_summary()
+    assert QApplication.clipboard().text() == "Live quote: $18,500"
+    assert fake_store.quotes == []
+
+
+def test_a_start_that_is_refused_keeps_the_quote(wired_notch, fake_session):
+    quote_for_acme(wired_notch)
+    before = quoted(wired_notch)
+    fake_session.state = "stopping"
+    assert not wired_notch.start_listening()
+    assert quoted(wired_notch) == before

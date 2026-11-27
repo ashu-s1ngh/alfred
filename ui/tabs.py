@@ -320,6 +320,17 @@ class NegotiationTab(QWidget):
     def selected_services(self) -> list[str]:
         return [box.property("service") for box in self.service_boxes if box.isChecked()]
 
+    def clear_levers(self):
+        for box in self.lever_boxes.values():
+            box.setChecked(False)  # each one that was ticked recalculates
+
+    def clear_quote(self):
+        """The Smart Quoter as it opens: no service, the first timeline and retainer."""
+        for box in self.service_boxes:
+            box.setChecked(False)
+        self.timeline_combo.setCurrentIndex(0)
+        self.retainer_combo.setCurrentIndex(0)
+
     def set_target(self, amount: int):
         """The price the levers trade down from. The floor does not move with it."""
         if amount != self.target:
