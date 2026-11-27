@@ -137,7 +137,7 @@ One section per part. Each says what the part is for, how it behaves at its edge
    - in `finally`: stops the timer, restores the hook and the previous SIGINT handler, closes the window.
 6. Back in `main()`: `session.stop()` in a `finally` (the waiting form, so the meeting row is ended), then the `with` block closes the store. The return value of `app.exec()` is the exit code, normally **0**.
 
-`NotchWindow.shutdown()` is the single clean-up routine. It runs once (a flag guards it) and stops, in order: the elapsed-time clock, the toast timer, the geometry animation, the dot's pulse, the session bridge, and the manager's hotkeys. `closeEvent` and `aboutToQuit` both end there.
+`NotchWindow.shutdown()` is the single clean-up routine. It runs once (a flag guards it) and stops, in order: the elapsed-time clock, the toast timer, the geometry animation, the screen-change connections, the dot's pulse, the session bridge, and the manager's hotkeys. `closeEvent` and `aboutToQuit` both end there.
 
 There are three ways out today: Ctrl+C in the terminal, the operating system closing the window, and killing the process. Only the first two are clean. The window has no quit control.
 
@@ -330,7 +330,7 @@ The only module that touches `ctypes.windll` or the `keyboard` package, and only
 | :--- | :--- |
 | Pill | 380 × 42, so the window is 420 × 82 |
 | Panel | 560 wide; the height is measured from the current tab (`ExpandedView.content_height()`) |
-| Position | Centred on the primary screen's available area, 5px from its top (`TOP_OFFSET`) |
+| Position | Centred on the primary screen's available area, 5px from its top (`TOP_OFFSET`); recomputed on every screen change (`reposition()`) |
 | Opening | 350 ms, `OutBack` (a small overshoot) |
 | Closing | 350 ms, `OutCubic` |
 | Resizing for a tab or new content | 250 ms, `OutCubic` |
@@ -340,8 +340,9 @@ The only module that touches `ctypes.windll` or the `keyboard` package, and only
 How it behaves:
 
 - **Geometry.** `update_geometry()` animates the window's `geometry`. It does nothing when the target equals where the window is, or where a running animation is already heading, which keeps a burst of content changes from restarting the animation.
+- **Screen changes.** `reposition()` puts the window where `_target_rect(current_state)` says, at once and without animation, stopping a running one. `_watch_screens()` connects it in the constructor to the application's `primaryScreenChanged`, `screenAdded` and `screenRemoved` and to every screen's `availableGeometryChanged`; `shutdown()` disconnects them (`_unwatch_screens()`). With no screen attached it leaves the window where it is.
 - **Clicks.** The pill does not handle mouse presses, so they reach `NotchWindow.mousePressEvent`, which expands only when the press is inside the stack. The transparent margin does nothing.
-- **Sizing.** Every setter on the Live copilot tab emits `content_changed`; the panel measures itself and asks for a resize. A toast is part of the measured height while it shows.
+- **Sizing.** Every setter on the Live copilot tab emits `content_changed`; the panel measures itself and asks for a resize in the same turn. A toast is part of the measured height while it shows. The measuring is done by `natural_height()` in `ui/widgets.py`: it calls `updateGeometry()` on every widget under the one it measures and invalidates their layouts, then asks `heightForWidth()`. The first step matters: a parent layout caches each child's size and would otherwise answer with the height the old text needed (the bug fixed on 2026-11-27).
 - **Session state.** `_show_session_state()` is the one place state reaches the screen: the header badge, the footer, the pill's dot colour, mode text and pulse, the status line, the listen button and the mute button. `STATE_VIEWS` holds the texts; an unknown state is shown as idle.
 - **No session.** The window works alone: `set_muted()` then just flips the display between "muted" and "demo", `save_deal()` says no database is connected, and no repeating timer runs.
 - **Capture.** `start_listening()` is the only caller of `Session.start()`. It refuses with a toast when there is no audio source or the last meeting is still closing, and if the session comes back in "error" it stops it again. `stop_listening()` calls `stop(wait=False)`.
@@ -475,12 +476,15 @@ No lock is held while waiting for Groq. That is what the run token in `step()` i
 | The app is quit during a call | `main()` calls the waiting `stop()`, which waits up to 5 seconds for the worker | The window is gone at once; the process may linger for those seconds |
 | Ctrl+C | The handler calls `app.quit()`; the wake-up timer lets it run within 200 ms | A normal quit, exit code 0 |
 | Any slot raises an unexpected exception | `report_unhandled()` logs the traceback and shows a toast | "Something went wrong (TypeName). ALFRED is still running." |
-| No screen is attached | `_target_rect()` keeps the position | The window stays where it was |
+| No screen is attached | `_target_rect()` keeps the position | The window stays where it was; when a screen comes back, the screen signals (`screenAdded`, `primaryScreenChanged`) re-centre it |
+| The resolution changes, a monitor is plugged in or removed, or the primary screen changes | A screen signal calls `reposition()`, which stops any running animation and moves the window at once | The notch jumps to the top centre of the primary screen |
 | The OS refuses to hide the window from screen shares, or cannot | `set_capture_excluded()` returns `False` | The toggle switches itself off again and the text says hiding is unavailable |
 | The global hotkey cannot be registered | `register()` returns `False`; the window shortcut stays on | Nothing is said; the key works only while the notch is active |
 | A subscriber of the session raises | Logged, and sent on as an `error` event to the error subscribers | A toast, because the window subscribes to errors |
 | The process is killed or crashes | Nothing runs | Committed rows are safe in SQLite; the meeting keeps an empty `ended_at` for ever (open item) |
 | ALFRED is started twice | Two processes, two windows, one database file | Two notches on top of each other (open item) |
+
+Known defects in these paths, found by the scan of 2026-11-27 and not fixed yet, are listed in `TODO_CHECKLIST.md` §4.1 (22 items, 21 still open; the most serious open one is a closed window that leaves the session listening. The panel sized one update behind its content was fixed the same day). Where this guide says how something behaves, §4.1 says where it does not yet.
 
 ## Ground rules
 
@@ -496,6 +500,8 @@ No lock is held while waiting for Groq. That is what the run token in `step()` i
 - **Transcript and model text is untrusted.** Labels show plain text only (`ui/widgets.py` `label()`), and `core.llm.parse_advice()` limits lengths, list sizes, leverage levels and targets.
 - **No capture without an explicit action.** The session starts only from the Start Listening button, never at launch.
 - **The UI states only what the code does.** Status and privacy text must match what is captured, where it goes and what is synced.
+- **Everything stays inside the repo root.** The `.venv`, pip's and pytest's temp files (`TMPDIR`) and any throwaway database for a manual start; nothing is read or created outside it.
+- **One checklist item at a time, in steps.** An item that is heavy or long is split into steps under its line in `TODO_CHECKLIST.md` and the steps are ticked as they finish. Agents are capped: at most two at once, each on its own file and reporting in at most three points, and never more than four (both set by the owner 2026-11-27; once four have been used in a session, the lead does the work alone).
 
 ## How to run it today
 
@@ -559,7 +565,7 @@ TMPDIR="$PWD/.pytest_cache/tmp" .venv/bin/python -m pytest -q
 
 ## Testing approach
 
-The suite is pytest plus pytest-qt and runs offline: 672 tests in 15 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
+The suite is pytest plus pytest-qt and runs offline: 715 tests in 17 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
 
 | File | What it covers |
 | :--- | :--- |
@@ -578,6 +584,8 @@ The suite is pytest plus pytest-qt and runs offline: 672 tests in 15 files (the 
 | `tests/test_nonblocking_stop.py` | Stop Listening returns while a call is in flight or the audio device hangs; "stopping" then "stopped" in order; start refused meanwhile; quitting mid-stop |
 | `tests/test_pill_mode_text.py` | The collapsed pill's mode text in every session state, after a meeting, and with no session |
 | `tests/test_pulse_dot.py` | The pill's dot: pulses only while listening, the fade at four points of the cycle, colour and fade in drawn pixels, repaints, pausing while hidden, shutdown |
+| `tests/test_screen_changes.py` | The notch follows the screen: each of the four signals re-centres it, in both states and onto a patched second monitor; a running animation is cut short; no screen, a screen added later, and nothing moving after shutdown |
+| `tests/test_panel_sizing.py` | The open panel fits its content in the same turn: the four text setters, shrinking, "Hide details", a panel expanded before its first show, and `natural_height()` on a nested card |
 | `tests/test_best_practice_audit.py` | The 2026-11-27 audit: no screen attached, Ctrl+C while Qt is idle, a failing slot under `run_app()`, the single-writer lock |
 | `tests/test_hardening.py` | The audit fixes: plain-text labels, limits on model output, the client-safe quote summary, the privacy disclosure, private database files, the `.env` location, amount caps, quote logging |
 
@@ -612,6 +620,7 @@ The suite is pytest plus pytest-qt and runs offline: 672 tests in 15 files (the 
 - Check `isHidden()` for widgets that start hidden. `isVisible()` is also false for anything on a page that is not showing.
 - Drive the session with `step()` or `FakeSession.emit()`. Tests that do use a worker thread wait for it to finish.
 - Test an animation without waiting for it: `pause()` it, then `setCurrentTime(ms)` and read the value. `tests/test_pulse_dot.py` reads the fade at four points this way in no time at all.
+- Simulate a screen change without hardware: emit Qt's own signal from the test (`qapp.primaryScreenChanged.emit(screen)`, `screen.availableGeometryChanged.emit(QRect(...))`) and patch `QApplication.primaryScreen` to return a stand-in with the new `availableGeometry()`. Fetch the real screen before patching, because the signals need a real `QScreen` as their argument. `tests/test_screen_changes.py` does this.
 - When the point is what is drawn, read a pixel: `widget.grab().toImage().pixelColor(x, y)`. Paint the shown window for real first (`QApplication.processEvents()`) when a cache could be involved, and count `QEvent.Type.Paint` with an event filter to prove that a change asks for a repaint; a `grab()` always paints afresh and cannot show that.
 
 **Still manual.** These cannot be checked offscreen or with doubles:
@@ -785,7 +794,7 @@ The toggle key reaches `NotchWindow.toggle_expand()` by one of two routes, never
 | What the toast says | The exception type only | The message | Less detail for the user; a message can carry a path, a key or client text. |
 | Letting Ctrl+C through while Qt is idle | A no-op `QTimer` every 200 ms | `signal.set_wakeup_fd()` with a `QSocketNotifier` | Five wake-ups a second. The file-descriptor route has no polling but needs a socket pair on Windows and more code. |
 | Two threads writing to SQLite | One writer lock in `Store` | Relying on SQLite's busy handler alone | A waiting writer is not bounded by the 5-second busy timeout while it waits for the lock; every write is a single short statement. |
-| No screen | Keep the position, apply the size | Refuse to start | The window may sit at 0,0 until a screen returns and the next resize centres it. |
+| No screen | Keep the position, apply the size | Refuse to start | The window may sit at 0,0 until a screen returns; since the screen-change work of the same date, the screen signals (`screenAdded`, `primaryScreenChanged`) centre it then, without waiting for the next resize (wired and tested with emitted signals; not seen on hardware). |
 
 ### The listening dot: a pulse that means something (2026-11-27)
 
@@ -808,6 +817,42 @@ How it works, in the order the code runs:
 | Frame rate | Qt's animation timer, about 60 updates a second | A slower `QTimer` stepping the opacity by hand | About 1% of one core while pulsing, measured offscreen. A hand-rolled timer would be more code to save very little. |
 | Reduce-motion setting | Not honoured yet | A per-platform lookup now | Users who turned animations off in the OS still see the pulse; it is an open checklist item. |
 
+### Following the screen: recompute, do not track (2026-11-27)
+
+How it works, in the order the code runs:
+
+1. `NotchWindow.__init__` calls `_watch_screens()` just before the first `update_geometry()`. It connects `QApplication.primaryScreenChanged` and `screenRemoved` to `_on_screen_change(*_)`, `screenAdded` to `_on_screen_added(screen)`, and each screen in `app.screens()` to `_on_screen_change` through its `availableGeometryChanged` signal (`_watch_screen(screen)`).
+2. Any of those signals ends in `reposition()`. It returns at once after `shutdown()`. Otherwise it asks `_target_rect(current_state)` where the window belongs now, and if an animation is running or the window is elsewhere, it stops the animation and calls `setGeometry(target)`.
+3. A screen that appears later goes through `_on_screen_added()`, which watches it and repositions.
+4. `shutdown()` calls `_unwatch_screens()`, which disconnects everything it can still reach and ignores a signal that is not connected or a screen object Qt has already deleted.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| Which screens to watch | All of them; every signal recomputes from the current primary | Remember the screen the notch is on and re-connect when it changes | A needless rectangle comparison when a non-primary screen changes. No state to keep in step, and no disconnect from a deleted `QScreen`. |
+| Which signal on a screen | `availableGeometryChanged` | `geometryChanged` | None found; the available area is the one `_target_rect()` reads. |
+| How to move | At once | The 350 ms geometry animation | A visible jump. A slide between two monitors' coordinates would cross the gap between them, and the user did not ask for motion. |
+| A change in the middle of an expand or collapse | Cut the animation short at its end size, in the new place | Let it finish first | The tail of one animation, rarely. |
+| Stopping | Disconnect in `shutdown()` and guard `reposition()` with `_shut_down` | Rely on Qt removing connections when the window object is destroyed | Twelve more lines. The application object lives longer than any window, so until the window is destroyed its slots would still be called. |
+
+What it does not do: choose a screen. The notch still belongs to the primary screen; putting it on the screen with the meeting, or under the pointer, is the open decision in checklist §1.1.
+
+### Measuring the panel: drop the cached sizes first (2026-11-27)
+
+The panel's height is not fixed; it is the sum of what the header, the tab bar, the current page and the footer need at the panel's width. The order of events when a cue arrives:
+
+1. `CopilotTab.set_cue()` calls `setText()` on the label and emits `content_changed`.
+2. `ExpandedView.refresh_size()` calls `content_height()`, which calls `natural_height(part, width)` for each part.
+3. `natural_height()` calls `updateGeometry()` on every descendant widget, invalidates every descendant layout, and asks `heightForWidth(width)`.
+4. `request_resize` carries the result to `NotchWindow.handle_tab_resize()`, which animates the window to it in 250 ms.
+
+Step 3 is where the bug was. Qt lays out lazily: `setText()` tells the label's parent "lay out again" by posting a `LayoutRequest` event, and each level passes it up when its own event is delivered. Until then a parent layout answers size questions from the size it cached for each child. Asking in the same turn, as step 2 does, got the old height for the card around the label.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How to get a fresh height | Call `updateGeometry()` on each descendant, which drops its cached size | Deliver the queued `LayoutRequest` events with `sendPostedEvents()` | A walk over a few dozen widgets per measurement (36 on the Live copilot tab). Delivering events early runs other objects' handlers in the middle of a setter and did not fix a panel expanded before its first show. |
+| When to measure | In the same turn as the change | Again on the next turn | None found; a second pass would resize twice. |
+| Where | In `natural_height()` | In each setter | None; every caller is covered. |
+
 ## How the project was built
 
 The order of work is itself something to learn from. The dated detail is in `PROJECT_JOURNAL.md`; this is the shape.
@@ -822,6 +867,7 @@ The order of work is itself something to learn from. The dated detail is in `PRO
 8. **Audit against something outside the project.** Reading the code against the official Python, Qt and SQLite documentation found four real defects that no test and no reviewer had.
 9. **Look at what the user will see.** Offscreen renders caught what assertions did not: the missing dot in the pulse work.
 10. **Audit the documents too.** Reading every source file against these three files found decisions that were never written here, counts that had never been broken down, and 25 gaps with no item.
+11. **Split the item, cap the helpers.** From the screen-change work onwards an item is written into the checklist as steps before it is started, at most two agents work on it at once (one on the code, one on the tests, against one contract; four is the cap, after which the lead works alone), and the lead reads both diffs, runs the suite and smoke-starts the app before reporting.
 
 What has never been done, and so cannot be claimed: a run on Windows, a run with a real microphone or a real Groq key, a look at the notch on a real display, a packaged build, CI.
 
@@ -903,3 +949,15 @@ What has never been done, and so cannot be claimed: a run on Windows, a run with
 74. **Built is not the same as used.** Six read methods on `Store` are complete and tested and have no caller in the app, because the dashboard that needs them does not exist. They are counted as done for the store and listed as open for the product.
 75. **A supported range is a claim.** `pyproject.toml` says Python 3.12 or newer; every run so far was on 3.15.2, on one Mac. The same goes for "macOS and Windows". State what was run, and list the rest as open.
 76. **One big commit loses the story, so the journal has to keep it.** Phases 1 to 4 reached git as a single root commit joined to the scaffold by a merge that changed nothing. `git log` cannot show how the prototype became the application; the dated entries and the problem log can. Commit at the end of each step when you can, and write the journal as if you could not.
+77. **Recompute from the source instead of tracking it.** The notch does not remember which screen it is on. Every screen signal asks the same question again, "where does the primary screen put me now?", and moves only if the answer changed. That removed a whole class of bugs before it was written: no stale reference, no re-connecting, no disconnect from an object Qt has deleted.
+78. **Disconnect from anything that outlives you.** Qt drops a connection when the receiving object is destroyed, not when it is closed. The `QApplication` lives for the whole run, so a closed window would still have been called on every screen change. `shutdown()` disconnects, and `reposition()` checks `_shut_down` as well, so one failing does not matter.
+79. **You can emit a built-in Qt signal from a test, and that proves only your half.** `qapp.primaryScreenChanged.emit(screen)` stands in for unplugging a monitor, so 35 tests run with no hardware. They prove that the signal reaches the window and the window moves correctly. They do not prove that the operating system makes Qt emit it, or that the new area is ready when it fires; that is a manual check, and the checklist says so.
+80. **Take the change out and count what fails.** Without the 45 new lines, 23 of the 35 new tests fail and 12 pass. The 12 are the "nothing should move" cases, which a window that follows nothing also satisfies. A test like that is worth keeping, but only the failing ones show the feature exists, so look at the number, not just the green run.
+81. **Small tasks fit the same two-agent pattern as big ones.** One contract in both prompts, one file per agent, both working at once: the code agent finished before the test file existed, the test agent ran against finished code, and nothing had to be reconciled. What made it work was that the contract named every method and said what `shutdown()` must guarantee, so the tests could be written without seeing the code.
+82. **Measure a layout after Qt has updated it, not in the same turn as `setText`.** `natural_height()` invalidated the layouts and asked for the height at once, but a card drops its cached height only when its own `LayoutRequest` event is delivered, one turn of the event loop later. The window was therefore always sized for the previous text. The one test of resizing used "Show details", the single case that measures correctly, so 186 window tests passed over a bug any long cue shows. Test the path the user takes most, with content of a different size.
+83. **A window that closes is not an app that quits.** A `Tool` window does not count for Qt's quit-on-last-window-closed, so closing the notch hid it and left the session capturing with nothing on screen. For an app that listens, every way of making the window go away has to be traced to what happens to the microphone.
+84. **Ask a reader who was told what is already known.** Both scanning agents were given the open checklist items and told to prove each new candidate with a probe. The result was 22 findings with none repeated and almost all reproduced, instead of a long list of suspicions. A finding without a probe is labelled "by reading", and the label stays on it in the checklist.
+85. **Hiding one window hides one window.** Excluding the notch from screen capture is done per top-level window, and a dropdown list or a tooltip is its own top-level window. A privacy claim on screen ("Hidden from screen shares") has to be checked against everything the app can put on screen, not just the main window.
+86. **Reproduce with a table before touching the code, and try each candidate fix against it.** The probe printed "panel N needs M" after each change. It showed the bug was not one clipped label but every measurement being one step late, and it let two fixes be compared in a minute: delivering the queued layout events fixed every row but one (the panel expanded before its first show), dropping the cached sizes fixed them all. The table then became the tests.
+87. **Invalidating a layout does not invalidate what its parent remembers about it.** In Qt each layout item caches its widget's size. `QLayout.invalidate()` clears the layout's own arithmetic; `QWidget.updateGeometry()` is what tells the parent to forget the child's size. To measure a tree in the same turn you changed it, call the second on every widget below.
+88. **Check a number before writing it down.** The first draft of these notes said the fix walks "about 150 widgets"; counting them gave 36. A guessed figure in a document is a small bug of its own, and it takes one line to count.

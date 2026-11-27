@@ -104,6 +104,10 @@ def set_checked_silently(checkable, checked: bool) -> None:
 
 def natural_height(widget, width: int) -> int:
     """Height the widget's current content needs at `width`, wrapped text included."""
+    # A parent layout caches each child widget's size and drops it only when that child's own
+    # LayoutRequest is delivered, a turn of the event loop after setText(). Drop them all now.
+    for child in widget.findChildren(QWidget):
+        child.updateGeometry()
     for layout in widget.findChildren(QLayout):
         layout.invalidate()
     height = widget.heightForWidth(width) if widget.hasHeightForWidth() else -1

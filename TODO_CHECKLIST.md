@@ -1,8 +1,8 @@
 # ALFRED — Project Completion Checklist
 
-Status as of 2026-11-27, after a documentation audit of the whole tree (`core/`, `ui/`, `tests/`, `features/`, `design/`, `main.py`) against this file. **188 items are done and 134 are open, of 322.** The code baseline is the end of phase 4 (non-blocking Stop, `.env` paths, quote de-duplication, packaging research and the GPL v3 licence decision). Added since: the pill mode text (§1.1, 2026-11-26), the in-window toggle shortcut (§2.10, 2026-11-27), four fixes from an audit against the official Python, Qt/PyQt6 and SQLite documentation (2026-11-27) and the pulse on the pill's listening dot (§1.1, 2026-11-27). No scheduled routine or background job is running (an hourly routine for `tests/test_best_practice_audit.py` was created and deleted on 2026-11-27). `main` is at `78dfc1f`, which includes the toggle shortcut and the audit fixes; the pulse on the dot is in the working tree, not committed.
+Status as of 2026-11-27, after a documentation audit of the whole tree (`core/`, `ui/`, `tests/`, `features/`, `design/`, `main.py`) against this file. **192 items are done and 155 are open, of 347.** A read-only scan on 2026-11-27 found 22 bugs and vulnerabilities, listed in §4.1 (2 high, 6 medium, 14 low); one is fixed (the panel sized one update behind, 2026-11-27) and 21 are open. The code baseline is the end of phase 4 (non-blocking Stop, `.env` paths, quote de-duplication, packaging research and the GPL v3 licence decision). Added since: the pill mode text (§1.1, 2026-11-26), the in-window toggle shortcut (§2.10, 2026-11-27), four fixes from an audit against the official Python, Qt/PyQt6 and SQLite documentation (2026-11-27) and the pulse on the pill's listening dot (§1.1, 2026-11-27). No scheduled routine or background job is running (an hourly routine for `tests/test_best_practice_audit.py` was created and deleted on 2026-11-27). `main` is at `84cb282`, which includes the toggle shortcut, the audit fixes, the pulse on the dot and the documentation audit (checked 2026-11-27 in the `a.l.f.r.e.d-base` checkout: 672 passed). Built there on top of it, in the working tree and not committed: the notch follows screen changes (§1.1, 2026-11-27; 707 tests) and the panel-sizing fix (§4.1, 2026-11-27; 715 tests).
 
-**Legend:** `[x]` done in the code · `[ ]` still to do. On a line that is a decision and not a feature (the spec conflicts in §5), `[x]` means decided, not built; the build item is listed separately. A *Tests:* line under a heading names the test files and the number of collected tests that cover that section (`pytest --collect-only`, 672 in all; a file can serve several sections). Source tags: **PRD** = `features/agency_copilot_prd (1).md`, **Manual** = `features/alfred_feature_architecture_manual.md`, **Design** = `design/DESIGN.md` (identical copy in `features/`), **Template** = `design/code.html`, **Mockup** = `design/screen.png`.
+**Legend:** `[x]` done in the code · `[ ]` still to do. On a line that is a decision and not a feature (the spec conflicts in §5), `[x]` means decided, not built; the build item is listed separately. A *Tests:* line under a heading names the test files and the number of collected tests that cover that section (`pytest --collect-only`, 715 in all; a file can serve several sections). Source tags: **PRD** = `features/agency_copilot_prd (1).md`, **Manual** = `features/alfred_feature_architecture_manual.md`, **Design** = `design/DESIGN.md` (identical copy in `features/`), **Template** = `design/code.html`, **Mockup** = `design/screen.png`.
 
 ## Standing project decisions (set 2026-11-26)
 
@@ -14,7 +14,7 @@ Status as of 2026-11-27, after a documentation audit of the whole tree (`core/`,
 - **Screen shares:** the notch is hidden from screen shares by default on Windows.
 - **Licence:** ALFRED keeps PyQt6 and is distributed under GPL v3. No Riverbank commercial licence and no move to PySide6.
 - **Living docs:** `TODO_CHECKLIST.md`, `PROJECT_JOURNAL.md` and `PROJECT_WALKTHROUGH_AND_LESSONS.md` at the repo root, updated with every change and detailed enough that a reader can follow the whole project: decisions, trade-offs, debugging steps and lessons.
-- **Working rules (restated 2026-11-27):** tests are concise and offline, with network and audio mocked; everything, including `TMPDIR`, the `.venv` and pip's temp files, stays inside the repo root.
+- **Working rules (restated 2026-11-27):** tests are concise and offline, with network and audio mocked; everything, including `TMPDIR`, the `.venv` and pip's temp files, stays inside the repo root. Added the same day: one checklist item at a time; a heavy or long item is split into steps under its line and done step by step; at most two agents at once, each reporting in at most three points; and, set later that day, never more than four agents, after which the work is done without them.
 
 Decided by the owner on 2026-11-26 in answer to the first audit's open questions, and written into this file on 2026-11-27 (the build state of each is in the section named):
 
@@ -37,7 +37,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 | 4. Route advice into the notch UI | Done (session events reach the labels through `ui/bridge.py`) |
 | 5. Quoter view in the notch | Done (Smart Quoter and lever matrix on the Negotiation tab) |
 
-**How the `[x]` items were checked:** the full pytest suite (672 tests, offline, Qt offscreen platform, macOS, Python 3.15.2, PyQt6 6.12.1); a real start and quit of `main.py` and of `ui/notch.py` with exit code 0; and offscreen renders of the pill and all four tabs compared with the Mockup by eye. **Not checked:** anything on Windows (screen-share exclusion, the global hotkey), real audio capture, and real Groq calls. These exist in code, are exercised only through test doubles, and have manual-check items under Testing. The same holds for a real `⌘K` press on a Mac display: the shortcut is checked by tests on the offscreen platform only.
+**How the `[x]` items were checked:** the full pytest suite (715 tests, offline, Qt offscreen platform, macOS, Python 3.15.2, PyQt6 6.12.1); a real start and quit of `main.py` and of `ui/notch.py` with exit code 0; and offscreen renders of the pill and all four tabs compared with the Mockup by eye. **Not checked:** anything on Windows (screen-share exclusion, the global hotkey), real audio capture, and real Groq calls. These exist in code, are exercised only through test doubles, and have manual-check items under Testing. The same holds for a real `⌘K` press on a Mac display: the shortcut is checked by tests on the offscreen platform only.
 
 ---
 
@@ -45,7 +45,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 
 ### 1.1 Notch window shell (PRD §2.1, step 1)
 
-*Tests:* `tests/test_notch_ui.py` sections window shell (23), shutdown (9) and `run_app` (3); `tests/test_pill_mode_text.py` (10); `tests/test_pulse_dot.py` (20); `tests/test_best_practice_audit.py` (4 of its 5); two Ctrl+C tests in `tests/test_review_fixes.py`.
+*Tests:* `tests/test_notch_ui.py` sections window shell (23), shutdown (9) and `run_app` (3); `tests/test_pill_mode_text.py` (10); `tests/test_pulse_dot.py` (20); `tests/test_screen_changes.py` (35); `tests/test_best_practice_audit.py` (4 of its 5); two Ctrl+C tests in `tests/test_review_fixes.py`.
 
 - [x] Frameless, always-on-top, translucent `Tool` window
 - [x] Anchored to the top center of the primary screen
@@ -65,7 +65,11 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [x] The window stays visible on macOS while another application is active (`WA_MacAlwaysShowToolWindow`; a `Tool` window would otherwise hide)
 - [x] Only the pill itself is clickable: the 20px transparent shadow margin around it ignores presses
 - [ ] Check placement on real multi-monitor and high-DPI setups, and decide which screen the notch belongs on (it always uses the primary screen)
-- [ ] Follow screen changes: the position is computed only when the notch resizes, so a change of resolution, a monitor plugged in or the primary screen changing leaves it where it was until the next expand or collapse (no `QScreen` signal is connected)
+- [x] Follow screen changes: a change of resolution, a monitor plugged in or removed, or a new primary screen moves the notch to the top centre of the primary screen at once (`NotchWindow.reposition()`), in either state and without animation; a running expand or collapse is cut short at its end size. Before, the position was computed only when the notch resized. Done 2026-11-27 in four steps:
+  - [x] Step 1: `NotchWindow.reposition()` and the screen signals in `ui/notch.py` (`primaryScreenChanged`, `screenAdded`, `screenRemoved`, each screen's `availableGeometryChanged`), disconnected in `shutdown()`
+  - [x] Step 2: `tests/test_screen_changes.py` (35 tests), offscreen, with a patched screen
+  - [x] Step 3: full suite (707 passed), a check that the new tests fail without the change (23 of 35 do), and a review of both
+  - [x] Step 4: the three living files
 - [ ] Pointer feedback on the pill (the Template brightens the border and scales the pill slightly on hover; today only the cursor changes)
 - [ ] Blur behind the panel (Template `backdrop-blur-2xl`, Design "Level 4"); Qt has no cross-platform blur-behind, so the panel is a nearly opaque fill instead
 - [ ] Expand automatically on voice activity (PRD §2.1)
@@ -94,7 +98,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 
 ### 1.3 Live copilot tab (Manual §1.3–1.4)
 
-*Tests:* `tests/test_notch_ui.py` sections setters (9), session bridge (8) and timer (7); `tests/test_listening_consent.py` (11); in `tests/test_review_fixes.py` the Enter-to-copy, long-transcript and mute-before-start tests; in `tests/test_hardening.py` the plain-text and wording tests.
+*Tests:* `tests/test_notch_ui.py` sections setters (9), session bridge (8) and timer (7); `tests/test_listening_consent.py` (11); `tests/test_panel_sizing.py` (8); in `tests/test_review_fixes.py` the Enter-to-copy, long-transcript and mute-before-start tests; in `tests/test_hardening.py` the plain-text and wording tests.
 
 - [x] Status row with listening status and elapsed time
 - [x] `SAY THIS NEXT · REAL-TIME CUE` card with target pill
@@ -350,7 +354,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 
 ## 3. Testing
 
-672 tests pass offline in about 6 seconds (`TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`). No test needs an API key, microphone, network or login. There is no CI yet, and the suite has only ever run on macOS with Python 3.15.2.
+715 tests pass offline in about 6 seconds (`TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`). No test needs an API key, microphone, network or login. There is no CI yet, and the suite has only ever run on macOS with Python 3.15.2.
 
 | Test file | Tests | What it proves |
 | :--- | ---: | :--- |
@@ -361,6 +365,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 | `tests/test_quoter.py` | 59 | `quote()` and `negotiate()` arithmetic, bad inputs, immutability |
 | `tests/test_review_fixes.py` | 48 | The independent review: races around stop, restart, mute and quit; money formats; bad database paths; seeded bugs |
 | `tests/test_hardening.py` | 41 | The security audit: plain-text labels, bounded model output, client-safe summary, wording, file modes, caps |
+| `tests/test_screen_changes.py` | 35 | The notch follows the screen: each of four signals, both states, a new screen area, a running animation, no screen, a screen added later, shutdown |
 | `tests/test_session.py` | 33 | The pipeline step by step, errors, mute, elapsed time, the worker thread, `build_session()` |
 | `tests/test_platform_support.py` | 32 | The Windows calls on `win32`, `darwin` and `linux`, and `HotkeyManager` |
 | `tests/test_pulse_dot.py` | 20 | The pill's pulsing dot |
@@ -368,8 +373,9 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 | `tests/test_main.py` | 12 | `main()` wiring, exit codes, a real start and quit in a subprocess |
 | `tests/test_listening_consent.py` | 11 | Capture starts only from the button |
 | `tests/test_pill_mode_text.py` | 10 | The pill's mode text |
+| `tests/test_panel_sizing.py` | 8 | The open panel fits new text in the same turn: cue, transcript, leverage, rationale, shrinking, "Hide details", a panel expanded before its first show, `natural_height()` on a nested card |
 | `tests/test_best_practice_audit.py` | 5 | No screen, Ctrl+C while idle, a failing slot, the single-writer lock |
-| **Total** | **672** | Counted with `pytest --collect-only` on 2026-11-27 |
+| **Total** | **715** | Counted with `pytest --collect-only` on 2026-11-27 |
 
 - [x] pytest and pytest-qt set up: `qt_api`, `qt_log_level_fail = CRITICAL` and leak-as-error warnings in `pyproject.toml`; `QT_QPA_PLATFORM=offscreen` defaulted in `tests/conftest.py`
 - [x] Store tests use a `tmp_path` database per test and a two-thread write test
@@ -389,6 +395,8 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [x] Deal save tests (doubles and a real database)
 - [x] Regression tests for the security fixes (`tests/test_hardening.py`), the consent step (`tests/test_listening_consent.py`) and the independent review (`tests/test_review_fixes.py`)
 - [x] Non-blocking Stop tests (`tests/test_nonblocking_stop.py`): a call in flight, a hanging audio device, start refused while stopping, state order, quitting mid-stop
+- [x] Panel-sizing tests (`tests/test_panel_sizing.py`, 8 tests): each of the four text setters grows the panel in the same turn with no label shorter than its text, shorter text shrinks it back, "Hide details" leaves no gap, a panel expanded before its first show has the same height, and `natural_height()` sees text changed inside a nested card. All 8 fail without the fix
+- [x] Screen-change tests (`tests/test_screen_changes.py`, 35 tests from 9 functions): the four signals emitted by hand, a patched primary screen standing in for a second monitor, both states, a running animation cut short, no screen, a stub screen added later, and nothing moving or staying connected after shutdown
 - [x] Pulse tests (`tests/test_pulse_dot.py`, 20 tests): which states pulse, the fade read at four points of the cycle, the colour and the fade checked in drawn pixels, a repaint on every change, pausing while the pill is hidden, and shutdown
 - [x] Tests for relative paths in `.env` (anchored to its folder from any launch folder) and for a repeated service in `quote()`
 - [x] Independent review with seeded bugs: 25 deliberate bugs in a scratch copy, 13 missed by the suite at first, all 25 caught after new tests
@@ -404,6 +412,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [ ] Manual check on macOS: the notch stays on top of other apps, and the Privacy tab reports hiding as unavailable
 - [ ] Manual check on macOS: `⌘K` expands and collapses the notch on a real display after clicking it, including while a text field on the Deals tab has focus
 - [ ] Manual check on a real display: the dot's pulse looks smooth while listening, stops on mute and stop, and is not distracting during a call
+- [ ] Manual check on real hardware: the notch re-centres when the resolution changes, when a monitor is plugged in or unplugged, and when the primary screen is changed in the system settings (the tests emit Qt's signals by hand; whether the OS and Qt emit them, and with the new area already in place, has not been seen)
 - [ ] Manual check with a real microphone and a real Groq key
 - [ ] Latency measurement from speech to on-screen advice
 - [ ] Visual comparison of the notch and dashboard against the Mockup
@@ -456,6 +465,41 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [ ] Windows build: code signing (SmartScreen warns on unsigned files) and an installer
 - [ ] Add the GPL v3 `LICENSE` file and the licence field in `pyproject.toml`
 - [ ] Before the first distributed build: confirm each bundled dependency's licence is GPL v3-compatible (`groq`, `sounddevice` and PortAudio, `keyboard`) and decide how recipients get the source
+
+### 4.1 Bugs and vulnerabilities found by the scan of 2026-11-27 (1 of 22 fixed)
+
+A read-only scan of every line of `main.py`, `core/` and `ui/` by two agents, each finding re-checked by the lead. The scan itself changed nothing in the code; an item is ticked here when it is fixed later. "Reproduced" means a throwaway probe showed it offline with the suite's fakes; "by reading" means it could not be run here (it needs real Windows). Ordered by severity. The journal entry of this date has the probes' output.
+
+**High**
+
+- [x] **Bug, the open panel was sized one update behind** (`natural_height()` in `ui/widgets.py`, used by `ExpandedView.content_height()`): a new cue, transcript line, leverage text or rationale was measured before Qt dropped the card's cached height, so longer text was cut off on screen until some later update arrived, and "Hide details" left a blank gap (a cue label 35px tall where 89 were needed). **Fixed 2026-11-27:** `natural_height()` now calls `updateGeometry()` on every widget under the one it measures, which drops those cached sizes before it asks for the height. The same change makes a panel expanded before its first show the right height (it was 11px too tall). Tests: `tests/test_panel_sizing.py` (8)
+- [ ] **Privacy, closing the window leaves ALFRED running and listening** (`closeEvent` and `run_app()` in `ui/notch.py`): the notch is a `Tool` window, which Qt does not count for quit-on-last-window-closed, so a close request runs `shutdown()` and hides the window while the session keeps capturing, with no window or hotkey left to stop it, and the meeting row is never ended. Reproduced with `window.close()`; that Alt+F4 delivers the close on Windows is by reading. Fix: refuse the close, or end the meeting and quit. Extends §1.1 "Add a way to quit the app"
+
+**Medium**
+
+- [ ] **Bug and privacy, the session state can be wrong after a failed call** (`Session._report` in `core/session.py`): it sets "listening" or "muted" without checking that the microphone is open or that the failed call belongs to the current meeting. Reproduced: "listening" shown with the microphone closed after a failed un-mute; a call left over from the previous meeting puts the new one in "error"; and, only with a forced interleaving, "muted" with the microphone live. Fix: restore the state under the state lock from the real microphone state, and only for the current meeting
+- [ ] **Data loss, a failed database write hides the live transcript and advice** (`Session._process` writes before it shows; `_finish` tries `end_meeting` once): with the database locked, the disk full or text SQLite cannot encode, the line never reaches the screen and no advice is requested, although the audio has already gone to Groq; a failed `end_meeting` leaves the meeting open for good. Reproduced with a second connection holding the write lock. Extends §2.5 "Close meetings left open by a crash"
+- [ ] **Privacy, "Hidden from screen shares" does not cover dropdown lists and tooltips** (`toggle_screen_share` passes only the notch's own window handle): a combo box's list and a tooltip are separate top-level windows and are never excluded. Reproduced that their handles are not passed; that Windows then shows them in a capture is by reading
+- [ ] **Bug, a failing call is never shown while the notch is collapsed**: the only sign of a session error is the toast, which lives in the expanded panel, and "error" is followed at once by "listening", so with a bad key or no network the pill shows a green pulsing "Listening" for the whole meeting while nothing is transcribed. Reproduced. Fix: show the error on the pill until the next successful call
+- [ ] **Security, a model-supplied target goes straight onto the pill** (`apply_advice` in `ui/notch.py`): any target from 0 to 10,000,000 replaces the figure on the pill and the cue badge, unchecked against the floor, while the matrix, the live quote and the deal value keep the old one. Reproduced (`Target: $9k` on the pill beside `$18,500` in the matrix, no margin warning). Fix: one target everywhere, and refuse or flag one below the floor. Extends §2.6 "Margin guard for model-suggested targets"
+- [ ] **Robustness, the panel can grow taller than the screen**: the height has no upper limit and nothing scrolls, so with the details open, advice inside the existing limits pushes the buttons, toast and footer below the bottom of a small laptop screen (834px needed where 728 are usable). Reproduced by measuring
+
+**Low**
+
+- [ ] **Start-up failures that print a traceback** instead of the one-line error with exit code 2 (`main.py`): `ALFRED_DB_PATH=:memory:` (a `ValueError` from `Store`), an unreadable `*.md` in the context folder (`build_session()` is not guarded), and no home folder (by reading). The first two reproduced
+- [ ] **A model reply that is almost JSON is shown as raw JSON** (`_json_object` and the plain-text fallback in `core/llm.py`): a trailing comma, single quotes, a reply cut off mid-object, or a `{` in a sentence before the object. Reproduced. Fix: try the later `{` positions, otherwise drop the advice. Extends §2.4 "Token limit and JSON response mode"
+- [ ] **The `.env` reader is slow on long whitespace and cuts unquoted values at ` #`** (`_parse_env_value` in `core/config.py`, `re.split(r"\s+#", ...)`): one line with a 60,000-space run takes about 3 seconds to read, and `ALFRED_DB_PATH=/data/Client #2/alfred.db` silently becomes `/data/Client`. Both reproduced
+- [ ] **The context folder has no limit on the number or total size of files, and a missing folder is silent** (`load_context` in `core/llm.py`): 40 files gave a 2.5-million-character prompt sent with every advice request; a missing folder gives "(no context files found)" with no warning; a file cut at the cap is not logged. Reproduced. Extends §2.8 "Lightweight retrieval"
+- [ ] **If the stop helper thread cannot start, the microphone stays open** (`Session.stop(wait=False)`): `_running` is cleared and `_finisher` set before `Thread.start()`; if that raises, nothing releases the device, `start()` refuses for ever and the final `stop()` raises too. Reproduced by patching `Thread.start`; needs thread or memory exhaustion in real use
+- [ ] **The "sources" the model names are not checked against the real context files** (`parse_advice`): a name that does not exist is shown as the basis of the advice. Reproduced
+- [ ] **The Windows error number logged when screen-share hiding fails is unreliable** (`_last_error` in `core/platform_support.py` calls `GetLastError()` through a second foreign call; ctypes needs `use_last_error=True` and `ctypes.get_last_error()`). Diagnostics only. By reading
+- [ ] **Enter before any cue copies the placeholder** (`copy_cue`): "Cues appear here once the conversation starts." replaces the user's clipboard and the toast says "Cue copied". Reproduced
+- [ ] **On Windows the mouse wheel over a closed dropdown changes its value** (the four `QComboBox` in `ui/tabs.py`): scrolling with the pointer over the open panel changes the win probability or stage of a deal, or the timeline or retainer of a quote, without a click. Reproduced with the Fusion style; unchanged on the macOS style; not run on Windows
+- [ ] **Muting with nothing to mute shows untrue states** (`set_muted`): in the preview the header, pill, status and footer all say "Muted"; without an audio source the button turns into "Resume listening". Reproduced. Fix: disable Mute when there is no audio source
+- [ ] **"Copy Quote Summary" gives the client two unrelated prices**: the Smart Quoter range and, on the next line, the matrix's "Live quote", which with no lever ticked is the internal target itself; each click also stores one more identical quote row. Reproduced. Extends §1.4 "Connect the Smart Quoter range to the negotiation target"
+- [ ] **Text with no place to break is cut at the card's edge**: a URL or a long unbroken run in the cue, transcript, toast or deal name stays on one line and is clipped with no ellipsis. Reproduced
+- [ ] **The 120-character limit can cut an emoji in half, and the deal then cannot be saved**: Qt counts UTF-16 units, the half character makes SQLite raise `UnicodeEncodeError`, and the toast shows Python's codec message. Reproduced
+- [ ] **Holding Ctrl+K on Windows may flap the notch through the global hotkey**: the window shortcut has auto-repeat off, but the `keyboard` library's callback is called on every repeated key-down. By reading; to be checked on Windows
 
 ---
 

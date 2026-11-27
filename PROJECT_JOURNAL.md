@@ -19,8 +19,188 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 6 | 2026-11-27 | In-window toggle shortcut | `Ctrl+K` / `⌘K` while the notch is active | 647 | in `78dfc1f` |
 | 7 | 2026-11-27 | Audit against the official documentation | Four fixes: exception hook, Ctrl+C wake-up, no-screen guard, single-writer lock | 652 | `78dfc1f` |
 | 8 | 2026-11-27 | New checkout set up | A fresh environment, a proven baseline, the next task chosen | 652 | none (documents only) |
-| 9 | 2026-11-27 | Pulse on the listening dot | A self-painted dot that pulses only while listening; an opacity-effect bug found and avoided | 672 | not committed |
-| 10 | 2026-11-27 | Documentation audit of the whole tree | The three living files checked against every source file and deepened | 672 | not committed |
+| 9 | 2026-11-27 | Pulse on the listening dot | A self-painted dot that pulses only while listening; an opacity-effect bug found and avoided | 672 | in `84cb282` |
+| 10 | 2026-11-27 | Documentation audit of the whole tree | The three living files checked against every source file and deepened | 672 | `84cb282` |
+| 11 | 2026-11-27 | New checkout set up (`a.l.f.r.e.d-base`) | A fresh environment, a proven baseline, the next item proposed | 672 | none (documents only) |
+| 12 | 2026-11-27 | The notch follows screen changes | `reposition()` wired to four screen signals; built by two agents against one contract | 707 | not committed |
+| 13 | 2026-11-27 | Bug and vulnerability scan (no code changed) | 22 findings listed in checklist §4.1: 2 high, 6 medium, 14 low | 707 | not committed |
+| 14 | 2026-11-27 | Panel-sizing fix (§4.1, first high finding) | `natural_height()` drops stale cached sizes before measuring; the panel fits new text at once | 715 | not committed |
+
+## 2026-11-27 — The open panel fits new text at once (checklist §4.1)
+
+The first of the scan's two high-severity findings, chosen by the owner. Done by the lead alone: the owner capped agents at four, and four had been used (two for the screen-change work, two for the scan).
+
+### The bug, reproduced first
+
+A probe opened the panel, changed one thing at a time, waited 600 ms each time and compared the panel's height with what its content needs:
+
+```
+idle:            panel 551 needs 551
+long cue:        panel 551 needs 605   CueText 35px tall, needs 89
+long transcript: panel 605 needs 650   CueText 53/89, TranscriptText 66/75
+short cue:       panel 650 needs 578
+details shown:   panel 624 needs 624
+details hidden:  panel 684 needs 578
+expanded before first show: 562, after show needs 551
+```
+
+Every row but "details shown" is one step behind: the panel has the height the previous content needed.
+
+### The cause
+
+`set_cue()` calls `setText()` and emits `content_changed`; `ExpandedView.refresh_size()` then calls `content_height()`, which sums `natural_height()` over the header, the tab bar, the current page and the footer. `natural_height()` invalidated every `QLayout` under the widget and asked `heightForWidth()`. That is not enough. A layout keeps, for each child widget, a cached size in the child's layout item. The label's own item is dropped by `setText()`, but the card around the label keeps its cached height until the card's `LayoutRequest` event is delivered, which happens a turn of the event loop later. The page therefore added up the card's old height. "Show details" worked only because showing a widget takes a different path.
+
+### The fix (`ui/widgets.py`, 4 lines)
+
+Before invalidating the layouts, `natural_height()` calls `updateGeometry()` on every widget under the one it measures. `updateGeometry()` drops that widget's cached size in its parent's layout, so the next `heightForWidth()` is computed from the current content.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How to get a fresh height | `updateGeometry()` on each descendant, then measure | `QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)` before measuring | A walk over the panel's widgets on every measurement (36 on the Live copilot tab; the function already walked the layouts). The other way delivers queued layout events for the whole application in the middle of a setter, which can run resize handlers re-entrantly, and it left a panel expanded before its first show 11px too tall. |
+| When to measure | In the same turn as the change | Measure again on the next turn with a zero timer | None found. A second measurement would resize twice and leave the text cut off for one frame. |
+| Where to fix | In `natural_height()`, the one function that measures | In each setter of `CopilotTab` | None; every caller, including the toast and the Negotiation tab, gets the fix. |
+
+Both candidates were tried against the probe before choosing; with the chosen one every row reads "panel N needs N" and no label is shorter than its text.
+
+### Tests
+
+`tests/test_panel_sizing.py`, 8 tests: each of the four text setters (cue, transcript, leverage, rationale with the details open) makes the resize animation head for a taller panel in the same turn, and once it has finished the panel equals `content_height()` and no wrapped label is shorter than its text; shorter text shrinks the panel back; "Hide details" returns to the height before "Show details"; a window expanded before its first `show()` ends at the same height as one expanded after; and `natural_height()` on a page holding a card holding a label grows and shrinks with the label's text with no event-loop turn in between.
+
+- **Revert check:** with the four lines taken out by a reverse patch, all 8 fail.
+- **Why the old suite missed it:** the one resize test, `test_window_grows_when_the_content_does`, uses "Show details", the single case that measured correctly.
+- **Suite:** 715 passed in 5.9 seconds. `main.py` and the preview were started for real and quit with Ctrl+C: exit code 0, nothing logged.
+
+### Status at the end of the session
+
+- **Checklist totals:** 192 done and 155 open, of 347 (the finding ticked, plus a done line for its tests). 21 of the scan's 22 findings remain open; the other high one is the closed window that keeps listening.
+- **Not committed:** `ui/notch.py`, `ui/widgets.py`, `tests/test_screen_changes.py`, `tests/test_panel_sizing.py` and the three living files, on top of `84cb282`.
+- **Not verified:** the panel on a real display with real advice arriving. The measurement is the same code offscreen and on screen, but fonts differ, so the manual check with a real microphone and key (checklist §3) should include a long cue.
+
+## 2026-11-27 — Bug and vulnerability scan of the whole codebase (no code changed)
+
+The owner asked for the codebase to be scanned for bugs and vulnerabilities and for whatever was found to be added to the checklist, not fixed. Nothing in `core/`, `ui/`, `tests/` or `main.py` was edited.
+
+### How it was done
+
+- **Two agents, read-only, in parallel.** One read every line of `main.py` and `core/` (about 1,500 lines), the other every line of `ui/` (about 1,580) plus the `core/` calls it makes. Each got the list of open checklist items so it would not report them again, was told to prove each candidate with a throwaway probe built on the suite's fakes, and wrote its findings to a file under `.pytest_cache/tmp/` (ignored by git, temporary).
+- **The lead checked the findings.** `core/session.py` and `main.py` were read in full beforehand; eleven findings were re-run with fresh probes (start-up with `:memory:`, the two JSON cases, the sources, the `.env` cut and its timing, the context size, the stale panel height, the window attributes, the model target on the pill, mute in the preview, Enter with no cue), and the session findings were confirmed against the code. All agreed with the agents' reports. The rest are recorded with the agents' own probe output.
+- **Limits.** Everything ran offscreen on macOS with Python 3.15.2. Four findings depend on real Windows behaviour and are marked "by reading" in the checklist. A scan by two readers is not a proof that nothing else is wrong.
+
+### What was found: 22 items, none already listed
+
+| # | Severity | Finding | Where | Evidence |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | High | The open panel is sized one update behind, so new advice is cut off | `natural_height()` in `ui/widgets.py` | After a long cue and a 1 s wait: panel 551, content needs 605; cue label 35px tall, needs 89 |
+| 2 | High | Closing the window leaves the app running and listening | `closeEvent`, `run_app()` | `WA_QuitOnClose` is False on the `Tool` window; after `close()` the state stayed "listening" with 0 audio stops and no visible window |
+| 3 | Medium | Session state wrong after a failed call | `Session._report` | `state=listening mic.open=False` after a failed un-mute; an old meeting's call put the new meeting in "error" |
+| 4 | Medium | A failed database write hides the transcript and advice; a failed `end_meeting` is not retried | `Session._process`, `_finish` | With the write lock held elsewhere: 1 transcriber call, 0 advisor calls, no transcript event, `ended_at=None` after stop |
+| 5 | Medium | Screen-share hiding skips dropdown lists and tooltips | `toggle_screen_share` | Handles passed to `set_capture_excluded`: only the notch's; the combo list and the tooltip are separate top-level windows |
+| 6 | Medium | A failing call is invisible while collapsed | `_show_session_error`, the toast | 4 failed transcriptions; the pill showed only ("Listening", emerald, pulsing) |
+| 7 | Medium | A model target goes onto the pill unchecked | `apply_advice` | `Target: $9k` on the pill, `$18,500` in the matrix, no margin warning; target 0 gives `Target: $0` |
+| 8 | Medium | The panel can be taller than the screen | `_target_rect`, `content_height` | 834px with the details open against 728 usable on a 1366×768 screen |
+| 9 | Low | Three start-up failures print a traceback | `main.py` | `ALFRED_DB_PATH=:memory:` gives `ValueError` and exit code 1 |
+| 10 | Low | Almost-JSON replies are shown raw | `_json_object` in `core/llm.py` | A trailing comma makes the whole reply the cue |
+| 11 | Low | `.env`: slow on long whitespace, values cut at ` #` | `_parse_env_value` | 60,000 spaces: 3.2 s; `/data/Client #2/alfred.db` becomes `/data/Client` |
+| 12 | Low | No cap on the number of context files; a missing folder is silent | `load_context` | 40 files: a prompt of 2,561,340 characters |
+| 13 | Low | Stop helper thread failing to start leaves the microphone open | `Session.stop(wait=False)` | With `Thread.start` patched to raise: 0 audio stops, `start()` refuses for ever |
+| 14 | Low | Model-named sources are not checked | `parse_advice` | `('signed_contract_2026.md', '/etc/passwd')` passed through |
+| 15 | Low | Unreliable Windows error number in the log | `_last_error` | By reading |
+| 16 | Low | Enter with no cue copies the placeholder | `copy_cue` | Clipboard became "Cues appear here once the conversation starts." |
+| 17 | Low | Mouse wheel changes a closed dropdown on Windows | `ui/tabs.py` combo boxes | Fusion style: 75% became 50% with one wheel notch; unchanged on the macOS style |
+| 18 | Low | Mute with nothing to mute shows "Muted" | `set_muted` | Preview: badge "● Muted", pill "Muted" |
+| 19 | Low | Copy Quote Summary carries two unrelated prices | `quote_summary` | "Quote range: $8,000 – $10,400" and "Live quote: $18,500"; three clicks stored three rows |
+| 20 | Low | Unbroken text is clipped | `label()` word wrap | A 400-character URL stays on one line, cut at the card's edge |
+| 21 | Low | The length limit can split an emoji; the deal cannot be saved | `setMaxLength`, `save_deal` | Tail `'a\ud83d'`; the toast shows the codec error |
+| 22 | Low | Holding Ctrl+K on Windows may flap the notch | global hotkey callback | By reading |
+
+### Checked and found sound
+
+SQL parameters, commits and lock order in the store; bad database files; file permissions (0600 and 0700); the key in `repr()`, logs and provider errors; hostile values in the configuration; the limits on model output; the quoter's arithmetic over all 63 combinations; bounded audio memory; stale results from a stopped meeting being dropped; no transcript or model text reaching a rich-text label, tooltip or the clipboard as HTML; worker callbacks reaching widgets only on the GUI thread; timers and animations stopped by `shutdown()`; and today's `reposition()` code, which ended at the right rectangle in 12,000 random steps once finding 1 was set aside.
+
+### Status at the end of the session
+
+- **Suite: 707 passed**, unchanged; no code file was touched.
+- **Checklist totals:** 190 done and 156 open, of 346 (22 new open items in the new §4.1).
+- **Not committed:** the screen-change work and the three living files, on top of `84cb282`.
+
+## 2026-11-27 — The notch follows screen changes (checklist §1.1)
+
+The owner confirmed the item proposed in the entry below and set two more working rules: at most two agents at a time, each replying in at most three points, and a heavy task is split into steps in the checklist instead of being done in one go. The item was split into four steps under its checklist line (window code, tests, verification, documents) and each was ticked as it finished.
+
+### The problem
+
+`_target_rect()` centres the notch at the top of `QApplication.primaryScreen().availableGeometry()`, but it ran only inside `update_geometry()`: on expand, collapse and a tab resize. Nothing listened to the screens. After a change of resolution, a monitor plugged in or removed, or a new primary screen, the notch stayed at its old coordinates, possibly off the visible area, until the user next expanded or collapsed it.
+
+### What was built (`ui/notch.py`, 45 lines)
+
+- **`reposition()`**: if the window has not been shut down, compute `_target_rect(current_state)`; if the geometry animation is running or the window is somewhere else, stop the animation and `setGeometry(target)` at once.
+- **`_watch_screens()`**, called in `__init__` just before the first `update_geometry()`: connects the application's `primaryScreenChanged` and `screenRemoved` to `_on_screen_change(*_)`, `screenAdded` to `_on_screen_added(screen)`, and every existing screen's `availableGeometryChanged` through `_watch_screen(screen)`.
+- **`_on_screen_added(screen)`** watches the new screen and repositions; **`_on_screen_change(*_)`** ignores what the signal carries and repositions.
+- **`_unwatch_screens()`**, called from `shutdown()`: disconnects the three application signals and the live screens' signals, and tolerates `TypeError` (not connected) and `RuntimeError` (the screen object is already deleted).
+
+### Decisions and what they cost
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| Which screens to watch | Every screen, and every signal recomputes from whatever the primary is now | Track "the screen I am on" and re-connect when it changes | A change on a non-primary screen calls `reposition()` for nothing (it compares two rectangles and returns). In return there is no state to keep and no disconnect from a `QScreen` that Qt has deleted. |
+| Which signal on a screen | `availableGeometryChanged` | `geometryChanged` | None found: the available area is what `_target_rect()` reads, and it also changes when a menu bar, taskbar or dock changes size. |
+| How to move | At once | With the 350 ms animation | No motion to soften the jump. A screen change is not a gesture by the user, and a slide from one monitor's coordinates to another's crosses the gap between them. |
+| A screen change during an expand or collapse | Stop the animation and jump to its end size at the new place | Let it finish, then move | The last part of an opening animation is lost in that rare moment. Letting it finish would animate towards a position on the old screen. |
+| Stopping at shutdown | Disconnect, and a `_shut_down` guard in `reposition()` as well | The guard alone | A helper of twelve lines. The `QApplication` outlives every window, and the suite builds hundreds of windows on one application, so connections left behind would pile up. |
+| Which screen the notch belongs on | Still the primary screen | The screen under the pointer, or the one with the meeting window | Unchanged; it is the open decision in the checklist's multi-monitor item. |
+
+### How the work was organised
+
+The lead read the geometry code and wrote one contract (method names, what each does, what `shutdown()` must guarantee) into both prompts. One agent owned `ui/notch.py`, the other owned the new `tests/test_screen_changes.py`; both worked at once in the same tree and neither edited the other's file. The implementing agent finished first, with the suite at 672 because the test file did not exist yet; the test agent then ran its file against the finished code. The lead read both diffs, ran the suite and did the revert check below. No contract mismatch was found, and the one name outside the contract is `_unwatch_screens()`.
+
+### Tests
+
+`tests/test_screen_changes.py`: 9 functions, 35 tests after parametrizing over the four signals and the two states. A screen change is simulated by emitting Qt's own signals from the test (`qapp.primaryScreenChanged.emit(screen)`, `screen.availableGeometryChanged.emit(QRect(...))`), and a second monitor by patching `QApplication.primaryScreen` to return a stand-in whose `availableGeometry()` is `QRect(1920, 40, 1280, 720)`. They check: each signal re-centres a displaced window without an animation; the window lands on the new area with its size kept, collapsed and expanded; a running expand animation is cut short; no screen means no move and no error; a stub screen passed to `_on_screen_added` is connected and its signal re-centres; a window already in place is left alone; after `shutdown()` nothing moves and the application signals no longer reach the window; a second `shutdown()` is safe.
+
+- **Revert check:** with the change to `ui/notch.py` taken out by a reverse patch, the file gives 23 failed and 12 passed. The 12 are the cases whose expected result is "nothing moves" (already in place, no screen), which are true of a window that follows nothing; they have value only next to the 23.
+- **Mutations tried by the test agent** (in memory, nothing left behind): `reposition()` doing nothing, an animated move, no shutdown guard, no per-screen watch, no disconnect at shutdown. Each made tests fail.
+
+### Smoke checks, and a check of these documents
+
+Run after the work, at the owner's request, all on the offscreen platform:
+
+- **Suite:** 707 passed in 5.7 seconds; all 37 Python files parse.
+- **Real start and quit:** `main.py` (with `ALFRED_DB_PATH` pointing at a throwaway database inside the repo and no API key) and the `ui/notch.py` preview were each started as a process and sent Ctrl+C after 2 seconds. Both exited with code 0 and logged no error. The database file was created and then removed with the logs.
+- **Screen follow in a real process:** a displaced window re-centred on `primaryScreenChanged`; expanded, it snapped to its target on `availableGeometryChanged` with the animation stopped; after `shutdown()` a `screenAdded` did not move it.
+- **Documents against the tree:** the per-file test table in the checklist equals `pytest --collect-only` file by file (16 files, 707); the done and open counts equal the ticked and unticked lines (190 and 134); lessons run 1 to 81 without a gap. Three statements were stale and were corrected in the walkthrough: the list of what `shutdown()` stops (it lacked the screen connections), the "what happens when something fails" table (no row for a screen change, and the no-screen row did not say a returning screen re-centres the notch), and the no-screen trade-off that said the window waits for the next resize. The new working rules (one item at a time in steps, two agents at most) were added to the walkthrough's ground rules and to the checklist's standing decisions.
+
+### Status at the end of the session
+
+- **Suite: 707 passed, 0 failed, 0 skipped**, offline, in 5.8 seconds, after the last code change.
+- **Not committed:** `ui/notch.py`, `tests/test_screen_changes.py` and the three living files, on top of `84cb282`.
+- **Checklist totals:** 190 done and 134 open, of 324 (the item ticked, a done line for its tests and a new open manual check).
+- **Not verified:** a real screen change. The tests prove the wiring from Qt's signals to the window. That macOS and Windows make Qt emit those signals, and that the new available area is already in place when they fire, has not been seen on hardware; it is a new manual-check item in checklist §3.
+
+## 2026-11-27 — New checkout set up, next item proposed (no code changed)
+
+A setup session in a fresh checkout, `a.l.f.r.e.d-base`, with `main` at `84cb282` and a clean working tree. No code file was edited.
+
+- **What `84cb282` contains.** The pulse on the dot and the documentation audit, which the two entries below record as "not committed" (`git diff --stat 78dfc1f 84cb282`: `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_pulse_dot.py` and the three living files). The status line of `TODO_CHECKLIST.md` and the last bullet of Appendix A still said otherwise and were corrected.
+- **Environment.** A new `.venv` in the repo root, built with the recipe in the walkthrough (`python3 -m venv`, `pip --no-cache-dir`, `TMPDIR` in a `.venv-tmp` folder inside the repo, deleted afterwards): Python 3.15.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: **672 passed, 0 failed, 0 skipped** in 5.8 seconds, offline.
+- **Working rules restated by the owner.** Concise offline pytest tests with network and audio mocked; nothing read or created outside the repo root; replies under five bullets with no offers; one checklist item at a time.
+
+### Proposing the next item
+
+Same rule as before: the first unchecked item, top to bottom, that can be finished and proven offline in this environment. One item only; the owner confirms before any code is edited.
+
+| Order | Item (§1.1) | Verdict | Why |
+| :--- | :--- | :--- | :--- |
+| 1 | Check placement on real multi-monitor and high-DPI setups | Skipped | A manual check on real hardware, plus an owner decision on which screen the notch belongs on. |
+| 2 | **Follow screen changes** | **Proposed** | Self-contained in `ui/notch.py`: `_target_rect()` reads `QApplication.primaryScreen()` only when `update_geometry()` runs (expand, collapse, tab resize), and no `QScreen` or `QGuiApplication` signal is connected. Testable offscreen by emitting the signals with a patched screen. |
+
+Questions the item has to settle when it is built: which signals to follow (`primaryScreenChanged`, `screenAdded`, `screenRemoved`, and the primary screen's `availableGeometryChanged`), re-connecting to the new screen when the primary changes, moving at once or with the animation, not interrupting an expand or collapse that is running, and disconnecting on `shutdown()`.
+
+### Status at the end of the session
+
+- **Committed:** everything through the documentation audit, as `84cb282`.
+- **Not committed:** this entry and the matching corrections in `TODO_CHECKLIST.md`. The walkthrough needed no change.
+- **Not verified:** unchanged (nothing on Windows, on a real display, with a microphone or against Groq).
 
 ## 2026-11-27 — Documentation audit of the whole tree (no code changed)
 
@@ -555,13 +735,14 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `c37c6be` | 2026-11-27 04:39 | 2026-11-26 15:09 | `9deec14`, `c88a452` | Merge GitHub scaffold into current ALFRED project | Nothing new: its tree is identical to `9deec14` |
 | `16f2d78` | 2026-11-27 06:09 | 2026-11-26 16:39 | `c37c6be` | Sync collapsed pill mode label with session state (§1.1) | `ui/notch.py`, `tests/test_pill_mode_text.py`, the three living files; 638 tests |
 | `78dfc1f` | 2026-11-27 15:39 | 2026-11-27 02:09 | `16f2d78` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-next | The toggle shortcut and the documentation-audit fixes: `ui/notch.py`, `core/store.py`, two test files, the three living files; 652 tests |
+| `84cb282` | 2026-11-27 16:58 | 2026-11-27 03:28 | `78dfc1f` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-lab | The pulse on the listening dot and the documentation audit: `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_pulse_dot.py`, the three living files; 672 tests |
 
 Things a reader of `git log` should know:
 
 - **Phases 1 to 4 have no commits of their own.** The work was done in the working tree on top of `c88a452` and committed once, as `9deec14`. The journal entries, not the history, are the record of those phases.
 - **`9deec14` has no parent.** It was created as a new root and then joined to the scaffold by the merge `c37c6be`. The merge kept the phase 4 side for every file, so `git diff 9deec14 c37c6be` prints nothing. The cost is a history that cannot show, file by file, how the scaffold became the application.
 - **The entries below this point were written before the commits existed**, which is why several end with "not committed". Those lines were true when written; this table is where to look for what is committed now.
-- **The pulse and this audit are in the working tree only.** `git status` lists `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_pulse_dot.py` and the three living files.
+- **The pulse and the documentation audit are committed as `84cb282`** (corrected 2026-11-27; this bullet used to say they were in the working tree only).
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -634,6 +815,8 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 39 | The window raised `AttributeError` with no screen attached | `primaryScreen()` returned `None` | `_target_rect()` keeps the position | `test_window_survives_having_no_screen` |
 | 40 | Two of the app's connections could write at the same instant, the trigger of SQLite's WAL-reset bug before 3.51.3 | The worker and the GUI thread each write through their own connection | `Store._write_lock` | `test_writes_wait_for_the_single_writer_lock_and_reads_do_not` |
 | 41 | The pulsing dot vanished from a saved render at full opacity | `QGraphicsOpacityEffect` replays a pixmap cached from the last on-screen paint, at that paint's offset | No effect: `StatusDot` paints itself | `test_pulse_is_visible_in_the_drawn_pill`, which paints the window mid-fade first |
+| 52 | The notch stayed at its old coordinates after a resolution change, a monitor plugged in or removed, or a new primary screen | The position was computed only on expand, collapse and tab resize; no screen signal was connected | `reposition()` connected to `primaryScreenChanged`, `screenAdded`, `screenRemoved` and each screen's `availableGeometryChanged`; disconnected in `shutdown()` | `test_screen_changes.py` (35); 23 fail without the change |
+| 53 | The open panel was sized for the previous content: a longer cue was cut off, "Hide details" left a gap | `natural_height()` invalidated layouts but not the cached size each parent layout keeps for a child widget, which Qt drops only when that child's `LayoutRequest` is delivered a turn later | `natural_height()` calls `updateGeometry()` on every descendant before measuring | `test_panel_sizing.py` (8); all fail without the change |
 
 ### Problems with tools and process
 
@@ -664,5 +847,7 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | In-window toggle | 647 | 9 | none (`test_notch_ui.py`) |
 | Audit against the official documentation | 652 | 5 | `test_best_practice_audit.py` |
 | Pulse on the dot | 672 | 20 | `test_pulse_dot.py` |
+| Following screen changes | 707 | 35 | `test_screen_changes.py` |
+| Panel-sizing fix | 715 | 8 | `test_panel_sizing.py` |
 
 The run time stayed between 3.5 and 6 seconds throughout, because nothing waits on a network, a device or a fixed sleep.

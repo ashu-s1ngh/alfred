@@ -124,6 +124,7 @@ class NotchWindow(QWidget):
         if hotkeys is not None and hotkeys.register(TOGGLE_HOTKEY, self.trigger_toggle.emit):
             # The system-wide hotkey also fires while the notch is active; two toggles would cancel out.
             self.shortcut_toggle.setEnabled(False)
+        self._watch_screens()
         self.update_geometry("collapsed", first=True)
 
     # ---- wiring
@@ -216,6 +217,49 @@ class NotchWindow(QWidget):
         self.anim.setStartValue(self.geometry())
         self.anim.setEndValue(target)
         self.anim.start()
+
+    def reposition(self) -> None:
+        """Snap to where the current primary screen puts the notch; a screen change is not a gesture to animate."""
+        if self._shut_down:
+            return
+        target = self._target_rect(self.current_state)
+        if self.anim.state() == QPropertyAnimation.State.Running or target != self.geometry():
+            self.anim.stop()
+            self.setGeometry(target)
+
+    def _watch_screens(self):
+        # Every screen is watched and every signal recomputes from the current primary, so there is no
+        # "my screen" to track and nothing to disconnect from a QScreen that Qt has already deleted.
+        app = QApplication.instance()
+        app.primaryScreenChanged.connect(self._on_screen_change)
+        app.screenRemoved.connect(self._on_screen_change)
+        app.screenAdded.connect(self._on_screen_added)
+        for screen in app.screens():
+            self._watch_screen(screen)
+
+    def _watch_screen(self, screen):
+        screen.availableGeometryChanged.connect(self._on_screen_change)
+
+    def _on_screen_added(self, screen):
+        self._watch_screen(screen)
+        self.reposition()
+
+    def _on_screen_change(self, *_):
+        self.reposition()
+
+    def _unwatch_screens(self):
+        # The QApplication outlives the window, so its connections would otherwise pile up.
+        app = QApplication.instance()
+        if app is None:
+            return
+        signals = [(app.primaryScreenChanged, self._on_screen_change), (app.screenRemoved, self._on_screen_change),
+                   (app.screenAdded, self._on_screen_added)]
+        signals += [(screen.availableGeometryChanged, self._on_screen_change) for screen in app.screens()]
+        for sig, slot in signals:
+            try:
+                sig.disconnect(slot)
+            except (TypeError, RuntimeError):  # not connected, or the C++ object is already gone
+                pass
 
     def handle_tab_resize(self, new_height):
         if self.current_state == "expanded":
@@ -467,6 +511,7 @@ class NotchWindow(QWidget):
         self.clock.stop()
         self.toast_timer.stop()
         self.anim.stop()
+        self._unwatch_screens()
         self.view_collapsed.set_pulsing(False)
         if self.bridge is not None:
             self.bridge.stop()
