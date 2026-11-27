@@ -84,7 +84,7 @@ On the GUI thread:
 11. `NotchWindow.apply_advice()` calls `set_cue()` (`CueText`, `TargetBadge` and the pill's target), `set_leverage()` (`LeverageBadge`, `LeverageText`) and `set_rationale()` (`WhyDetails`).
 12. Each setter emits `CopilotTab.content_changed`. `ExpandedView.refresh_size()` measures `content_height()` and emits `request_resize`; `NotchWindow.handle_tab_resize()` animates the window to fit.
 
-If a provider raises, `step()` catches it. `Session._report()` sets the state to `"error"`, emits `error`, then returns to `"listening"`. The bridge turns the exception into text and `NotchWindow._show_session_error()` shows it as a toast. State changes travel the same way to `_show_session_state()`, which updates `ListeningBadge`, the footer and the pill dot. A 1-second `QTimer` calls `_show_elapsed()`, which writes `session.elapsed` to `TimerLabel`.
+If a provider raises, `step()` catches it. `Session._report()` sets the state to `"error"`, emits `error`, then returns to `"listening"`. The bridge turns the exception into text and `NotchWindow._show_session_error()` shows it as a toast. State changes travel the same way to `_show_session_state()`, which updates `ListeningBadge`, the footer, the pill dot and the pill mode text (`PillSub`: `Listening`, `Muted`, `Stopping`, `Error`, `Demo`, or `Live Copilot` when idle or stopped). A 1-second `QTimer` calls `_show_elapsed()`, which writes `session.elapsed` to `TimerLabel`.
 
 ### One "save deal" click: button to SQLite row
 
@@ -181,6 +181,7 @@ The suite is pytest plus pytest-qt and runs offline. Settings are in `pyproject.
 | `tests/test_listening_consent.py` | Capture never starts at launch; the Start Listening button with doubles and with a real session and database |
 | `tests/test_review_fixes.py` | The independent review: stop, restart and mute races, quitting while listening, Ctrl+C, bad database paths, malformed model replies, money formats, and tests for 13 seeded bugs the suite had missed |
 | `tests/test_nonblocking_stop.py` | Stop Listening returns while a call is in flight or the audio device hangs; "stopping" then "stopped" in order; start refused meanwhile; quitting mid-stop |
+| `tests/test_pill_mode_text.py` | The collapsed pill's mode text in every session state, after a meeting, and with no session |
 | `tests/test_hardening.py` | The audit fixes: plain-text labels, limits on model output, the client-safe quote summary, the privacy disclosure, private database files, the `.env` location, amount caps, quote logging |
 
 **Offscreen Qt.** `tests/conftest.py` defaults `QT_QPA_PLATFORM` to `offscreen` before anything creates a `QApplication`. No test creates its own application; pytest-qt's `qtbot` and `qapp` own it.
@@ -346,3 +347,6 @@ Sources: [PyInstaller on PyPI](https://pypi.org/project/pyinstaller/), [PyInstal
 36. **Anchor a relative path to the file it is written in.** A path in `.env` meant a different database from each launch folder. Paths from a config file belong to that file's folder; paths from the environment belong to the shell's.
 37. **Check the licence of what you bundle before choosing a packager.** The packaging question turned out to hinge less on PyInstaller versus Nuitka than on PyQt6 being GPL v3 or commercial.
 38. **Take down what you schedule.** A trial routine ran the suite every 2 minutes and logged the result. It proved the idea in two runs and was then deleted together with its script and log. A recurring job with no owner keeps running and keeps costing; hosted CI on both operating systems is the lasting answer.
+39. **Give a widget a name on `self` if it will ever change.** The pill's mode label was built inline in a tuple, so no code could update it. Once it was `sub_label`, following the session was one more line in `_show_session_state()`, the single place every state-dependent widget is set.
+40. **A reviewer who did not write the change finds the path the author skipped.** The first tests drove the pill only through a session; the review pointed at mute with no session attached, which takes a different route to the same method.
+41. **Point `TMPDIR` at a folder that exists.** `TMPDIR="$PWD/.pytest_cache/tmp"` keeps pytest's temp folders inside the repo, but Python skips a `TMPDIR` that is missing and quietly uses the system temp folder, so create it first.

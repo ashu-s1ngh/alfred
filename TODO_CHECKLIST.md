@@ -27,7 +27,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 | 4. Route advice into the notch UI | Done (session events reach the labels through `ui/bridge.py`) |
 | 5. Quoter view in the notch | Done (Smart Quoter and lever matrix on the Negotiation tab) |
 
-**How the `[x]` items were checked:** the full pytest suite (628 tests, offline, Qt offscreen platform, macOS, Python 3.15.2, PyQt6 6.12.1); a real start and quit of `main.py` and of `ui/notch.py` with exit code 0; and offscreen renders of the pill and all four tabs compared with the Mockup by eye. **Not checked:** anything on Windows (screen-share exclusion, the global hotkey), real audio capture, and real Groq calls. These exist in code, are exercised only through test doubles, and have manual-check items under Testing. Nothing is committed yet.
+**How the `[x]` items were checked:** the full pytest suite (638 tests, offline, Qt offscreen platform, macOS, Python 3.15.2, PyQt6 6.12.1); a real start and quit of `main.py` and of `ui/notch.py` with exit code 0; and offscreen renders of the pill and all four tabs compared with the Mockup by eye. **Not checked:** anything on Windows (screen-share exclusion, the global hotkey), real audio capture, and real Groq calls. These exist in code, are exercised only through test doubles, and have manual-check items under Testing. Nothing is committed yet.
 
 ---
 
@@ -54,7 +54,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [ ] Pulse animation on the listening dot (Template uses `animate-pulse`; currently a static `●`)
 - [ ] Replace emoji and text glyphs (`🎤`, `•`, `→`, `▾`) with a real icon set as in the Mockup
 - [x] Pill dot colour and target follow the live session
-- [ ] Pill mode text (`Live Copilot`) follows the session
+- [x] Pill mode text follows the session (`Listening`, `Muted`, `Stopping`, `Error`, `Demo`; `Live Copilot` when idle or stopped)
 - [ ] Add a way to quit the app (tray icon or menu); today the frameless window has no exit control
 
 ### 1.2 Notch header and tabs (Manual §1.1–1.2)
@@ -274,7 +274,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 
 ## 3. Testing
 
-628 tests pass offline in about 4.7 seconds (`QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`). No test needs an API key, microphone, network or login. There is no CI yet.
+638 tests pass offline in about 4.6 seconds (`QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`). No test needs an API key, microphone, network or login. There is no CI yet.
 
 - [x] pytest and pytest-qt set up: `qt_api`, `qt_log_level_fail = CRITICAL` and leak-as-error warnings in `pyproject.toml`; `QT_QPA_PLATFORM=offscreen` defaulted in `tests/conftest.py`
 - [x] Store tests use a `tmp_path` database per test and a two-thread write test

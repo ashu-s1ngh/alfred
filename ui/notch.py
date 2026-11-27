@@ -55,6 +55,11 @@ STATE_VIEWS = {
     "demo": ("● Demo", "neutral", "Sample content · not listening", "● Mic: Off"),
 }
 
+# Collapsed pill mode text; idle, stopped and unknown states show the product mode.
+PILL_MODE = "Live Copilot"
+PILL_MODES = {"listening": "Listening", "muted": "Muted", "stopping": "Stopping", "error": "Error",
+              "demo": "Demo"}
+
 
 class NotchWindow(QWidget):
     deal_saved = pyqtSignal(int)
@@ -320,6 +325,7 @@ class NotchWindow(QWidget):
         badge, tone, status, footer = STATE_VIEWS.get(state, STATE_VIEWS["idle"])
         self.view_expanded.show_listening_state(badge, tone, footer)
         self.view_collapsed.show_tone(tone)
+        self.view_collapsed.show_mode(PILL_MODES.get(state, PILL_MODE))
         self.copilot.set_status(status)
         self.copilot.show_listening(state in RUNNING_STATES, self.listening_available(),
                                     stopping=state == "stopping")
@@ -457,8 +463,8 @@ class CollapsedView(QFrame):
         layout.setContentsMargins(16, 8, 16, 8)
         layout.setSpacing(8)
         layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        for widget in (self.dot, label("ALFRED", name="PillTitle"), label("Live Copilot", name="PillSub"),
-                       self.target_badge):
+        self.sub_label = label(PILL_MODE, name="PillSub")
+        for widget in (self.dot, label("ALFRED", name="PillTitle"), self.sub_label, self.target_badge):
             layout.addWidget(widget)
         layout.addStretch()
 
@@ -467,6 +473,9 @@ class CollapsedView(QFrame):
 
     def show_tone(self, tone: str):
         theme.set_property(self.dot, "signal", tone)
+
+    def show_mode(self, text: str):
+        self.sub_label.setText(text)
 
 
 class ExpandedView(QFrame):

@@ -2,6 +2,30 @@
 
 A dated log of what was done and decided, newest entry first. Open work lives in `TODO_CHECKLIST.md`; explanations and lessons live in `PROJECT_WALKTHROUGH_AND_LESSONS.md`.
 
+## 2026-11-26 — Pill mode text follows the session (checklist §1.1)
+
+One checklist item, chosen as the smallest of three candidates, done with tests and an independent review. Work ran from a `.venv` inside the repo root (Python 3.15.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0).
+
+| Before | After |
+| :--- | :--- |
+| The collapsed pill always read `Live Copilot`; the label was created inline and nothing could reach it. | `CollapsedView.sub_label` (`PillSub`) is set by `show_mode()`, called from `NotchWindow._show_session_state()` next to `show_tone()`. |
+| Only the dot colour and the target followed the session. | `PILL_MODES` in `ui/notch.py` gives `Listening`, `Muted`, `Stopping`, `Error` and `Demo`; idle, stopped and unknown states show `Live Copilot`. |
+
+- **Review.** A separate reviewer traced every caller of `_show_session_state()`, the layout, the threads and the specs in `features/` and `design/`, and asked for no code fix. It found one untested path, mute with no session attached, which now has a test.
+- **Known and left alone.** The `Target` badge sits after the mode text, so it moves left by up to 35px with shorter text; nothing clips. A recoverable error returns to "listening" at once, so `Error` stays on the pill only when the session stays in error. An older queued state from the worker can still land after a newer one set on the GUI thread; that predates this change and affects the badge and footer too.
+- **Scheduled check.** At the owner's request an hourly routine ran `tests/test_pill_mode_text.py`. It was deleted the same day, and the routine list is empty.
+
+### Tests
+
+10 new tests in `tests/test_pill_mode_text.py`: each state through `fake_session.emit("state", …)`, the reset to `Live Copilot` after a meeting, `Demo` with no session, and mute without a session. Temp folders stay inside the repo with `TMPDIR="$PWD/.pytest_cache/tmp"`.
+
+**Suite: 638 passed, 0 failed, 0 skipped** in about 4.6 seconds, offline (`TMPDIR="$PWD/.pytest_cache/tmp" ./.venv/bin/pytest -q`).
+
+### Status at the end of the session
+
+- **Committed:** the phase 4 tree, as `c37c6be` on `main`.
+- **Not committed:** this change (`ui/notch.py`, `tests/test_pill_mode_text.py` and the three living files).
+
 ## 2026-11-26 — Phase 4: non-blocking Stop, `.env` paths, quote de-duplication, packaging research
 
 Three items left open by phase 3 were approved by the owner and done, each with tests. A packaging comparison was researched; nothing was built.
