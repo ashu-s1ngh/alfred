@@ -2,6 +2,62 @@
 
 A dated log of what was done and decided, newest entry first. Open work lives in `TODO_CHECKLIST.md`; explanations and lessons live in `PROJECT_WALKTHROUGH_AND_LESSONS.md`.
 
+## 2026-11-27 — Audit against the official Python, Qt and SQLite documentation
+
+`core/` and `ui/` were read against the current official documentation and the checklist, looking for real bugs, leaks and small gaps. Four things were fixed, each with a test that fails on the old code. Sources read: [sqlite.org WAL](https://www.sqlite.org/wal.html), Python 3.15 [`sqlite3`](https://docs.python.org/3/library/sqlite3.html) and [`signal`](https://docs.python.org/3/library/signal.html), Qt 6.12 [Threads and QObjects](https://doc.qt.io/qt-6/threads-qobject.html) and [QGuiApplication](https://doc.qt.io/qt-6/qguiapplication.html), PyQt6 6.12 [signals and slots](https://www.riverbankcomputing.com/static/Docs/PyQt6/signals_slots.html) and [things to be aware of](https://www.riverbankcomputing.com/static/Docs/PyQt6/gotchas.html), and Riverbank's note on [unhandled Python exceptions](https://www.riverbankcomputing.com/static/Docs/PyQt5/incompatibilities.html).
+
+| Finding | What the documentation says | Fix |
+| :--- | :--- | :--- |
+| An exception escaping any Qt slot aborted the process (exit 134 in a probe), skipping the end of the meeting and the database close. | PyQt calls `qFatal()` on an unhandled Python exception unless `sys.excepthook` has been replaced. | `run_app()` installs `NotchWindow.report_unhandled` for the life of the event loop: it logs the traceback and shows a toast with the error type only. The previous hook is restored afterwards. |
+| Ctrl+C did nothing in the UI-only preview until another event woke Python (3.0 s in a probe, the length of its safety timer). | Python runs a signal handler only between bytecodes; the C-level handler just sets a flag. Qt's event loop is C++. | A 200 ms no-op `QTimer` in `run_app()` (`SIGNAL_POLL_MS`). The real preview now quits 0.14 s after SIGINT. Closes the open §1.1 item. |
+| `NotchWindow()` raised `AttributeError` when no screen was attached; it happened in this session on the native platform. | `QGuiApplication::primaryScreen()` is a pointer and was `None` here. | `_target_rect()` keeps the window's position and only applies the size when there is no screen. |
+| The worker thread and the GUI thread each write through their own connection, the pattern of SQLite's WAL-reset bug. | Fixed in SQLite 3.51.3 (backports 3.44.6, 3.50.7); needs two connections that write or checkpoint at the same instant. | `Store._write_lock` lets one thread write at a time; reads are not blocked. A packaging item asks for a fixed SQLite, since the lock cannot cover a second process. |
+
+- **Checked and left as it is.** WAL plus `foreign_keys=ON` set on every connection in autocommit mode, then `autocommit=False` (the value the Python docs recommend); a rollback after every read so no snapshot is pinned and checkpoints are not starved; `synchronous` left at FULL for durability; one connection per thread, all closed by `Store.close()`; session callbacks reaching widgets only through queued signals in `ui/bridge.py`; every `QObject` created after the `QApplication`; clean-up on `aboutToQuit`; 30-second timeouts on both Groq clients.
+- **Trade-offs.** The wake-up timer costs five tiny wake-ups a second; `signal.set_wakeup_fd()` with a socket notifier would cost none but needs a socket pair on Windows. The writer lock makes a second writer wait in Python instead of in SQLite's busy handler, with the same result. The exception hook keeps the app running after an unknown error, which is right during a live call but means the log, not a crash, is where the error shows.
+- **Scheduled check.** At the owner's request an hourly Ink routine (at minute 7) runs `TMPDIR="$PWD/.pytest_cache/tmp" ./.venv/bin/pytest tests/test_best_practice_audit.py -q`. It was set to stay silent when the tests pass and report failures only; the run by hand passed (5 tests, 0.77 s). The routine was deleted later the same day, before its first scheduled run, and the routine list was confirmed empty for this chat and for the account. The full suite then passed once more (652 tests).
+- **Found, not fixed.** The Groq clients are never closed explicitly (one per provider, released at exit); now a checklist item. This machine's SQLite is 3.54.1, so the WAL-reset bug could not occur here either way.
+
+### Tests
+
+5 new tests in `tests/test_best_practice_audit.py`: the window with no screen, Ctrl+C sent from outside a Qt slot, a failing slot under `run_app()`, the toast text of the hook, and a second writer waiting for the lock while a read goes through. All 5 fail with `ui/notch.py` and `core/store.py` reverted.
+
+**Suite: 652 passed, 0 failed, 0 skipped** in about 5.7 seconds, offline (`TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen ./.venv/bin/python -m pytest -q`).
+
+### Status at the end of the session
+
+- **Not committed:** the toggle shortcut and this audit (`ui/notch.py`, `core/store.py`, `tests/test_notch_ui.py`, `tests/test_best_practice_audit.py` and the three living files).
+- **Not verified:** anything on Windows or on a real display. The audit read `core/` and `ui/` once; it is not a proof that nothing else is wrong.
+
+## 2026-11-27 — In-window toggle shortcut, ⌘K on macOS (checklist §2.10)
+
+One checklist item. Until now the only keyboard toggle was the system-wide `Ctrl+K`, which needs the `keyboard` library and exists on Windows only, so on macOS the notch could be opened with the mouse alone. Work ran from a fresh `.venv` in the repo root of the `a.l.f.r.e.d-next` checkout (Python 3.15.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0).
+
+| Before | After |
+| :--- | :--- |
+| No keyboard toggle on macOS, or on Windows without `keyboard`. | `NotchWindow.shortcut_toggle`, a window-level `QShortcut` on `TOGGLE_SHORTCUT = "Ctrl+K"`, calls `toggle_expand()`. Qt maps Ctrl to the Command key on macOS, so the same line is `⌘K` there. |
+| The result of `hotkeys.register()` was ignored. | When the system-wide hotkey registers, the window shortcut is disabled; otherwise it stays on. Exactly one of the two is live. |
+| `keyPressEvent` handled Esc and Enter for a window that is not active. | It also handles the toggle key, under the same conditions as the shortcut (enabled, not an auto-repeat). |
+| Nothing on screen named the key. | The pill's tooltip reads `Expand (⌘K)` on macOS and `Expand (Ctrl+K)` elsewhere, from `QKeySequence.toString(NativeText)`. |
+
+- **Decision: one key sequence, no platform branch.** `QKeySequence("Ctrl+K")` already means `⌘K` on macOS. A `sys.platform == "darwin"` branch with `MetaModifier` would have bound the physical Control key instead, the opposite of the decision on record (Ctrl+K, ⌘K on macOS).
+- **Decision: the window shortcut gives way to the global hotkey.** `keyboard.add_hotkey()` does not swallow the key by default, so on Windows the focused notch would get both the global callback and the window shortcut, and two toggles cancel out. The alternative, enabling the shortcut only on macOS, would have left Windows without `keyboard` with no toggle.
+- **Decision: no auto-repeat.** Holding the keys must not open and close the notch several times a second.
+- **Trade-off accepted.** A window shortcut fires only while the notch is the active window, so `⌘K` does not summon it from another application. A system-wide macOS hotkey needs a native API and is now its own checklist item. The footer hint stays `Esc to collapse`, as in the Mockup; the key is named in the pill's tooltip instead.
+- **Known and left alone.** In a focused text field on Linux, Ctrl+K is the field's "delete to end of line", so the field keeps it; macOS and Windows are not affected and Linux is not a target. The checklist item "Handle a failed hotkey registration" stays open: the fallback now exists, but the user is still not told.
+
+### Tests
+
+9 new tests in `tests/test_notch_ui.py` (section "in-window toggle shortcut"): the key sequence and tooltip, the shortcut's `activated` signal, a real key press through `QTest.keyClick`, three other K combinations that must do nothing (plain K, physical Control on macOS, Ctrl+Shift+K), an auto-repeat press, and the shortcut being off with a registered global hotkey and on when registration fails. With the code change reverted, the 5 positive tests fail and the 4 "does nothing" tests pass, as expected.
+
+**Suite: 647 passed, 0 failed, 0 skipped** in about 4.9 seconds, offline (`TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen ./.venv/bin/python -m pytest -q`).
+
+### Status at the end of the session
+
+- **Committed:** everything up to the pill mode text, as `16f2d78` on `main`.
+- **Not committed:** this change (`ui/notch.py`, `tests/test_notch_ui.py` and the three living files).
+- **Not verified:** a real `⌘K` press on a Mac display. The session had no display (`QApplication.primaryScreen()` returned `None` on the native platform), so only the offscreen platform was exercised. Nothing was run on Windows.
+
 ## 2026-11-26 — Pill mode text follows the session (checklist §1.1)
 
 One checklist item, chosen as the smallest of three candidates, done with tests and an independent review. Work ran from a `.venv` inside the repo root (Python 3.15.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0).

@@ -34,7 +34,10 @@ SHADOW_PAD = 20
 TOP_OFFSET = 5
 TOAST_MS = 3200
 TOAST_ERROR_CHARS = 160
-TOGGLE_HOTKEY = "ctrl+k"
+SIGNAL_POLL_MS = 200
+TOGGLE_HOTKEY = "ctrl+k"  # system-wide, in the `keyboard` library's spelling (Windows only)
+# In-window toggle. Qt maps Ctrl to the Command key on macOS, so this one sequence is ⌘K there.
+TOGGLE_SHORTCUT = "Ctrl+K"
 RUNNING_STATES = ("listening", "muted", "error")  # session states in which a meeting is under way
 
 DEMO_TITLE = "Acme · SaaS discovery & MVP negotiation"
@@ -112,8 +115,9 @@ class NotchWindow(QWidget):
             self._attach_session()
         else:
             self._show_session_state("demo")
-        if hotkeys is not None:
-            hotkeys.register(TOGGLE_HOTKEY, self.trigger_toggle.emit)
+        if hotkeys is not None and hotkeys.register(TOGGLE_HOTKEY, self.trigger_toggle.emit):
+            # The system-wide hotkey also fires while the notch is active; two toggles would cancel out.
+            self.shortcut_toggle.setEnabled(False)
         self.update_geometry("collapsed", first=True)
 
     # ---- wiring
@@ -143,6 +147,11 @@ class NotchWindow(QWidget):
         self.shortcut_copy = [QShortcut(QKeySequence(key), self) for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter)]
         for shortcut in self.shortcut_copy:
             shortcut.activated.connect(self.copy_cue)
+        self.shortcut_toggle = QShortcut(QKeySequence(TOGGLE_SHORTCUT), self)
+        self.shortcut_toggle.setAutoRepeat(False)  # holding the keys must not flap the notch
+        self.shortcut_toggle.activated.connect(self.toggle_expand)
+        native = self.shortcut_toggle.key().toString(QKeySequence.SequenceFormat.NativeText)
+        self.view_collapsed.setToolTip(f"Expand ({native})")
 
     def _attach_session(self):
         session = self.session
@@ -179,8 +188,11 @@ class NotchWindow(QWidget):
             height = height or self.view_expanded.content_height()
         width += 2 * SHADOW_PAD
         height += 2 * SHADOW_PAD
-        screen = QApplication.primaryScreen().availableGeometry()
-        return QRect(screen.x() + (screen.width() - width) // 2, screen.y() + TOP_OFFSET, width, height)
+        screen = QApplication.primaryScreen()
+        if screen is None:  # no display: a headless session, or every monitor unplugged
+            return QRect(self.x(), self.y(), width, height)
+        area = screen.availableGeometry()
+        return QRect(area.x() + (area.width() - width) // 2, area.y() + TOP_OFFSET, width, height)
 
     def update_geometry(self, state, custom_height=None, first=False):
         self.current_state = state
@@ -427,8 +439,19 @@ class NotchWindow(QWidget):
             self.collapse()
         elif event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self.copy_cue()
+        elif (self.shortcut_toggle.isEnabled() and not event.isAutoRepeat()
+              and QKeySequence(event.keyCombination()) == self.shortcut_toggle.key()):
+            self.toggle_expand()
         else:
             super().keyPressEvent(event)
+
+    def report_unhandled(self, exc_type, exc, traceback) -> None:
+        """`sys.excepthook` while the app runs: log and tell the user instead of aborting."""
+        log.error("Unhandled error in the notch", exc_info=(exc_type, exc, traceback))
+        try:
+            self.show_toast(f"Something went wrong ({exc_type.__name__}). ALFRED is still running.")
+        except Exception:
+            log.exception("Could not show the error")
 
     def shutdown(self) -> None:
         if self._shut_down:
@@ -619,10 +642,20 @@ def run_app(store=None, session=None, settings=None, argv=None) -> int:
     # Ctrl+C in the terminal: quit through Qt instead of raising KeyboardInterrupt inside a slot,
     # which PyQt6 turns into an abort that skips every clean-up.
     previous = signal.signal(signal.SIGINT, lambda *_: app.quit())
+    # Python runs a signal handler only between bytecodes and Qt's event loop is C++, so without
+    # a Python slot firing now and then, Ctrl+C would wait for the next event that reaches Python.
+    wake = QTimer()
+    wake.timeout.connect(lambda: None)
+    wake.start(SIGNAL_POLL_MS)
+    # Without a hook, PyQt6 aborts the process when an exception escapes a slot, which would skip
+    # ending the meeting and closing the database.
+    previous_hook, sys.excepthook = sys.excepthook, notch.report_unhandled
     notch.show()
     try:
         return app.exec()
     finally:
+        wake.stop()
+        sys.excepthook = previous_hook
         signal.signal(signal.SIGINT, previous if previous is not None else signal.SIG_DFL)
         notch.close()
 

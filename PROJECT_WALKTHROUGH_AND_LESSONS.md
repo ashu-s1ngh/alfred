@@ -152,7 +152,7 @@ Environment variables, all optional. Real environment values win over `.env`; a 
 | `ALFRED_CHUNK_SECONDS` | `5` | Seconds of audio per transcription request, 1 to 60. |
 | `ALFRED_HIDE_FROM_SCREEN_SHARE` | `1` | Try to hide the notch from screen shares when it is first shown. `1`, `0`, `true` or `false`. Windows only. |
 
-Keys in the notch: `Esc` collapses, `Enter` copies the current cue. On Windows with `keyboard` installed, `Ctrl+K` toggles the notch from any application. There is no quit control in the window yet. Press Ctrl+C in the terminal that started `main.py`: `run_app()` turns it into a normal quit, so the meeting is ended and the database closed.
+Keys in the notch: `Esc` collapses, `Enter` copies the current cue, and `Ctrl+K` (`⌘K` on macOS) expands or collapses it. These work while the notch is the active window, so click it first. On Windows with `keyboard` installed, `Ctrl+K` toggles the notch from any application instead. The pill's tooltip names the toggle key. There is no quit control in the window yet. Press Ctrl+C in the terminal that started `main.py`: `run_app()` turns it into a normal quit, so the meeting is ended and the database closed.
 
 To run the tests offline:
 
@@ -176,12 +176,13 @@ The suite is pytest plus pytest-qt and runs offline. Settings are in `pyproject.
 | `tests/test_platform_support.py` | Screen-share call and `HotkeyManager` on `win32`, `darwin` and `linux` |
 | `tests/test_providers.py` | Audio, transcription and advice classes, prompt building, `parse_advice()`, key redaction |
 | `tests/test_session.py` | `step()` end to end, errors, mute, elapsed time, the worker thread, `build_session()` |
-| `tests/test_notch_ui.py` | The window: expand and collapse, tabs, every named widget, every button, quoter, levers, saving deals, session events, screen share, hotkeys, shutdown and quit |
+| `tests/test_notch_ui.py` | The window: expand and collapse, tabs, every named widget, every button, quoter, levers, saving deals, session events, screen share, hotkeys, the in-window toggle shortcut, shutdown and quit |
 | `tests/test_main.py` | `main()` wiring, cleanup, and a real start-and-quit in a subprocess |
 | `tests/test_listening_consent.py` | Capture never starts at launch; the Start Listening button with doubles and with a real session and database |
 | `tests/test_review_fixes.py` | The independent review: stop, restart and mute races, quitting while listening, Ctrl+C, bad database paths, malformed model replies, money formats, and tests for 13 seeded bugs the suite had missed |
 | `tests/test_nonblocking_stop.py` | Stop Listening returns while a call is in flight or the audio device hangs; "stopping" then "stopped" in order; start refused meanwhile; quitting mid-stop |
 | `tests/test_pill_mode_text.py` | The collapsed pill's mode text in every session state, after a meeting, and with no session |
+| `tests/test_best_practice_audit.py` | The 2026-11-27 audit: no screen attached, Ctrl+C while Qt is idle, a failing slot under `run_app()`, the single-writer lock |
 | `tests/test_hardening.py` | The audit fixes: plain-text labels, limits on model output, the client-safe quote summary, the privacy disclosure, private database files, the `.env` location, amount caps, quote logging |
 
 **Offscreen Qt.** `tests/conftest.py` defaults `QT_QPA_PLATFORM` to `offscreen` before anything creates a `QApplication`. No test creates its own application; pytest-qt's `qtbot` and `qapp` own it.
@@ -221,6 +222,7 @@ The suite is pytest plus pytest-qt and runs offline. Settings are in `pyproject.
 | :--- | :--- |
 | The notch is really absent from a screen share when hidden | Windows, in Meet, Zoom and Teams |
 | Global `Ctrl+K` toggles the notch from another application | Windows with `keyboard` installed |
+| `⌘K` toggles the notch after clicking it, also from a focused text field | macOS, on a real display |
 | The Privacy tab says hiding is unavailable, and nothing crashes | macOS |
 | Real microphone capture, and a loopback device for the client's side | Windows and macOS |
 | A live call against Groq with a real key: latency, model IDs, advice quality | Either |
@@ -307,6 +309,59 @@ pyinstaller --windowed --name ALFRED --add-data "context:context" --hidden-impor
 
 Sources: [PyInstaller on PyPI](https://pypi.org/project/pyinstaller/), [PyInstaller usage](https://pyinstaller.org/en/stable/usage.html) and [run-time information](https://pyinstaller.org/en/stable/runtime-information.html), [Nuitka on PyPI](https://pypi.org/project/Nuitka/), [Nuitka user manual](https://nuitka.net/user-documentation/user-manual.html), [Riverbank licence FAQ](https://www.riverbankcomputing.com/commercial/license-faq), [Apple: notarizing macOS software](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution), [Microsoft: SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 
+### Audit against the official docs (2026-11-27)
+
+What the official pages say, and where the code follows it. The fixes are in the journal entry of the same date.
+
+| Topic | Official guidance | In ALFRED |
+| :--- | :--- | :--- |
+| Transactions | Python `sqlite3`: `autocommit=False` is the recommended value; a transaction is then always open, and `commit()` or `rollback()` ends it. | `core/store.py` `_open()`; `_write()` commits through `with conn:`, `_read()` rolls back. |
+| WAL readers | sqlite.org: a reader keeps its end mark for the whole transaction, and a long read transaction stops a checkpoint from finishing, so the WAL file grows. | The rollback after every read releases the snapshot. |
+| WAL writers | sqlite.org: one writer at a time; a query can still return `SQLITE_BUSY` in rare cases, so be prepared. | 5-second busy timeout, plus `Store._write_lock` so the app's own threads queue up in Python. |
+| WAL-reset bug | sqlite.org: fixed in 3.51.3 (backports 3.44.6 and 3.50.7); needs two connections writing or checkpointing at the same instant. | The writer lock removes that instant inside the process; a packaged build must still ship a fixed SQLite. |
+| Threads and widgets | Qt: widgets may be used only from the main thread; emitting a signal is thread-safe, and a signal emitted from another thread is delivered as a queued call in the receiver's thread. | `ui/bridge.py` turns session callbacks into signals; the hotkey thread only calls `trigger_toggle.emit`. |
+| Object lifetime | Qt: create the `QApplication` first and destroy it last; connect clean-up to `aboutToQuit`, because `exec()` may not return on some platforms. | `run_app()` builds the app before any widget and connects `notch.shutdown`. |
+| Exceptions in slots | Riverbank: an unhandled Python exception ends in `qFatal()` unless `sys.excepthook` was replaced. | `run_app()` installs `NotchWindow.report_unhandled`. |
+| Signals | Python `signal`: the handler runs later, between bytecodes; code running in C is not interrupted. | `run_app()` handles SIGINT with `app.quit()` and keeps a 200 ms wake-up timer. |
+| Screens | Qt: `primaryScreen()` returns a pointer, which PyQt6 gives back as `None` when there is no screen. | `_target_rect()` checks for `None`. |
+
+Sources: [sqlite.org WAL](https://www.sqlite.org/wal.html), Python [`sqlite3`](https://docs.python.org/3/library/sqlite3.html) and [`signal`](https://docs.python.org/3/library/signal.html), Qt [Threads and QObjects](https://doc.qt.io/qt-6/threads-qobject.html) and [QGuiApplication](https://doc.qt.io/qt-6/qguiapplication.html), PyQt6 [signals and slots](https://www.riverbankcomputing.com/static/Docs/PyQt6/signals_slots.html) and [things to be aware of](https://www.riverbankcomputing.com/static/Docs/PyQt6/gotchas.html), Riverbank on [unhandled exceptions](https://www.riverbankcomputing.com/static/Docs/PyQt5/incompatibilities.html).
+
+## Design decisions and trade-offs
+
+Each entry says how the piece works, what was chosen, what was turned down and what the choice costs. Standing rules are under Ground rules; the dated story is in `PROJECT_JOURNAL.md`.
+
+### The toggle key: one binding, two routes (2026-11-27)
+
+The toggle key reaches `NotchWindow.toggle_expand()` by one of two routes, never both:
+
+| Route | Path through the code | Live when | Reach |
+| :--- | :--- | :--- | :--- |
+| System-wide hotkey | `HotkeyManager.register("ctrl+k", trigger_toggle.emit)` → `keyboard` listener thread → `trigger_toggle` signal, queued to the GUI thread | `register()` returns `True`: Windows with `keyboard` installed | Any application |
+| Window shortcut | `shortcut_toggle = QShortcut(QKeySequence("Ctrl+K"), self)` → `toggle_expand()`; `keyPressEvent` does the same for a key event delivered straight to the window | Otherwise: macOS, Windows without `keyboard`, or no manager injected | Only while the notch is the active window |
+
+`NotchWindow.__init__` picks the route: it disables `shortcut_toggle` when `register()` succeeds.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How to get `⌘K` on macOS and `Ctrl+K` elsewhere | One sequence, `"Ctrl+K"`. Qt maps Ctrl to the Command key on macOS. | A `sys.platform == "darwin"` branch using `MetaModifier` | None. The branch would have bound the physical Control key, which is `MetaModifier` in Qt on macOS. |
+| What to do when both routes could fire | Disable the window shortcut whenever the global hotkey registered | Enable the shortcut on macOS only; or leave both on | The window depends on the truthiness of `register()`. Leaving both on toggles twice per press, because `keyboard` does not swallow the key. macOS-only would leave Windows without `keyboard` with no toggle. |
+| Window shortcut or a system-wide macOS hotkey | Window shortcut | A native macOS hotkey API | `⌘K` cannot summon the notch from another application. The native route needs OS-specific code, and possibly a permission prompt, for one key; it is an open checklist item. |
+| Holding the keys down | `setAutoRepeat(False)`, and `keyPressEvent` ignores repeats | Default auto-repeat | None; a held key would open and close the notch repeatedly. |
+| Where to show the key | The pill's tooltip, with `toString(NativeText)` | Adding it to the footer hint | Less visible than the footer, but the footer stays as the Mockup draws it (`Esc to collapse`). |
+
+### Staying alive and quitting cleanly (2026-11-27)
+
+`run_app()` wraps the event loop in three guards, all removed again in its `finally` block: the SIGINT handler (`app.quit()`), a 200 ms wake-up timer so that handler can run, and `sys.excepthook = notch.report_unhandled`.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| An unexpected exception in a slot | Log it, show a toast with the error type, keep running | PyQt6's default, an abort | A bug no longer crashes loudly; the log is where it shows. An abort during a call would leave the meeting row open and lose the window. |
+| What the toast says | The exception type only | The message | Less detail for the user; a message can carry a path, a key or client text. |
+| Letting Ctrl+C through while Qt is idle | A no-op `QTimer` every 200 ms | `signal.set_wakeup_fd()` with a `QSocketNotifier` | Five wake-ups a second. The file-descriptor route has no polling but needs a socket pair on Windows and more code. |
+| Two threads writing to SQLite | One writer lock in `Store` | Relying on SQLite's busy handler alone | A waiting writer is not bounded by the 5-second busy timeout while it waits for the lock; every write is a single short statement. |
+| No screen | Keep the position, apply the size | Refuse to start | The window may sit at 0,0 until a screen returns and the next resize centres it. |
+
 ## Lessons so far
 
 1. **A Qt signal with no arguments must not be connected to a handler that needs one.** The prototype's `app.aboutToQuit.connect(notch.closeEvent)` raised `TypeError` at quit, and PyQt6 turns an unhandled exception in a slot into a process abort.
@@ -350,3 +405,15 @@ Sources: [PyInstaller on PyPI](https://pypi.org/project/pyinstaller/), [PyInstal
 39. **Give a widget a name on `self` if it will ever change.** The pill's mode label was built inline in a tuple, so no code could update it. Once it was `sub_label`, following the session was one more line in `_show_session_state()`, the single place every state-dependent widget is set.
 40. **A reviewer who did not write the change finds the path the author skipped.** The first tests drove the pill only through a session; the review pointed at mute with no session attached, which takes a different route to the same method.
 41. **Point `TMPDIR` at a folder that exists.** `TMPDIR="$PWD/.pytest_cache/tmp"` keeps pytest's temp folders inside the repo, but Python skips a `TMPDIR` that is missing and quietly uses the system temp folder, so create it first.
+42. **Let Qt translate the modifier.** `QKeySequence("Ctrl+K")` is `⌘K` on macOS because Qt maps Ctrl to the Command key there, and the physical Control key arrives as `MetaModifier`. One line serves both platforms and `toString(NativeText)` gives the right text to show. A `sys.platform` branch would have been more code that binds the wrong key.
+43. **Two listeners on one toggle key cancel out.** `keyboard.add_hotkey()` does not swallow the key, so the focused window sees it as well. With a toggle, two deliveries look like nothing happened. `register()` already says whether the global hotkey is live; use that answer to switch the window shortcut off.
+44. **A window shortcut needs the active window, so say so.** `⌘K` works after clicking the notch, not from another application. The limit is written down as its own checklist item instead of the feature being called "global".
+45. **A key has two ways in; cover both.** A `QShortcut` fires from Qt's shortcut map. On the offscreen platform `QTest.keyClick()` reached `keyPressEvent` instead, even with the window active. So `keyPressEvent` applies the same conditions as the shortcut, and the tests emit `activated` for one route and send a key click for the other.
+46. **Revert the change and watch the new tests fail.** With `ui/notch.py` restored, 5 of the 9 new tests failed. The 4 that passed assert that something does not happen, which is why they need the positive tests beside them.
+47. **A session without a display cannot answer a focus question.** The native platform had no screen in this session, so the real `⌘K` press is recorded as not verified, with a manual-check item, rather than inferred from offscreen runs.
+48. **In PyQt6 an exception in a slot is fatal unless you install a hook.** A probe with one failing slot exited with code 134. `sys.excepthook` set for the life of the event loop turns that into a log entry and a toast. pytest-qt hides the problem, because it installs its own hook and reports the exception as a test failure.
+49. **Python cannot hear a signal while C++ is running.** The handler runs between bytecodes, and an idle Qt event loop executes none. With a session attached the one-second clock happened to wake Python; the preview had nothing, so Ctrl+C waited. A feature that works by accident stops working when the accident is removed.
+50. **Send the signal the way the user does.** The older Ctrl+C test raised SIGINT from inside a Qt slot, where Python is already running, so it passed with or without the wake-up timer. The new test raises it from a plain thread and measures the time.
+51. **A pointer in the Qt docs is an `Optional` in Python.** `primaryScreen()` returned `None` in a session with no display and the constructor raised. Check the return of any Qt call documented as returning a pointer.
+52. **Read the upstream bug list for what you depend on.** The WAL page describes a corruption bug fixed in 3.51.3 whose trigger, two connections writing at the same instant, is how the store works. One lock removes the trigger inside the process; the SQLite version in a packaged build is a separate item, because a lock cannot reach another process.
+53. **`git stash` takes everything uncommitted in the file.** Reverting `ui/notch.py` to prove the new tests also removed the uncommitted toggle shortcut until the stash was popped. For a revert check on top of uncommitted work, save a patch of just the new change and reverse that.

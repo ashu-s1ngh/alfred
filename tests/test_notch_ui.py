@@ -3,11 +3,12 @@
 import ast
 import inspect
 import re
+import sys
 import threading
 
 import pytest
-from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QKeySequence, QShortcut
+from PyQt6.QtCore import QEvent, QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -1036,6 +1037,62 @@ def test_an_unsupported_manager_is_tolerated(make_notch):
     assert window.current_state == "collapsed"
     window.shutdown()
     assert hotkeys.unregister_calls >= 1
+
+
+# --- in-window toggle shortcut ------------------------------------------------------------
+
+CTRL = Qt.KeyboardModifier.ControlModifier  # Qt's name for the Command key on macOS
+
+
+def press_toggle(window, modifiers=CTRL):
+    """Press K with the given modifiers and report the state the window ends in."""
+    QTest.keyClick(window, Qt.Key.Key_K, modifiers)
+    return window.current_state
+
+
+def test_toggle_shortcut_is_ctrl_k_shown_as_cmd_k_on_macos(notch):
+    shortcut = notch.shortcut_toggle
+    assert shortcut.key() == QKeySequence("Ctrl+K")
+    assert shortcut.isEnabled() and not shortcut.autoRepeat()
+    native = "⌘K" if sys.platform == "darwin" else "Ctrl+K"
+    assert notch.view_collapsed.toolTip() == f"Expand ({native})"
+
+
+def test_toggle_shortcut_expands_and_collapses(notch):
+    notch.shortcut_toggle.activated.emit()
+    assert notch.current_state == "expanded"
+    notch.shortcut_toggle.activated.emit()
+    assert notch.current_state == "collapsed"
+
+
+def test_toggle_key_press_expands_and_collapses(notch):
+    assert press_toggle(notch) == "expanded"
+    assert press_toggle(notch) == "collapsed"
+
+
+@pytest.mark.parametrize("modifiers", [
+    Qt.KeyboardModifier.NoModifier,
+    Qt.KeyboardModifier.MetaModifier,  # the physical Control key on macOS
+    CTRL | Qt.KeyboardModifier.ShiftModifier,
+])
+def test_other_k_combinations_do_not_toggle(notch, modifiers):
+    assert press_toggle(notch, modifiers) == "collapsed"
+
+
+def test_held_toggle_key_does_not_flap(notch):
+    notch.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_K, CTRL, "", True))
+    assert notch.current_state == "collapsed"
+
+
+def test_registered_global_hotkey_turns_the_window_shortcut_off(wired_notch):
+    assert not wired_notch.shortcut_toggle.isEnabled()
+    assert press_toggle(wired_notch) == "collapsed"  # only the global hotkey toggles, so never twice
+
+
+def test_window_shortcut_stays_on_when_the_global_hotkey_fails(make_notch):
+    window = make_notch(hotkeys=FakeHotkeys(supported=False))
+    assert window.shortcut_toggle.isEnabled()
+    assert press_toggle(window) == "expanded"
 
 
 # --- shutdown -----------------------------------------------------------------------------

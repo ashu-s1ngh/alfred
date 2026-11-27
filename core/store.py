@@ -127,6 +127,9 @@ class Store:
             os.close(os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600))
         self._local = threading.local()
         self._lock = threading.Lock()
+        # One writer at a time in this process. SQLite allows a single writer anyway, and before
+        # 3.51.3 two connections that write or checkpoint at the same instant can corrupt a WAL file.
+        self._write_lock = threading.Lock()
         self._handles: list[_Handle] = []
         self._closed = False
         with self._connection():
@@ -264,7 +267,7 @@ class Store:
             return handle
 
     def _write(self, sql: str, params: tuple) -> int:
-        with self._connection() as conn, conn:
+        with self._connection() as conn, self._write_lock, conn:
             return conn.execute(sql, params).lastrowid
 
     def _read(self, sql: str, params: tuple = ()) -> list[dict]:

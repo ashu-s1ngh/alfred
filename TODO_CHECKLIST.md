@@ -1,6 +1,6 @@
 # ALFRED — Project Completion Checklist
 
-Status as of 2026-11-26, at the end of phase 4 (non-blocking Stop, `.env` paths, quote de-duplication, packaging research and the GPL v3 licence decision). No scheduled routine or background job is running. The only commit is still `c88a452` ("Initialize ALFRED project scaffold"); all work since is uncommitted in the working tree.
+Status as of 2026-11-26, at the end of phase 4 (non-blocking Stop, `.env` paths, quote de-duplication, packaging research and the GPL v3 licence decision). Added since: the pill mode text (§1.1, 2026-11-26) the in-window toggle shortcut (§2.10, 2026-11-27) and four fixes from an audit against the official Python, Qt/PyQt6 and SQLite documentation (2026-11-27). No scheduled routine or background job is running (an hourly routine for `tests/test_best_practice_audit.py` was created and deleted on 2026-11-27). `main` is at `16f2d78`; the toggle shortcut and the audit fixes are in the working tree, not committed.
 
 **Legend:** `[x]` done in the code · `[ ]` still to do. Source tags: **PRD** = `features/agency_copilot_prd (1).md`, **Manual** = `features/alfred_feature_architecture_manual.md`, **Design** = `design/DESIGN.md` (identical copy in `features/`), **Template** = `design/code.html`, **Mockup** = `design/screen.png`.
 
@@ -27,7 +27,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 | 4. Route advice into the notch UI | Done (session events reach the labels through `ui/bridge.py`) |
 | 5. Quoter view in the notch | Done (Smart Quoter and lever matrix on the Negotiation tab) |
 
-**How the `[x]` items were checked:** the full pytest suite (638 tests, offline, Qt offscreen platform, macOS, Python 3.15.2, PyQt6 6.12.1); a real start and quit of `main.py` and of `ui/notch.py` with exit code 0; and offscreen renders of the pill and all four tabs compared with the Mockup by eye. **Not checked:** anything on Windows (screen-share exclusion, the global hotkey), real audio capture, and real Groq calls. These exist in code, are exercised only through test doubles, and have manual-check items under Testing. Nothing is committed yet.
+**How the `[x]` items were checked:** the full pytest suite (652 tests, offline, Qt offscreen platform, macOS, Python 3.15.2, PyQt6 6.12.1); a real start and quit of `main.py` and of `ui/notch.py` with exit code 0; and offscreen renders of the pill and all four tabs compared with the Mockup by eye. **Not checked:** anything on Windows (screen-share exclusion, the global hotkey), real audio capture, and real Groq calls. These exist in code, are exercised only through test doubles, and have manual-check items under Testing. The same holds for a real `⌘K` press on a Mac display: the shortcut is checked by tests on the offscreen platform only.
 
 ---
 
@@ -46,7 +46,8 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [x] Global `Ctrl+K` toggle on Windows through `HotkeyManager` and the optional `keyboard` library (the system-wide `Esc` hook was removed)
 - [x] Animated window resize when switching tabs
 - [x] Quit crash fixed: `aboutToQuit` connects to a no-argument, idempotent `shutdown()`; the app exits with code 0, including on Ctrl+C in the terminal and when quitting while listening
-- [ ] Ctrl+C in the UI-only preview (`python ui/notch.py`) is not handled until some other event wakes Python
+- [x] Ctrl+C quits within about 200 ms everywhere, including the UI-only preview (`python ui/notch.py`): `run_app()` keeps a small wake-up `QTimer` so Python gets to run its signal handler while Qt's event loop is idle
+- [x] No screen attached (headless session, every monitor unplugged): the window keeps its position instead of raising in `_target_rect()`
 - [x] Window sized from each tab's real content (`ExpandedView.content_height()`)
 - [x] Placement uses the screen's x/y offset
 - [ ] Check placement on real multi-monitor and high-DPI setups, and decide which screen the notch belongs on (it always uses the primary screen)
@@ -239,6 +240,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [ ] Transcript search
 - [x] Safe use from worker threads: one connection per thread; four threads writing at once lose no rows
 - [x] Connection setup in one place: PRAGMAs (`journal_mode=WAL`, `foreign_keys=ON`) in autocommit mode, then `autocommit=False`, with a 5-second busy timeout
+- [x] One writer at a time inside the process (`Store._write_lock`); reads are not blocked. This also keeps two of the app's own connections from writing or checkpointing at the same instant, the trigger of SQLite's WAL-reset bug before 3.51.3
 - [x] Every write wrapped in `with conn:`; `Store.close()` and context-manager support so connections never leak
 - [x] Schema versioning and migrations with `PRAGMA user_version`; a prototype database upgrades in place without losing rows
 - [x] Configurable database location (`ALFRED_DB_PATH`); default is the per-user data folder
@@ -264,7 +266,8 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 
 ### 2.10 Shortcuts (Manual §3)
 
-- [ ] In-app toggle shortcut for macOS (the only toggle is the global `Ctrl+K` on Windows; the Manual names `⌘K` / `Alt+Space`)
+- [x] In-app toggle shortcut for macOS: `NotchWindow.shortcut_toggle`, a window-level `QShortcut` on `Ctrl+K`, which Qt delivers as `⌘K` on macOS. It works while the notch is the active window, on every platform, and is switched off when the system-wide hotkey registered, so one press never toggles twice. The pill's tooltip names the key.
+- [ ] System-wide toggle on macOS: `⌘K` reaches the notch only while it is the active window; a toggle from another application needs a macOS hotkey API (and possibly the Accessibility permission)
 - [ ] Handle a failed hotkey registration (the result of `HotkeyManager.register()` is ignored)
 - [ ] `⌥Q` opens the Smart Quoter
 - [ ] `⌥M` mutes and unmutes capture
@@ -274,7 +277,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 
 ## 3. Testing
 
-638 tests pass offline in about 4.6 seconds (`QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`). No test needs an API key, microphone, network or login. There is no CI yet.
+652 tests pass offline in about 6 seconds (`QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`). No test needs an API key, microphone, network or login. There is no CI yet.
 
 - [x] pytest and pytest-qt set up: `qt_api`, `qt_log_level_fail = CRITICAL` and leak-as-error warnings in `pyproject.toml`; `QT_QPA_PLATFORM=offscreen` defaulted in `tests/conftest.py`
 - [x] Store tests use a `tmp_path` database per test and a two-thread write test
@@ -300,6 +303,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [ ] Manual check on Windows: global hotkeys (`keyboard` library), top-center placement, always-on-top over Meet, Zoom and Teams
 - [ ] Manual check on Windows: the notch is actually invisible in screen shares when hidden
 - [ ] Manual check on macOS: the notch stays on top of other apps, and the Privacy tab reports hiding as unavailable
+- [ ] Manual check on macOS: `⌘K` expands and collapses the notch on a real display after clicking it, including while a text field on the Deals tab has focus
 - [ ] Manual check with a real microphone and a real Groq key
 - [ ] Latency measurement from speech to on-screen advice
 - [ ] Visual comparison of the notch and dashboard against the Mockup
@@ -326,6 +330,8 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [ ] Linting, formatting and type checking
 - [x] Network calls run on the session worker thread with a 30-second timeout
 - [x] Stop Listening no longer waits on the GUI thread for a call still in flight (the button reads "Stopping…" until the meeting is closed)
+- [x] An exception that escapes a Qt slot no longer aborts the process: `run_app()` installs `NotchWindow.report_unhandled` as `sys.excepthook`, which logs the traceback and shows a toast with the error type only, so the meeting can still be ended and the database closed
+- [ ] Close the Groq clients explicitly at shutdown (each provider keeps one HTTP client for the life of the process; it is released only at exit)
 - [ ] Quitting while a call is in flight still keeps the process alive for up to 5 seconds after the window has closed, so the meeting row can be ended
 - [ ] A call that fails after Stop still shows a "Session error" toast
 - [x] Transcript and model text shown as plain text only (no HTML rendering in labels)
@@ -342,6 +348,7 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [x] Packaging research: PyInstaller versus Nuitka for PyQt6 and SQLite (summary in `PROJECT_WALKTHROUGH_AND_LESSONS.md`; nothing built yet)
 - [ ] Packaging for Windows and macOS: PyInstaller one-folder build on each OS (and each macOS architecture)
 - [x] Qt licence route chosen (2026-11-26): keep PyQt6 under GPL v3, so distributed builds of ALFRED are GPL v3 with source available
+- [ ] Packaged build: ship or require SQLite 3.51.3 or later (or the 3.44.6 / 3.50.7 backports), which fixes the WAL-reset corruption bug; check `sqlite3.sqlite_version` in the build. The in-process writer lock does not cover a second process opening the same file
 - [ ] Packaged build: read `.env` from the per-user data folder instead of beside `main.py`, bundle `context/`, and declare `keyboard` as a hidden import on Windows
 - [ ] macOS build: `NSMicrophoneUsageDescription`, the audio-input entitlement, Developer ID signing and notarization
 - [ ] Windows build: code signing (SmartScreen warns on unsigned files) and an installer
@@ -378,5 +385,5 @@ The notch is now a wired application. `python main.py` loads settings, opens the
 - [x] **Quoter versus negotiation matrix:** built as one Negotiation tab holding both the lever matrix and the Smart Quoter. Say so if you want them separated.
 - [x] **Database:** settled 2026-11-26. Local-first SQLite through `core/store.py`; the PostgreSQL, Notion and HubSpot sync described in the Manual and Template is not part of the architecture.
 - [ ] **Pricing source:** no document contains real pricing rules. `core/quoter.py` and `context/context.md` hold the same sample numbers; the other service lines in PRD §1 have no prices at all.
-- [ ] **Toggle hotkey:** the Manual says `⌘K` / `Alt+Space`; the code binds `Ctrl+K`.
+- [x] **Toggle hotkey:** settled 2026-11-26. `Ctrl+K`, and `⌘K` on macOS; no `Alt+Space`. Built 2026-11-27 (§2.10).
 - [ ] **Dashboard scope:** the Template includes "Revenue this month" and "Active projects" cards that the Manual does not describe, and the PRD's MVP does not include a dashboard at all.
