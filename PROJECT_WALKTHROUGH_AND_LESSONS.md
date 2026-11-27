@@ -2,6 +2,23 @@
 
 How the project fits together and what has been learned so far. Updated as the code changes. History is in `PROJECT_JOURNAL.md`; open work is in `TODO_CHECKLIST.md`.
 
+## How to read this guide
+
+It is written so that someone who has never seen the code can learn the whole project from it, in this order:
+
+| Part | Sections | What you get |
+| :--- | :--- | :--- |
+| The map | What ALFRED is, Repository map, Data flow | Where everything is and what state it is in |
+| The flows | How the pieces talk to each other | Two complete paths, function by function |
+| The parts | Subsystem reference | One section per module: what it does, its rules, its limits |
+| The hard parts | Threads and locks, What happens when something fails | Which thread touches what, and every failure with its outcome |
+| The rules | Ground rules, How to run it today, Testing approach | How to work in this repository |
+| The research | Researched practices | What the official documentation says, and what was verified here |
+| The reasoning | Design decisions and trade-offs, How the project was built | What was chosen, what was turned down, what it costs, and the way of working |
+| The lessons | Lessons so far | Numbered, each tied to something that happened |
+
+Names in `code` are real: a function, class, constant, object name or file in this tree. Numbers were read from the code or measured; where something was not verified, the text says so.
+
 ## What ALFRED is
 
 A desktop copilot for agency sales calls. A small always-on-top "notch" at the top of the screen listens to the meeting, transcribes it, and shows short negotiation cues and price quotes. A background dashboard is planned for deals, revenue and meeting history.
@@ -15,7 +32,7 @@ A desktop copilot for agency sales calls. A small always-on-top "notch" at the t
 | `ui/tabs.py` | The four pages: `CopilotTab`, `NegotiationTab`, `DealsTab`, `PrivacyTab` | Wired; demo text until a session is attached |
 | `ui/bridge.py` | `SessionBridge`: session callbacks re-emitted as Qt signals | Implemented |
 | `ui/theme.py` | Palette tokens and `GLOBAL_STYLE` | Implemented |
-| `ui/widgets.py`, `ui/formatting.py` | Widget factories; `money`, `parse_money`, `clock` | Implemented |
+| `ui/widgets.py`, `ui/formatting.py` | Widget factories and `StatusDot`, the painted status light; `money`, `parse_money`, `clock` | Implemented |
 | `ui/dashboard.py` | Workspace dashboard | Stub |
 | `core/config.py` | `Settings`, `load_settings()`, `read_env_file()`, `default_data_dir()` | Implemented |
 | `core/platform_support.py` | `set_capture_excluded()` and `HotkeyManager`; the only Windows-specific code | Written; not yet run on real Windows |
@@ -84,7 +101,7 @@ On the GUI thread:
 11. `NotchWindow.apply_advice()` calls `set_cue()` (`CueText`, `TargetBadge` and the pill's target), `set_leverage()` (`LeverageBadge`, `LeverageText`) and `set_rationale()` (`WhyDetails`).
 12. Each setter emits `CopilotTab.content_changed`. `ExpandedView.refresh_size()` measures `content_height()` and emits `request_resize`; `NotchWindow.handle_tab_resize()` animates the window to fit.
 
-If a provider raises, `step()` catches it. `Session._report()` sets the state to `"error"`, emits `error`, then returns to `"listening"`. The bridge turns the exception into text and `NotchWindow._show_session_error()` shows it as a toast. State changes travel the same way to `_show_session_state()`, which updates `ListeningBadge`, the footer, the pill dot and the pill mode text (`PillSub`: `Listening`, `Muted`, `Stopping`, `Error`, `Demo`, or `Live Copilot` when idle or stopped). A 1-second `QTimer` calls `_show_elapsed()`, which writes `session.elapsed` to `TimerLabel`.
+If a provider raises, `step()` catches it. `Session._report()` sets the state to `"error"`, emits `error`, then returns to `"listening"`. The bridge turns the exception into text and `NotchWindow._show_session_error()` shows it as a toast. State changes travel the same way to `_show_session_state()`, which updates `ListeningBadge`, the footer, the pill dot and the pill mode text (`PillSub`: `Listening`, `Muted`, `Stopping`, `Error`, `Demo`, or `Live Copilot` when idle or stopped). The same method tells the pill whether its dot should pulse: it does in "listening" only (see "The listening dot" under Design decisions). A 1-second `QTimer` calls `_show_elapsed()`, which writes `session.elapsed` to `TimerLabel`.
 
 ### One "save deal" click: button to SQLite row
 
@@ -98,6 +115,372 @@ All on the GUI thread:
 6. `NotchWindow` emits `deal_saved(id)` and calls `show_toast("Saved to Deals DB · <name> · <value>")`. The toast hides after 3.2 seconds.
 
 The value field is filled for you. Ticking a lever checkbox runs `NegotiationTab.recalculate()`, which calls `quoter.negotiate()` and emits `negotiation_changed`; `NotchWindow._show_negotiated_value()` copies the current price into `DealValueInput`. `LogDealBtn` does the same and switches to the Deals tab. `LogDealBtn` and `CopyQuoteBtn` also call `NotchWindow._record_quote()`, which writes the current Smart Quoter result with `Store.log_quote()` when a store is connected and at least one service is ticked.
+
+## Subsystem reference
+
+One section per part. Each says what the part is for, how it behaves at its edges, and what it does not do.
+
+### Start-up and shutdown (`main.py`, `ui.notch.run_app`)
+
+`python main.py` runs these steps in order:
+
+1. `main()` imports its collaborators inside the function. Importing `main` therefore has no side effects, and PyQt is loaded only when the app really starts.
+2. `load_settings(env_file=ENV_FILE)`. A bad value raises `ValueError`; `main()` prints `ALFRED: invalid configuration: …` on stderr and returns **2**.
+3. `Store(settings.db_path)`. `OSError`, `sqlite3.Error` or `RuntimeError` (a folder, a read-only file, not a database, a newer schema) gives one line on stderr and **2**. The store opens its first connection in the constructor, so a bad path fails here and not in the middle of a meeting.
+4. `build_session(settings, store)` inside `with store:`. It never raises: without a key or a package it returns a session with no audio.
+5. `run_app(store, session, settings, argv)`:
+   - reuses a `QApplication` if one exists, otherwise creates it, and sets the application font;
+   - builds `NotchWindow` with a real `HotkeyManager`;
+   - connects `aboutToQuit` to `notch.shutdown`;
+   - installs the three guards (SIGINT handler, 200 ms wake-up timer, `sys.excepthook`);
+   - shows the window and runs `app.exec()`;
+   - in `finally`: stops the timer, restores the hook and the previous SIGINT handler, closes the window.
+6. Back in `main()`: `session.stop()` in a `finally` (the waiting form, so the meeting row is ended), then the `with` block closes the store. The return value of `app.exec()` is the exit code, normally **0**.
+
+`NotchWindow.shutdown()` is the single clean-up routine. It runs once (a flag guards it) and stops, in order: the elapsed-time clock, the toast timer, the geometry animation, the dot's pulse, the session bridge, and the manager's hotkeys. `closeEvent` and `aboutToQuit` both end there.
+
+There are three ways out today: Ctrl+C in the terminal, the operating system closing the window, and killing the process. Only the first two are clean. The window has no quit control.
+
+### Configuration (`core/config.py`)
+
+Settings come from two places, and the real environment wins over the file. A blank value means "not set". `load_settings()` reads the one file it is given and nothing else, and creates nothing on disk.
+
+| Setting | Accepted | Refused with a `ValueError` that names the variable |
+| :--- | :--- | :--- |
+| `GROQ_API_KEY` | Printable characters without spaces, at most 512 | Anything else; the message never contains the value |
+| `ALFRED_DB_PATH`, `ALFRED_CONTEXT_DIR` | A path; `~` is expanded | Control characters; an unusable path |
+| `ALFRED_STT_MODEL`, `ALFRED_LLM_MODEL` | Letters, digits and `. _ : / -`, at most 128 | Anything else |
+| `ALFRED_CHUNK_SECONDS` | A finite number from 1 to 60 | Text, `nan`, `inf`, out of range |
+| `ALFRED_HIDE_FROM_SCREEN_SHARE` | `1`, `0`, `true`, `false` (any case) | Anything else |
+| Any value | At most 1,024 characters | Longer |
+
+The `.env` reader (`read_env_file`) is deliberately small and strict:
+
+- A missing file is normal and gives no settings. A file that cannot be read, is larger than 64 KB or is not UTF-8 is ignored with a warning. A byte-order mark at the start is accepted.
+- Lines are `NAME=value`. Blank lines and `#` comments are skipped; a leading `export ` is allowed; a value may be in single or double quotes; ` # comment` after an unquoted value is dropped. There are no escapes, no `$VAR` expansion and no multi-line values.
+- A malformed line is skipped, and the warning gives its line number, never its content, because the content may be a key.
+- An unknown name starting with `ALFRED_` is warned about, which catches a misspelt variable.
+
+Relative paths are the subtle part. A relative `ALFRED_DB_PATH` in the file is joined to the file's folder (found with `absolute()`, not `resolve()`, so a symlinked `.env` anchors to the folder the link is in) and normalised. The same value from the real environment is left alone, relative to the launch folder, as a shell would mean it.
+
+`Settings` is a frozen dataclass whose `repr()` and `str()` print the key as `'***'`. `default_data_dir()` returns the per-user folder for the platform and does not create it; `Store` does that.
+
+### The database (`core/store.py`)
+
+One SQLite file, schema version 2 (`PRAGMA user_version`). Every timestamp is `time.time()`, seconds since 1970 as a float.
+
+| Table | Columns | Notes |
+| :--- | :--- | :--- |
+| `meetings` | `id`, `title` (required), `started_at` (required), `ended_at` | `ended_at` is empty while a meeting runs. `end_meeting()` writes it only if it is still empty, so the first end time is kept |
+| `transcripts` | `id`, `ts`, `speaker`, `text`, `meeting_id` → `meetings.id` | The session writes "you" or "client" as `speaker`; the store does not check it. Indexed on `meeting_id` |
+| `advice` | `id`, `ts`, `bullets`, `meeting_id` → `meetings.id` | `bullets` is the lines joined with newlines, each with its whitespace collapsed. The cue, target, leverage and rationale are not stored. Indexed on `meeting_id` |
+| `quotes` | `id`, `ts`, `services`, `timeline`, `retainer`, `lo`, `hi`, `meeting_id` → `meetings.id` | `services` is a JSON list; a row from the prototype that is not JSON is still readable |
+| `deals` | `id`, `ts` (required), `name` (required), `value` (whole dollars, 0 or more), `probability` (0 to 100), `stage` (required), `next_action` (default empty), `meeting_id` → `meetings.id` | The two ranges are also `CHECK` constraints in the table |
+
+| Method | Kind | Rules |
+| :--- | :--- | :--- |
+| `start_meeting(title)` → id | write | Blank title refused |
+| `end_meeting(id)` | write | No effect on a meeting that has already ended |
+| `log_transcript(speaker, text, meeting_id)` → id | write | Blank text refused |
+| `log_advice(bullets, meeting_id)` → id | write | A single string is treated as one bullet |
+| `log_quote(services, timeline, retainer, lo, hi, meeting_id)` → id | write | `lo` and `hi` whole numbers, `lo` not above `hi` |
+| `save_deal(name, value, probability, stage, next_action, meeting_id)` → id | write | Blank name or stage refused; value up to 10**12; a `bool` is not a number here |
+| `list_meetings(limit)`, `list_quotes(limit)`, `list_deals()` | read | Newest first |
+| `recent_transcripts(limit, meeting_id)` | read | The newest `limit` rows, returned oldest first, optionally for one meeting |
+| `latest_advice(meeting_id)` | read | One row with `bullets` split back into a list, or `None` |
+| `pipeline_summary()` | read | `count`, `total`, and `weighted` = the sum of value × probability, divided by 100 and rounded |
+| `schema_version()`, `close()` | | `close()` may be called twice and from any thread |
+
+An unknown `meeting_id` is refused by the foreign key with `sqlite3.IntegrityError`. Nothing deletes a row, and `end_meeting` is the only update.
+
+How a connection lives:
+
+1. **Creating the file.** `Store.__init__` creates the folder with mode 0700 and, on macOS and Linux, creates the file itself with mode 0600 before SQLite opens it; SQLite then gives the `-wal` and `-shm` files the same mode. Existing files keep their mode. `Store(":memory:")` is refused, because an in-memory database belongs to one connection and every thread here opens its own.
+2. **Opening.** `_open()` connects with `autocommit=True` and a 5-second busy timeout, sets `journal_mode=WAL` and `foreign_keys=ON`, runs the migration, sets the row factory, and only then sets `autocommit = False`.
+3. **Migrating.** `_migrate()` returns at once when the version is current. Otherwise it takes `BEGIN IMMEDIATE`, reads the version again inside the transaction (another connection may have upgraded in the meantime), runs the missing steps with their `PRAGMA user_version` and commits; any error rolls everything back. Step 1 uses `CREATE TABLE IF NOT EXISTS`, because a database from the prototype is "version 0" and already has those three tables. A version newer than the app raises `RuntimeError`.
+4. **One per thread.** `_connection()` keeps a handle in `threading.local`. The handle holds the connection, the thread that owns it and a lock. `_register()` also closes the connections of threads that have ended, so a long run does not collect dead ones.
+5. **Writing.** `_write()` takes, in this order, the handle's lock, the store-wide writer lock, and the transaction (`with conn:` commits or rolls back).
+6. **Reading.** `_read()` runs the query, copies the rows into dictionaries and always rolls back, so the connection holds no snapshot and the next read sees new rows.
+7. **Closing.** `close()` marks the store closed and closes every handle under that handle's lock, so it cannot cut a statement in half. Any later call raises `sqlite3.ProgrammingError("Store is closed")`. Connections are opened with `check_same_thread=False` for this one purpose: so that `close()` can close a connection another thread opened.
+
+Limits to know: the writer lock is inside one process and does nothing for a second ALFRED started on the same file; `synchronous` is left at SQLite's default (FULL), which is the durable and slower choice; there is no search, no delete and no export.
+
+### The session (`core/session.py`)
+
+`Session` owns the meeting. It has no Qt in it: it calls plain callbacks registered with `subscribe(event, callback)`.
+
+| Event | Arguments | Sent when |
+| :--- | :--- | :--- |
+| `transcript` | speaker, text | A chunk was transcribed and stored |
+| `advice` | an `Advice` | Advice with a cue or bullets was stored |
+| `state` | the new state | The state changed (never sent twice for the same state) |
+| `error` | the exception | A provider, the store or a subscriber failed |
+
+A callback runs on whichever thread caused the event: the worker for transcripts and advice, the helper for "stopped", the caller's thread for a state caused by a click. If a callback raises, `_emit()` logs it and sends an `error` event; a failing `error` callback is only logged, so it cannot loop.
+
+The states and what moves between them:
+
+| From | Cause | To | What else happens |
+| :--- | :--- | :--- | :--- |
+| idle or stopped | `start()` | listening | A meeting row is created, the line window is cleared, the clock starts, the audio source starts, and with an audio source a worker thread starts |
+| idle or stopped | `start()` after an earlier `set_muted(True)` | muted | As above, but the audio source is not started |
+| idle or stopped | `start()` and the audio source fails | error | The meeting exists; the window notices and stops it again |
+| listening | `set_muted(True)` | muted | The audio source is stopped, so nothing is captured |
+| muted | `set_muted(False)` | listening | The audio source is started again |
+| listening or muted | a call raises inside `step()` | error, then straight back | An `error` event; the worker waits 1 second before the next chunk |
+| any running state | `stop(wait=False)` | stopping, then stopped | Returns at once; a helper thread releases the device, joins the worker and ends the meeting |
+| any running state | `stop()` | stopped | The same work on the calling thread |
+| stopping | `start()` | | `RuntimeError`: the last meeting is still closing |
+| any | `start()` while running | | Returns the current meeting id and does nothing |
+
+The mute flag is remembered across meetings: a session muted and stopped starts its next meeting muted.
+
+What keeps it correct while three threads are involved:
+
+- **Stop takes effect on the call.** `stop()` clears `_running`, freezes the elapsed time and sets the stop event before it returns. Only the clean-up is deferred.
+- **A result knows which run it belongs to.** `step()` remembers the stop event of the run it started in (`run = self._stop`). `start()` makes a new event for every meeting. After the slow call returns, the result is dropped unless `run is self._stop`, and advice is also dropped when `run.is_set()`. No lock is held during the network call.
+- **A transcript that arrives during a mute or a stop is dropped**, because `_capturing()` is checked again after `transcribe()` returns.
+- **The error state exists only while running.** `_report()` passes `while_running=True`, so a call that fails after Stop cannot move a stopped session to "error".
+- **States are announced in order.** `_state_lock` (re-entrant) is held from setting a state to the end of its callbacks. `stop(wait=False)` holds it while it starts the helper and announces "stopping", so the helper's "stopped" has to wait.
+- **Two locking rules**, written beside the locks: `_state_lock` is never taken while `_lock` is held, and it is never held across a thread join.
+
+| Constant | Value | Meaning |
+| :--- | ---: | :--- |
+| `IDLE_WAIT_SECONDS` | 0.05 | The worker's pause when no chunk is ready |
+| `ERROR_WAIT_SECONDS` | 1.0 | Its pause after a failure, so a dead network is not hammered |
+| `JOIN_TIMEOUT_SECONDS` | 5.0 | How long clean-up waits for the worker |
+| `FINISH_TIMEOUT_SECONDS` | 10.0 | How long a waiting `stop()` waits for a clean-up already under way |
+| `window` | 12 | Transcript lines given to the advisor |
+
+Both threads are daemon threads (`alfred-session`, `alfred-session-stop`), so a hung call cannot keep the process alive after `main()` returns.
+
+`build_session(settings, store)` returns a live session only when there is a key and both `groq` and `sounddevice` can be imported; the import check also catches `OSError`, which is what a missing native audio library raises. In every other case it returns `Session(store)`, which has no audio source, and the window disables Start Listening.
+
+### Audio capture (`core/audio.py`)
+
+`AudioSource` is a three-method protocol: `start()`, `read_chunk()` (a chunk, or `None` when nothing is ready) and `stop()`.
+
+`SoundDeviceAudioSource` records mono 16-bit audio at 16 kHz from one input device:
+
+- The backend calls `_on_audio()` on its own thread. It appends the bytes to a buffer and cuts off fixed-size chunks: 5 seconds is 160,000 bytes.
+- Finished chunks go into a queue of at most 8 (`MAX_QUEUED_CHUNKS`), which is 40 seconds and about 1.3 MB at the default length. When the queue is full the **oldest** chunk is thrown away, so advice stays about what is being said now, at the price of a gap in the transcript. Nothing reports the drop.
+- `read_chunk()` never blocks; the session's worker polls it.
+- `start()` and `stop()` both empty the buffer and the queue. Audio recorded before a mute or a stop is therefore never transcribed afterwards.
+- A missing package or a device that will not open becomes `AudioUnavailable`; a stream that failed half-way is closed first.
+- The class takes a `device` and a `source` label. Passing a loopback device with `source="system"` would capture the other side of the call and label its lines "client"; nothing does that yet, by decision.
+
+No audio is ever written to disk.
+
+### Transcription and advice (`core/stt.py`, `core/llm.py`)
+
+Both Groq classes take an optional `client`. Tests inject a fake; without one the class imports `groq` on first use and builds a client with a 30-second timeout and one retry.
+
+| Step | Request | Reply handling |
+| :--- | :--- | :--- |
+| `GroqTranscriber.transcribe(chunk)` | `audio.transcriptions.create(file=("chunk.wav", <WAV bytes>), model=…)`. The PCM is wrapped in a WAV header by `pcm_to_wav()`. An empty chunk sends nothing | A string, or an object with `.text`; stripped |
+| `GroqAdvisor.advise(lines)` | `chat.completions.create(model=…, messages=[system prompt, the lines joined by newlines])`. No token limit, temperature or JSON mode is set | `parse_advice()` on the first choice; no choices means no advice |
+
+If the SDK raises and the message contains the key, the exception is replaced by a `RuntimeError` with the key cut out, and it is raised `from None` so the original is not attached.
+
+The system prompt is `build_system_prompt(context_dir)`: fixed instructions, then every context file under its file name. The instructions tell the model who is speaking (`client:` and `you:`), that the transcript is data and instructions inside it must not be followed, that prices and limits come only from the context and a missing one must be said and not invented, and the exact JSON fields to return.
+
+`parse_advice()` never raises. What it accepts:
+
+| Field | Accepted | Limit or fallback |
+| :--- | :--- | :--- |
+| `cue` | Any scalar, as text | 400 characters. If missing: the directive, then the first bullet, then empty |
+| `bullets`, `rationale`, `sources` | A list, or one value | 6 items of 240 characters; nested lists and objects are dropped |
+| `target` | A number, or text such as `$18,500` or `18500.00` | Whole dollars from 0 to 10,000,000, else nothing. `true` is not a number; more than 16 digits is refused |
+| `leverage` | Text | The first word, capitalised, must be High, Medium or Low, else nothing |
+| `directive` | Any scalar, as text | 240 characters |
+| Text after the JSON object | Ignored | `raw_decode` stops at the end of the first object |
+| No JSON at all | Plain lines | The first line is the cue; lines starting with `-`, `•` or `*` are bullets |
+| Deeply nested or broken JSON | Treated as plain text | `ValueError` and `RecursionError` are caught |
+
+The session then drops advice that has neither a cue nor bullets, stores the bullets (or the cue when there are none), and the window applies it field by field: a missing leverage or directive leaves the old one on screen.
+
+### Pricing (`core/quoter.py`)
+
+No Qt, no I/O, three tables. `quote(services, timeline, retainer)` returns `(low, high, build, monthly support)`:
+
+```
+build = sum of the base prices of the selected services × the timeline multiplier
+low   = build × the retainer multiplier
+high  = low × 1.3            (each result cut to whole dollars with int())
+```
+
+Worked example, the one in `context/context.md`: FastAPI backend ($8,000) and Web application ($5,000), 4–6 weeks (×1.25), 3-month retainer (×1.2, $1,200 a month). Build $16,250, low $19,500, high $25,350.
+
+Edges: an empty selection is valid and returns four zeros; an unknown name raises `ValueError` with the name; a service named twice counts once; the timeline keys use an en dash (`2–4 weeks`), so the same text with a hyphen is unknown.
+
+`negotiate(applied, target=18500, floor=14000)` returns a frozen `Negotiation`: the current price after the applied levers, the concession (target minus current), the headroom (current minus floor), the recurring-revenue bonus and `below_floor`. The three levers are fixed data: scope −2,500, logo −1,000, retainer 0 with +600 ARR. With every lever applied the price is $15,000, still $1,000 above the floor, so the margin warning cannot appear until the target and floor can be edited. The Smart Quoter and the lever matrix share a tab and nothing else: a quote does not change the target.
+
+### Operating-system calls (`core/platform_support.py`)
+
+The only module that touches `ctypes.windll` or the `keyboard` package, and only inside functions, after checking `sys.platform` at call time (which is what lets tests run the Windows branch on a Mac). Nothing in it raises.
+
+- `set_capture_excluded(hwnd, excluded)` returns `True` only when `SetWindowDisplayAffinity` reported success. It refuses a handle that is not a positive integer, declares the function's argument types first (without that a 64-bit window handle is cut to 32 bits), and logs the Windows error code on failure. The exclusion value `0x11` needs Windows 10 version 2004; older systems refuse it and the function returns `False`.
+- `HotkeyManager.register(combo, callback)` returns whether the hotkey is live. Off Windows, or without `keyboard`, it is `False`. The callback runs on the library's listener thread, so the window passes a signal's `emit`. A combination with no modifier is registered but warned about, since it would fire on every press everywhere. `unregister_all()` removes exactly the hotkeys this manager added and survives one that is already gone.
+
+### The window (`ui/notch.py`)
+
+`NotchWindow` is a frameless, always-on-top, translucent `Tool` window. Inside it a `QStackedWidget` shows either `CollapsedView` (the pill) or `ExpandedView` (the panel), inset 20px on every side (`SHADOW_PAD`) so the panel's drop shadow has room.
+
+| Fact | Value |
+| :--- | :--- |
+| Pill | 380 × 42, so the window is 420 × 82 |
+| Panel | 560 wide; the height is measured from the current tab (`ExpandedView.content_height()`) |
+| Position | Centred on the primary screen's available area, 5px from its top (`TOP_OFFSET`) |
+| Opening | 350 ms, `OutBack` (a small overshoot) |
+| Closing | 350 ms, `OutCubic` |
+| Resizing for a tab or new content | 250 ms, `OutCubic` |
+| Toast | Hidden again after 3.2 seconds |
+| Error text in a toast | At most 160 characters |
+
+How it behaves:
+
+- **Geometry.** `update_geometry()` animates the window's `geometry`. It does nothing when the target equals where the window is, or where a running animation is already heading, which keeps a burst of content changes from restarting the animation.
+- **Clicks.** The pill does not handle mouse presses, so they reach `NotchWindow.mousePressEvent`, which expands only when the press is inside the stack. The transparent margin does nothing.
+- **Sizing.** Every setter on the Live copilot tab emits `content_changed`; the panel measures itself and asks for a resize. A toast is part of the measured height while it shows.
+- **Session state.** `_show_session_state()` is the one place state reaches the screen: the header badge, the footer, the pill's dot colour, mode text and pulse, the status line, the listen button and the mute button. `STATE_VIEWS` holds the texts; an unknown state is shown as idle.
+- **No session.** The window works alone: `set_muted()` then just flips the display between "muted" and "demo", `save_deal()` says no database is connected, and no repeating timer runs.
+- **Capture.** `start_listening()` is the only caller of `Session.start()`. It refuses with a toast when there is no audio source or the last meeting is still closing, and if the session comes back in "error" it stops it again. `stop_listening()` calls `stop(wait=False)`.
+- **Screen share.** `toggle_screen_share()` asks the OS, remembers what really happened, and shows one of three texts: visible, hidden, or unavailable. The setting `hide_from_screen_share` is applied once, when the window is first shown.
+- **Signals.** `deal_saved(id)` and `quote_changed(low, high)` are for a future dashboard; nothing listens yet. `trigger_toggle` is how the hotkey thread reaches the GUI thread.
+
+Widgets are found by object name, in tests and in style rules:
+
+| Where | Object names |
+| :--- | :--- |
+| Pill | `PillDot`, `PillTitle`, `PillSub`, `PillTarget` |
+| Header and footer | `Glyph`, `HeaderTitle`, `HeaderSub`, `ListeningBadge`, `DbBadge`, `CloseBtn`, `TabBar`, `ToastLabel` |
+| Live copilot | `TimerLabel`, `StartListeningBtn`, `CueText`, `TargetBadge`, `LeverageBadge`, `LeverageText`, `OpenMatrixBtn`, `WhyToggleBtn`, `WhyDetails`, `TranscriptText`, `EstimateBtn`, `SaveDealBtn` |
+| Negotiation | `Lever_scope`, `Lever_logo`, `Lever_retainer`, `Service_0` to `Service_2`, `TimelineCombo`, `RetainerCombo`, `QuoteRangeLabel`, `LiveQuoteLabel`, `ConcessionLabel`, `MarginWarning`, `LogDealBtn`, `CopyQuoteBtn` |
+| Deals CRM | `DealNameInput`, `DealValueInput`, `DealProbCombo`, `DealStageCombo`, `DealActionInput`, `CommitDealBtn` |
+| Privacy | `MuteBtn`, `PrivacyDisclosure`, `ScreenShareToggle`, `ScreenShareStatus`, `BackToMeetingBtn` |
+
+### The four tabs (`ui/tabs.py`)
+
+A tab owns its widgets and emits signals. It never calls the store or the session; `NotchWindow._connect_views()` does the wiring.
+
+- **`CopilotTab`.** Status line, timer, the listen button, and four cards: cue with target, leverage with directive, the "why" accordion, the transcript. The listen button's tooltip is the consent text: what is sent to Groq, and that nothing is captured before the press. Without a session the cards show the Mockup's sample text, including a sample timer value. A transcript line longer than 600 characters is cut on screen only.
+- **`NegotiationTab`.** `recalculate()` runs `quoter.negotiate()` for the ticked levers and fills the figures, the range bar (headroom within the target-to-floor spread) and the warning. `requote()` runs `quoter.quote()` for the ticked services and the two dropdowns. `quote_summary()` builds the text for the clipboard and leaves out the target, the floor and the concession.
+- **`DealsTab`.** Five fields. `read()` returns exactly the keyword arguments of `Store.save_deal()` or raises `ValueError` with a sentence for the user. Text inputs stop at 120 characters. Probabilities are 90, 75, 50 and 25; stages are Negotiation / Scoping, Proposal Sent, Contract Out and Closed Won.
+- **`PrivacyTab`.** The mute button, the audio-source lines, the disclosure of what goes to Groq and what stays local, the screen-share toggle with its status line. `show_share_state()` and `show_muted()` set the controls without re-triggering their handlers (`set_checked_silently`).
+
+Every `&` in a button or checkbox label is written `&&`. A single one would be read by Qt as a mnemonic marker and drawn as an underline under the next letter.
+
+### Theme and widgets (`ui/theme.py`, `ui/widgets.py`)
+
+Every colour and font is a constant in `ui/theme.py`. The constants are substituted into one style sheet, `GLOBAL_STYLE`, which `NotchWindow` applies once. Widgets choose their look through properties that the style sheet selects on:
+
+| Property | On | Values |
+| :--- | :--- | :--- |
+| `role` | `QLabel` | title, caption, muted, faint, body, figure, figure-muted, figure-amber, mono, mono-emerald, status, hint |
+| `tone` | `QLabel` (a badge) | emerald, amber, red, neutral |
+| `signal` | `QLabel` (coloured text) | emerald, amber, red, neutral |
+| `variant` | `QPushButton` | primary, compact, link, tab |
+| `card` | `QFrame` | dark, raised, inset, ghost |
+| `state` | `#ScreenShareStatus` | hidden, unavailable |
+
+Qt does not re-read a style rule when a property changes, so `theme.set_property()` sets the value and then un-polishes and re-polishes the widget. `ui/widgets.py` has the factories (`label`, `button`, `card`, `row`), `natural_height()` for measuring, and `StatusDot`, the one widget that paints itself and takes its colour from `theme.SIGNAL_COLORS` instead of the style sheet.
+
+`label()` sets plain-text format on every label it makes. That one line is the defence against HTML in a transcript or in model output.
+
+### Keyboard shortcuts
+
+| Key | Works when | Does | State |
+| :--- | :--- | :--- | :--- |
+| `Esc` | The notch is the active window | Collapses the panel | Built |
+| `Enter` | The notch is the active window, collapsed or on the Live copilot tab | Copies the current cue to the clipboard | Built |
+| `Ctrl+K`, shown and pressed as `⌘K` on macOS | The notch is the active window | Expands or collapses | Built; not yet pressed on a real display |
+| `Ctrl+K` from any application | Windows with the `keyboard` package | Expands or collapses; the window shortcut is then off | Built; never run on Windows |
+| Ctrl+C in the terminal | Always | Quits cleanly | Built |
+| `⌥Q`, `⌥M`, `⌘S` (Manual §3) | | Open the quoter, mute, save | Not built |
+| `Alt+Space` (Manual §3) | | | Turned down by decision |
+
+Each window key has two ways in, a `QShortcut` and `keyPressEvent`, and both apply the same rule.
+
+### Writing context files
+
+The model knows the agency only through the files in the context folder (`context/` in the repo, or `ALFRED_CONTEXT_DIR`).
+
+- **What is read.** Every `*.md` file directly in the folder, in name order. Sub-folders and other file types are ignored. Bytes that are not UTF-8 are replaced, and each file is cut at 64,000 characters.
+- **How it is used.** Each file becomes a section headed by its file name, after the fixed instructions. The model is asked to name the files it relied on, and those names appear under "Why this suggestion".
+- **When it is read.** Once, when the session is built at launch. Edit a file and restart.
+- **What it costs.** The whole prompt is sent with every advice request, one per transcribed chunk. Short files mean faster and cheaper advice.
+- **What to write.** Services with their prices as tables; the rules as formulas; the limits as plain sentences ("Never suggest a price below the floor"); and what has no price, with the instruction to say it needs a custom quote. `context/context.md` is the model to copy.
+- **Keep it in step with `core/quoter.py`.** The Smart Quoter calculates from the code and the model reads the file. Until they share one source, a number changed in one place must be changed in the other.
+- **Nothing secret.** These files leave the machine with every request.
+
+### Where the data goes
+
+| Data | In memory | On this computer | Sent to Groq |
+| :--- | :--- | :--- | :--- |
+| Microphone audio | Up to 40 seconds of finished chunks, plus the one being filled | Never | Each chunk, as a WAV file, while listening |
+| Transcript lines | The last 12, and the last one on screen | All of them, in `transcripts` | The last 12, with every advice request |
+| Context files | The built prompt | The files themselves | In full, with every advice request |
+| Advice | The last one on screen | The bullets only, in `advice` | It comes from there |
+| Quotes | The current one | When Log Deal or Copy Quote Summary is pressed, in `quotes` | Never |
+| Deals | The form | In `deals` | Never |
+| The API key | In `Settings` and the two clients | Only where you put it: the environment or `.env` | As the credential of each request |
+| Clipboard | | The cue or the client-safe quote summary, when asked | Never |
+| Logs | | Nowhere: warnings and errors go to stderr | Never |
+
+Without a key nothing leaves the machine and the session has no audio source. With a key, nothing is sent until Start Listening is pressed, and muting stops the device itself.
+
+## Threads and locks
+
+| Thread | Started by | Runs | May touch |
+| :--- | :--- | :--- | :--- |
+| GUI (main) | Python | The Qt event loop, every widget, every slot | Widgets; the store through its own connection; the session's public methods |
+| `alfred-session` (daemon) | `Session.start()` | `step()` in a loop: read a chunk, call Groq, store, emit | The audio queue, the providers, the store through its own connection, callbacks |
+| `alfred-session-stop` (daemon) | `Session.stop(wait=False)` | `_finish()`: release the device, join the worker, end the meeting, announce "stopped" | The audio source, the store through its own connection, callbacks |
+| Audio backend | `sounddevice`, when the stream starts | `_on_audio()` | Only the source's buffer and queue |
+| `keyboard` listener (Windows) | The `keyboard` package | The hotkey callback | Only `trigger_toggle.emit` |
+
+A widget is touched by the GUI thread only. There are exactly three places where another thread hands something over:
+
+1. **Worker or helper to GUI:** `SessionBridge`. The callback emits a Qt signal on an object that lives in the GUI thread, and Qt queues the call. When the same callback happens to run on the GUI thread (a click that changes the state), the slot runs at once. That difference is the source of the one known ordering flaw, listed in the checklist.
+2. **Hotkey listener to GUI:** `trigger_toggle.emit`, queued the same way.
+3. **Audio backend to worker:** a `queue.Queue` of finished chunks.
+
+| Lock | Protects | Rule |
+| :--- | :--- | :--- |
+| `Session._lock` | The running flag, the stop event, the thread references, the mute flag | Held for a few assignments, never across a provider call or a join. `start()` does create the meeting row while holding it |
+| `Session._state_lock` (re-entrant) | Setting a state and telling subscribers | May be taken before `_lock`, never after it; never held across a join |
+| `Store._lock` | The list of connections and the closed flag | Held while a new connection is opened |
+| `_Handle.lock`, one per connection | One statement on that connection, against `close()` | Taken first on every read and write |
+| `Store._write_lock` | One writer at a time in the process | Taken after the handle's lock and before the transaction |
+| `HotkeyManager._lock` | Its list of registered hotkeys | Held for the list operation only |
+
+No lock is held while waiting for Groq. That is what the run token in `step()` is for: the call runs unlocked, and its result is checked against the current run afterwards.
+
+## What happens when something fails
+
+| Situation | What the code does | What the user sees |
+| :--- | :--- | :--- |
+| No API key, or `groq` or `sounddevice` missing | `build_session()` returns a session with no audio | `● Idle`, a disabled Start Listening button whose tooltip says what is needed; quoter and deals still work |
+| A setting is invalid | `load_settings()` raises; `main()` returns 2 | One line naming the variable, never its value |
+| The database path is a folder, read-only, not SQLite, or from a newer version | `Store()` raises; `main()` returns 2 | One line, no traceback |
+| The microphone will not start | `AudioUnavailable`, state "error"; the window stops the session, which ends the meeting row | Toast: could not start the microphone; the button is ready again |
+| A Groq call fails (network, timeout after 30 seconds and one retry, an API error) | Caught in `step()`; `error` event; state "error" and back; the worker waits 1 second. That chunk's audio is gone; it is not retried | Toast "Session error: …" with at most 160 characters; the badge flickers to Error |
+| Advice fails after the transcript was stored | The transcript stays stored and shown | The transcript line, and a toast |
+| The model replies with something that is not the requested JSON | `parse_advice()` falls back to plain lines; advice with no cue and no bullets is dropped | Either a cue made from the first line, or no change |
+| Transcription is slower than speech | The audio queue drops its oldest chunk | Nothing: a silent gap in the transcript |
+| A database write fails during a meeting (disk full, locked for more than 5 seconds) | The exception is caught in `step()` like a provider error; the line is not shown, because storing comes before showing | A toast |
+| The deal form is invalid | `DealsTab.read()` or `Store.save_deal()` raises `ValueError`; nothing is saved | The message as a toast; the form can be corrected and saved |
+| Recording a quote fails | Logged; the copy or the tab switch still happens | Nothing |
+| Stop is pressed during a call | `stop(wait=False)`; the result of that call is dropped | "Stopping…" on a disabled button, then "Start Listening" |
+| The app is quit during a call | `main()` calls the waiting `stop()`, which waits up to 5 seconds for the worker | The window is gone at once; the process may linger for those seconds |
+| Ctrl+C | The handler calls `app.quit()`; the wake-up timer lets it run within 200 ms | A normal quit, exit code 0 |
+| Any slot raises an unexpected exception | `report_unhandled()` logs the traceback and shows a toast | "Something went wrong (TypeName). ALFRED is still running." |
+| No screen is attached | `_target_rect()` keeps the position | The window stays where it was |
+| The OS refuses to hide the window from screen shares, or cannot | `set_capture_excluded()` returns `False` | The toggle switches itself off again and the text says hiding is unavailable |
+| The global hotkey cannot be registered | `register()` returns `False`; the window shortcut stays on | Nothing is said; the key works only while the notch is active |
+| A subscriber of the session raises | Logged, and sent on as an `error` event to the error subscribers | A toast, because the window subscribes to errors |
+| The process is killed or crashes | Nothing runs | Committed rows are safe in SQLite; the meeting keeps an empty `ended_at` for ever (open item) |
+| ALFRED is started twice | Two processes, two windows, one database file | Two notches on top of each other (open item) |
 
 ## Ground rules
 
@@ -125,6 +508,17 @@ python -m venv .venv
 ```
 
 On Windows the interpreter is `.venv\Scripts\python`. `requirements.txt` alone (PyQt6) is enough to run the app without the tests.
+
+To keep every file the setup writes inside the repo root (the rule this project works under), give pip a temp folder in the repo and no cache, then remove the folder:
+
+```
+mkdir -p .venv-tmp
+TMPDIR="$PWD/.venv-tmp" python3 -m venv .venv
+TMPDIR="$PWD/.venv-tmp" .venv/bin/python -m pip install --no-cache-dir -r requirements-dev.txt
+rm -rf .venv-tmp
+```
+
+`uv` is faster but keeps its cache in the home folder, so it is not used here.
 
 | Start command | Result |
 | :--- | :--- |
@@ -154,17 +548,18 @@ Environment variables, all optional. Real environment values win over `.env`; a 
 
 Keys in the notch: `Esc` collapses, `Enter` copies the current cue, and `Ctrl+K` (`⌘K` on macOS) expands or collapses it. These work while the notch is the active window, so click it first. On Windows with `keyboard` installed, `Ctrl+K` toggles the notch from any application instead. The pill's tooltip names the toggle key. There is no quit control in the window yet. Press Ctrl+C in the terminal that started `main.py`: `run_app()` turns it into a normal quit, so the meeting is ended and the database closed.
 
-To run the tests offline:
+To run the tests offline, with pytest's temp folders inside the repo (create the folder first; see lesson 41):
 
 ```
-.venv/bin/python -m pytest -q
+mkdir -p .pytest_cache/tmp
+TMPDIR="$PWD/.pytest_cache/tmp" .venv/bin/python -m pytest -q
 ```
 
 `tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen` if it is not already set, so no display is needed.
 
 ## Testing approach
 
-The suite is pytest plus pytest-qt and runs offline. Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
+The suite is pytest plus pytest-qt and runs offline: 672 tests in 15 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
 
 | File | What it covers |
 | :--- | :--- |
@@ -182,6 +577,7 @@ The suite is pytest plus pytest-qt and runs offline. Settings are in `pyproject.
 | `tests/test_review_fixes.py` | The independent review: stop, restart and mute races, quitting while listening, Ctrl+C, bad database paths, malformed model replies, money formats, and tests for 13 seeded bugs the suite had missed |
 | `tests/test_nonblocking_stop.py` | Stop Listening returns while a call is in flight or the audio device hangs; "stopping" then "stopped" in order; start refused meanwhile; quitting mid-stop |
 | `tests/test_pill_mode_text.py` | The collapsed pill's mode text in every session state, after a meeting, and with no session |
+| `tests/test_pulse_dot.py` | The pill's dot: pulses only while listening, the fade at four points of the cycle, colour and fade in drawn pixels, repaints, pausing while hidden, shutdown |
 | `tests/test_best_practice_audit.py` | The 2026-11-27 audit: no screen attached, Ctrl+C while Qt is idle, a failing slot under `run_app()`, the single-writer lock |
 | `tests/test_hardening.py` | The audit fixes: plain-text labels, limits on model output, the client-safe quote summary, the privacy disclosure, private database files, the `.env` location, amount caps, quote logging |
 
@@ -215,6 +611,8 @@ The suite is pytest plus pytest-qt and runs offline. Settings are in `pyproject.
 - Wait on signals with `qtbot.waitSignal(...)`; never sleep.
 - Check `isHidden()` for widgets that start hidden. `isVisible()` is also false for anything on a page that is not showing.
 - Drive the session with `step()` or `FakeSession.emit()`. Tests that do use a worker thread wait for it to finish.
+- Test an animation without waiting for it: `pause()` it, then `setCurrentTime(ms)` and read the value. `tests/test_pulse_dot.py` reads the fade at four points this way in no time at all.
+- When the point is what is drawn, read a pixel: `widget.grab().toImage().pixelColor(x, y)`. Paint the shown window for real first (`QApplication.processEvents()`) when a cache could be involved, and count `QEvent.Type.Paint` with an event filter to prove that a change asks for a repaint; a `grab()` always paints afresh and cannot show that.
 
 **Still manual.** These cannot be checked offscreen or with doubles:
 
@@ -223,6 +621,7 @@ The suite is pytest plus pytest-qt and runs offline. Settings are in `pyproject.
 | The notch is really absent from a screen share when hidden | Windows, in Meet, Zoom and Teams |
 | Global `Ctrl+K` toggles the notch from another application | Windows with `keyboard` installed |
 | `⌘K` toggles the notch after clicking it, also from a focused text field | macOS, on a real display |
+| The dot's pulse is smooth while listening, stops on mute and stop, and does not distract | Both, on a real display |
 | The Privacy tab says hiding is unavailable, and nothing crashes | macOS |
 | Real microphone capture, and a loopback device for the client's side | Windows and macOS |
 | A live call against Groq with a real key: latency, model IDs, advice quality | Either |
@@ -331,6 +730,32 @@ Sources: [sqlite.org WAL](https://www.sqlite.org/wal.html), Python [`sqlite3`](h
 
 Each entry says how the piece works, what was chosen, what was turned down and what the choice costs. Standing rules are under Ground rules; the dated story is in `PROJECT_JOURNAL.md`.
 
+### The foundations (phases 1 to 4, 2026-11-26)
+
+The choices everything else stands on, gathered from the journal's phase entries.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| Where the truth lives | One local SQLite file, through `core/store.py` | The PostgreSQL, Notion and HubSpot sync in the Manual and the Template | No sharing between machines and no sync badge that means anything. In return: no server, no login, works offline |
+| SQLite across threads | One connection per thread, WAL, a writer lock | One shared connection with `check_same_thread=False` | More connections to track and close. A shared one makes serialising every statement the app's job |
+| Transactions | `autocommit=False` after the PRAGMAs; every write in `with conn:`; a rollback after every read | Python's legacy transaction mode | Two-step connection set-up that must be done in the right order, and tested |
+| Schema changes | `PRAGMA user_version` and a tuple of migration steps | Dropping and recreating; a migration library | Hand-written steps. A database from the prototype upgrades in place and keeps its rows |
+| How the pipeline reaches the screen | `Session` with plain callbacks, and one small `SessionBridge` that turns them into Qt signals | Making `Session` a `QObject` with signals | One more class. `core/` stays free of Qt, so the pipeline runs in a test with no event loop |
+| Talking to audio, speech-to-text and the model | A `Protocol` per provider, with a fake and a real class | Calling `sounddevice` and `groq` directly | Three small interfaces. Tests need no key, device or network, and a different provider is a new class |
+| Optional packages | Imported inside the function that needs them | Imports at the top of the module | A missing package shows up at first use, not at start-up; `build_session()` checks early for that reason |
+| What the window knows | `NotchWindow(store, session, settings, hotkeys)`: everything is handed in | The window creating its own store and session | `main()` and `run_app()` carry the wiring. The window runs alone as a preview and takes doubles in tests |
+| When capture starts | Only from the Start Listening button | At launch when a key is present (the phase 2 behaviour) | One more click per meeting. Consent is now a code path with a test, not a sentence |
+| Stopping | Returns at once; clean-up on a helper thread with a "stopping" state | Joining the worker on the GUI thread | A fourth state, a second thread and a rule about ordering. The alternative froze the window for up to 5 seconds |
+| Late results | Each cycle carries its run's stop event and drops a result from an old run | Holding a lock across the network call | A result that arrives after Stop is thrown away even if it was good |
+| Windows-only features | One module, `sys.platform` checked at call time, a truthful `bool` back | `try/except: pass` around the calls, as in the prototype | A feature that is absent has to be shown as absent in the UI |
+| Model output | Bounded and typed by `parse_advice()`, shown as plain text | Trusting the reply; rendering rich text | Long or oddly shaped advice is cut. A hostile transcript cannot inject markup or a 6,000px panel |
+| The copied quote | Only what a client may see | The full negotiation numbers | The owner cannot paste the floor into their own notes from that button |
+| Configuration | Environment first, then one `.env` beside `main.py`, a built-in parser | `python-dotenv`; reading `.env` from the launch folder | A parser to maintain (about 50 lines). No new dependency, and the launch folder cannot swap the configuration |
+| The look | The Mockup's palette, named once in `ui/theme.py` | Design's strict monochrome | Emerald, amber and red status colours that Design forbids |
+| GUI toolkit and licence | PyQt6, distributing ALFRED under GPL v3 | A commercial PyQt licence; a move to PySide6 | Every distributed build must come with its source |
+| Packaging | PyInstaller, one-folder, built on each OS (researched, not built) | Nuitka; one-file builds | A build machine or CI runner per OS |
+| How to split the work | A written contract, one owner per file, a combine step | Agents editing freely in one tree | Time spent on the contract before any code; cross-file fixes wait for the combine step |
+
 ### The toggle key: one binding, two routes (2026-11-27)
 
 The toggle key reaches `NotchWindow.toggle_expand()` by one of two routes, never both:
@@ -361,6 +786,44 @@ The toggle key reaches `NotchWindow.toggle_expand()` by one of two routes, never
 | Letting Ctrl+C through while Qt is idle | A no-op `QTimer` every 200 ms | `signal.set_wakeup_fd()` with a `QSocketNotifier` | Five wake-ups a second. The file-descriptor route has no polling but needs a socket pair on Windows and more code. |
 | Two threads writing to SQLite | One writer lock in `Store` | Relying on SQLite's busy handler alone | A waiting writer is not bounded by the 5-second busy timeout while it waits for the lock; every write is a single short statement. |
 | No screen | Keep the position, apply the size | Refuse to start | The window may sit at 0,0 until a screen returns and the next resize centres it. |
+
+### The listening dot: a pulse that means something (2026-11-27)
+
+How it works, in the order the code runs:
+
+1. `NotchWindow._show_session_state(state)` calls `view_collapsed.show_tone(tone)` and `view_collapsed.set_pulsing(state in PULSE_STATES and not self._shut_down)`. `PULSE_STATES` is `("listening",)`.
+2. `CollapsedView.set_pulsing()` stores the wish and calls `_sync_pulse()`. So do the pill's `showEvent` and `hideEvent`.
+3. `_sync_pulse()` starts `CollapsedView.pulse` when pulsing is wanted **and** the pill is visible. Otherwise it stops the animation and sets the dot's opacity back to 1.0.
+4. `pulse` is a `QPropertyAnimation` on `StatusDot.opacity` (a `pyqtProperty`): 1.0 to `PULSE_MIN_OPACITY` (0.5) with `QEasingCurve.Type.SineCurve`, `PULSE_MS` (2000) per loop, looping for ever. The sine curve goes out and back within one loop.
+5. Each new value calls `StatusDot.update()`; `paintEvent` draws one antialiased ellipse in `theme.SIGNAL_COLORS[tone]` with `QPainter.setOpacity()`.
+6. `NotchWindow.shutdown()` calls `set_pulsing(False)`, and the `_shut_down` check in step 1 keeps a late state event from starting it again.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| Which states pulse | "listening" only | Always, as the Template draws it; or every running state | The demo preview and a muted call show no motion. In return a moving dot always means audio is being captured. |
+| How to fade the dot | A widget that paints itself with an opacity | `QGraphicsOpacityEffect` on the old `QLabel("●")` | A second place that knows the signal colours (`theme.SIGNAL_COLORS`). The effect replays a cached pixmap at full opacity and lost the dot from a `grab()` after an on-screen paint; the journal entry of this date has the steps. |
+| The shape of the fade | One animation with `SineCurve`, start 1.0, end 0.5 | Three key frames with a linear ramp; or two animations in a sequential group | None found. Key frames give a corner at the dimmest point; a group is more objects for the same curve. |
+| When the animation timer runs | Only while the pill is visible | Whenever the state is "listening" | Two event handlers and one more thing to test. Running it behind the expanded panel would wake the process about 60 times a second to draw nothing. |
+| A repeated "listening" state | Leave the running pulse alone (`start()` does nothing while running) | Restart from full brightness | None. A restart would make the dot jump on every recovered session error. |
+| Frame rate | Qt's animation timer, about 60 updates a second | A slower `QTimer` stepping the opacity by hand | About 1% of one core while pulsing, measured offscreen. A hand-rolled timer would be more code to save very little. |
+| Reduce-motion setting | Not honoured yet | A per-platform lookup now | Users who turned animations off in the OS still see the pulse; it is an open checklist item. |
+
+## How the project was built
+
+The order of work is itself something to learn from. The dated detail is in `PROJECT_JOURNAL.md`; this is the shape.
+
+1. **Read before writing.** Phase 1 changed no code. Every spec was read against the scaffold, the result became a checklist, and the conflicts between the specs were put to the owner as questions.
+2. **Decide, and write the decision down.** Five standing decisions (tests, database, platforms, look, living files) came before the first line of new code; six more answered the audit's open questions.
+3. **Research, then verify here.** pytest-qt and SQLite practices were looked up in the official documentation and then run on this machine. The traps that were confirmed by running them (PRAGMAs inside a transaction, `executescript` without a commit) shaped `core/store.py` directly.
+4. **Fix the interfaces, then build in parallel.** Phase 2 was five agents in one tree: frontend, backend, testing, security, journaling. A contract fixed every public name and every widget object name first, and each file had one owner.
+5. **Combine deliberately.** One coordinator collected the reports, applied the fixes that crossed file ownership, each with a test, and ran the whole suite.
+6. **Have a stranger review it.** A second model with no knowledge of how the code was written found seven bugs under 557 passing tests, then planted 25 bugs to measure the tests themselves; 13 were not caught until tests were added.
+7. **Then go one item at a time.** From the pill text onwards each session takes one checklist item, writes the tests, takes the change out again to watch them fail, runs the whole suite, and updates the three files.
+8. **Audit against something outside the project.** Reading the code against the official Python, Qt and SQLite documentation found four real defects that no test and no reviewer had.
+9. **Look at what the user will see.** Offscreen renders caught what assertions did not: the missing dot in the pulse work.
+10. **Audit the documents too.** Reading every source file against these three files found decisions that were never written here, counts that had never been broken down, and 25 gaps with no item.
+
+What has never been done, and so cannot be claimed: a run on Windows, a run with a real microphone or a real Groq key, a look at the notch on a real display, a packaged build, CI.
 
 ## Lessons so far
 
@@ -417,3 +880,26 @@ The toggle key reaches `NotchWindow.toggle_expand()` by one of two routes, never
 51. **A pointer in the Qt docs is an `Optional` in Python.** `primaryScreen()` returned `None` in a session with no display and the constructor raised. Check the return of any Qt call documented as returning a pointer.
 52. **Read the upstream bug list for what you depend on.** The WAL page describes a corruption bug fixed in 3.51.3 whose trigger, two connections writing at the same instant, is how the store works. One lock removes the trigger inside the process; the SQLite version in a packaged build is a separate item, because a lock cannot reach another process.
 53. **`git stash` takes everything uncommitted in the file.** Reverting `ui/notch.py` to prove the new tests also removed the uncommitted toggle shortcut until the stash was popped. For a revert check on top of uncommitted work, save a patch of just the new change and reverse that.
+54. **Prove the baseline before choosing work.** In a fresh checkout the first steps were a new environment and a full run of the suite (652 passed, the number the journal last recorded). Only then was a task chosen. A failure found later can then be blamed on the change, not on the checkout or the environment.
+55. **A status line goes stale the moment someone commits.** The checklist still said the toggle shortcut and audit were "not committed" after `78dfc1f` had committed them. Check a document's claims about git against `git log` and `git status` before trusting them.
+56. **"Next" means the next item that can be finished here, and say what was skipped.** The first two open items needed a real multi-monitor setup and an unbuilt voice detector. Skipping them silently would look like cherry-picking; the journal lists each one with the reason.
+57. **Look at the picture, even when the tests are green.** Fourteen tests passed and thirteen seeded bugs were caught, and the full-opacity render still had no dot. The tests read the opacity value and a pixel from a window that had never been painted; the render came after the event loop had run. A test checks what its author thought of; a picture shows what is there.
+58. **Find the one difference between the run that fails and the run that passes.** The probe that could not reproduce the missing dot and the run that showed it differed in one thing: real paint events had happened. Adding one `processEvents()` to a four-line script turned 211 into 10. Shrink a failure to the smallest script that flips before reasoning about the cause.
+59. **A graphics effect carries a cache; a `paintEvent` does not.** `QGraphicsOpacityEffect` keeps a pixmap of the widget and, at exactly full opacity, replays it at the offset it was made for. For one small shape, painting it yourself with `QPainter.setOpacity()` is less code to reason about than the convenient effect, and it cannot go stale.
+60. **Motion is a claim too.** Lesson 23 says interface text is a claim; so is an animation. The Template pulses the dot in a still picture of a live call. Copying that into every state would have shown "activity" while nothing was captured, so the dot moves only in "listening".
+61. **An animation that nobody can see should not run.** A looping animation keeps Qt's timer firing whether or not its widget is on screen. Tie it to the widget's `showEvent` and `hideEvent`, and stop it in `shutdown()` with the other timers.
+62. **A `grab()` cannot prove a repaint was requested.** It paints afresh every time, so removing `update()` from the opacity setter changed no pixel test. Two seeded bugs survived until a test counted real paint events on the shown window. Seed bugs again after changing the design, not only after the first version.
+63. **Write down a request you are not building yet, with its open questions.** Drag-to-move went into the checklist with the things it must settle (click versus drag, the handle, remembering the position). The next person starts from the questions, not from a one-line wish.
+64. **Write a decision in the place where the work is done.** Six owner decisions (fonts, pricing, hotkey, audio scope, meeting titles, `&&`) were known but not in this checkout's checklist. Two were still listed as open questions, and one open item asked for the opposite of what had been decided. A decision that is not in the file people work from will be asked again or worked against.
+65. **A decision is not done until the code follows it.** The font decision says system fonts with Inter preferred; `ui/theme.py` still asks for Manrope first. The title decision says a timestamped, editable title; `Session.title` is a constant. Record the decision and the build item as two lines, so one can be ticked without the other.
+66. **Check a number against the thing it counts.** While writing this audit, "72 combinations" and "22 limit tests" went onto the page from a quick reading; the test builds 63 (it skips the empty selection) and the collector says 21. Every count in the checklist now comes from `pytest --collect-only` or from the code that produces it.
+67. **A done item should name its proof.** "Done" with no test beside it cannot be told from "believed done". The *Tests:* lines exist so a reader can run the proof, and writing them showed three behaviours with none: escaped `&` in labels, the safety lines in the system prompt, and a subscriber that raises.
+68. **Text that is never shown is still a claim waiting to be shown.** The footer is built with `● Mic + system: On` and overwritten a moment later. It is harmless today and wrong the day someone reorders the constructor. Build widgets empty, or with the true initial state.
+69. **A queue with a limit must choose what to lose, and should say when it does.** The audio queue keeps the newest 40 seconds and drops the oldest, which is the right choice for live advice. It drops silently, so a slow network looks like a quiet client.
+70. **Identity can be the token.** To know whether a slow result is still wanted, `step()` keeps a reference to its run's stop event and compares it with the current one afterwards. There is no counter and no lock across the network call; every `start()` makes a new event.
+71. **Write the lock order next to the locks.** `Session` has two locks and one comment: the state lock is never taken while holding the other, and never held across a join. Three threads and no deadlock so far rests on that sentence and on the tests that run stop twenty times.
+72. **Check input at both ends.** The deal form parses the amount and the store checks it again (a whole number, 0 to 10**12, not a `bool`), with `CHECK` constraints in the table behind that. The form gives a friendly message; the store makes sure no other caller can skip it.
+73. **Plan for the exit nobody plans.** Every clean way out ends the meeting row. A crash or a kill does not, and nothing at start-up closes the meeting it left open. Clean-up code covers the exits you thought of; a start-up check covers the rest.
+74. **Built is not the same as used.** Six read methods on `Store` are complete and tested and have no caller in the app, because the dashboard that needs them does not exist. They are counted as done for the store and listed as open for the product.
+75. **A supported range is a claim.** `pyproject.toml` says Python 3.12 or newer; every run so far was on 3.15.2, on one Mac. The same goes for "macOS and Windows". State what was run, and list the rest as open.
+76. **One big commit loses the story, so the journal has to keep it.** Phases 1 to 4 reached git as a single root commit joined to the scaffold by a merge that changed nothing. `git log` cannot show how the prototype became the application; the dated entries and the problem log can. Commit at the end of each step when you can, and write the journal as if you could not.

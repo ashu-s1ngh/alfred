@@ -20,7 +20,7 @@ from ui import theme
 from ui.bridge import SessionBridge
 from ui.formatting import money, money_short
 from ui.tabs import CopilotTab, DealsTab, NegotiationTab, PrivacyTab
-from ui.widgets import button, label, natural_height, row
+from ui.widgets import StatusDot, button, label, natural_height, row
 
 log = logging.getLogger(__name__)
 
@@ -62,6 +62,12 @@ STATE_VIEWS = {
 PILL_MODE = "Live Copilot"
 PILL_MODES = {"listening": "Listening", "muted": "Muted", "stopping": "Stopping", "error": "Error",
               "demo": "Demo"}
+
+# The pill's dot fades to PULSE_MIN_OPACITY and back once per PULSE_MS, the Template's `animate-pulse`.
+# It moves only while audio is being captured, so a moving dot always means "listening now".
+PULSE_STATES = ("listening",)
+PULSE_MS = 2000
+PULSE_MIN_OPACITY = 0.5
 
 
 class NotchWindow(QWidget):
@@ -338,6 +344,7 @@ class NotchWindow(QWidget):
         self.view_expanded.show_listening_state(badge, tone, footer)
         self.view_collapsed.show_tone(tone)
         self.view_collapsed.show_mode(PILL_MODES.get(state, PILL_MODE))
+        self.view_collapsed.set_pulsing(state in PULSE_STATES and not self._shut_down)
         self.copilot.set_status(status)
         self.copilot.show_listening(state in RUNNING_STATES, self.listening_available(),
                                     stopping=state == "stopping")
@@ -460,6 +467,7 @@ class NotchWindow(QWidget):
         self.clock.stop()
         self.toast_timer.stop()
         self.anim.stop()
+        self.view_collapsed.set_pulsing(False)
         if self.bridge is not None:
             self.bridge.stop()
         if self.hotkeys is not None:
@@ -477,8 +485,15 @@ class CollapsedView(QFrame):
         self.setObjectName("IslandCollapsed")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.dot = label("●", name="PillDot")
-        self.dot.setProperty("signal", "emerald")
+        self.dot = StatusDot("emerald", name="PillDot")
+        self.pulse = QPropertyAnimation(self.dot, b"opacity", self)
+        self.pulse.setDuration(PULSE_MS)
+        self.pulse.setStartValue(1.0)
+        self.pulse.setEndValue(PULSE_MIN_OPACITY)
+        # SineCurve runs start -> end -> start within one loop, so the loop has no jump at its seam.
+        self.pulse.setEasingCurve(QEasingCurve.Type.SineCurve)
+        self.pulse.setLoopCount(-1)
+        self._pulsing = False
         self.target_badge = label(name="PillTarget", tone="emerald")
         self.set_target(quoter.DEFAULT_TARGET)
 
@@ -495,10 +510,31 @@ class CollapsedView(QFrame):
         self.target_badge.setText(f"Target: {money_short(target)}")
 
     def show_tone(self, tone: str):
-        theme.set_property(self.dot, "signal", tone)
+        self.dot.set_tone(tone)
 
     def show_mode(self, text: str):
         self.sub_label.setText(text)
+
+    def set_pulsing(self, pulsing: bool):
+        self._pulsing = pulsing
+        self._sync_pulse()
+
+    def _sync_pulse(self):
+        # The animation timer runs only while the pill is on screen; behind the expanded panel
+        # or in a hidden window it would wake the app 60 times a second to draw nothing.
+        if self._pulsing and self.isVisible():
+            self.pulse.start()  # no effect on a pulse that is already running
+        else:
+            self.pulse.stop()
+            self.dot.opacity = 1.0
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._sync_pulse()
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self._sync_pulse()
 
 
 class ExpandedView(QFrame):

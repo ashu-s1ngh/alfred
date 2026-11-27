@@ -1,7 +1,10 @@
 """Small widget factories so the tab modules read as layout, not styling."""
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QVBoxLayout
+from PyQt6.QtCore import Qt, pyqtProperty
+from PyQt6.QtGui import QColor, QPainter
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QVBoxLayout, QWidget
+
+from ui import theme
 
 
 def label(text="", role=None, name=None, wrap=False, tone=None) -> QLabel:
@@ -17,6 +20,45 @@ def label(text="", role=None, name=None, wrap=False, tone=None) -> QLabel:
         widget.setProperty("tone", tone)
     widget.setWordWrap(wrap)
     return widget
+
+
+class StatusDot(QWidget):
+    """A round status light in one of the theme's signal colours.
+
+    It paints itself so that `opacity` can be animated without a QGraphicsOpacityEffect. At full
+    opacity that effect replays a pixmap cached from the last on-screen paint, at that paint's
+    offset, so the dot goes missing from a `grab()` of the pill.
+    """
+
+    def __init__(self, tone="neutral", diameter=8, name=None):
+        super().__init__()
+        if name:
+            self.setObjectName(name)
+        self.setFixedSize(diameter, diameter)
+        self._tone = tone
+        self._opacity = 1.0
+
+    def set_tone(self, tone: str) -> None:
+        if tone != self._tone:
+            self._tone = tone
+            self.update()
+
+    def _get_opacity(self) -> float:
+        return self._opacity
+
+    def _set_opacity(self, value: float) -> None:
+        self._opacity = value
+        self.update()
+
+    opacity = pyqtProperty(float, _get_opacity, _set_opacity)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setOpacity(self._opacity)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(theme.SIGNAL_COLORS.get(self._tone, theme.MUTED)))
+        painter.drawEllipse(self.rect())
 
 
 def button(text, name=None, variant=None, checkable=False) -> QPushButton:

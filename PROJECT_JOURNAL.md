@@ -2,6 +2,148 @@
 
 A dated log of what was done and decided, newest entry first. Open work lives in `TODO_CHECKLIST.md`; explanations and lessons live in `PROJECT_WALKTHROUGH_AND_LESSONS.md`.
 
+Dates are Pacific time, where the work was done. The commits carry a +05:30 clock, so a commit can show the next calendar day; Appendix A gives both. Three appendices at the end collect what the dated entries spread out: the repository history, every problem with its cause, fix and proof, and how the test suite grew.
+
+## Timeline at a glance
+
+Oldest first. "Tests" is the size of the passing suite at the end of the step.
+
+| # | Date | Milestone | What it produced | Tests | Commit |
+| :--- | :--- | :--- | :--- | ---: | :--- |
+| 0 | 2026-11-26 | Baseline scaffold | A static notch prototype, a 20-line store, a 10-line quoter, one-line stubs, the specs | 0 | `c88a452` |
+| 1 | 2026-11-26 | Phase 1: audit, decisions, research | The first checklist, the owner's five standing decisions, verified pytest-qt and SQLite practices | 0 | none (documents only) |
+| 2 | 2026-11-26 | Phase 2: parallel implementation | The wired application: `core/`, `ui/`, `main.py`, the test suite; seven prototype bugs and eleven audit findings fixed | 546 | in `9deec14` |
+| 3 | 2026-11-26 | Phase 3: owner decisions and independent review | Explicit Start Listening; seven bugs found by a second model; tests for 13 seeded bugs the suite had missed | 605 | in `9deec14` |
+| 4 | 2026-11-26 | Phase 4: non-blocking Stop, `.env` paths, quote de-duplication | Stop on a helper thread, anchored paths, packaging research, the GPL v3 decision | 628 | `9deec14`, merged as `c37c6be` |
+| 5 | 2026-11-26 | Pill mode text | The pill's label follows the session | 638 | `16f2d78` |
+| 6 | 2026-11-27 | In-window toggle shortcut | `Ctrl+K` / `⌘K` while the notch is active | 647 | in `78dfc1f` |
+| 7 | 2026-11-27 | Audit against the official documentation | Four fixes: exception hook, Ctrl+C wake-up, no-screen guard, single-writer lock | 652 | `78dfc1f` |
+| 8 | 2026-11-27 | New checkout set up | A fresh environment, a proven baseline, the next task chosen | 652 | none (documents only) |
+| 9 | 2026-11-27 | Pulse on the listening dot | A self-painted dot that pulses only while listening; an opacity-effect bug found and avoided | 672 | not committed |
+| 10 | 2026-11-27 | Documentation audit of the whole tree | The three living files checked against every source file and deepened | 672 | not committed |
+
+## 2026-11-27 — Documentation audit of the whole tree (no code changed)
+
+The owner asked for the whole codebase to be read against the three living files, to catch everything that was missing or only summarised. No Python or test file was edited; the working tree's code changes are still only the pulse from the entry below.
+
+### What was read
+
+- Every line of `main.py`, `core/` (8 modules, 1,450 lines) and `ui/` (7 modules, 1,539 lines).
+- `tests/conftest.py`, the outline of `tests/fakes.py`, and the name of every collected test (672, by `pytest --collect-only`), grouped by file and, for `tests/test_notch_ui.py`, by its 15 sections.
+- `features/` (the PRD and the Manual), `design/DESIGN.md` (byte-identical to the copy in `features/`), the handlers and structure of `design/code.html`, `context/context.md`, `pyproject.toml`, `.env.example`, `.gitignore`.
+- The five commits, with the tree of the scaffold commit.
+
+### What the audit found, and what was done about it
+
+| Finding | Evidence | Action |
+| :--- | :--- | :--- |
+| The checklist gave one total for the tests and no count per file or per feature. | Only "652 tests" and later "672 tests". | A table of the 15 test files with their counts in §3, and a *Tests:* line under each feature heading. The counts add up to 672. |
+| Six owner decisions of 2026-11-26 were not in this checkout's files: fonts, pricing source, toggle hotkey, audio scope, meeting titles and the `&&` rule. Two were still listed as open spec conflicts, and one open item ("choose a hotkey that does not clash") contradicted the decision. | The project notes carry them as decided; `TODO_CHECKLIST.md` said "confirm before bundling fonts". | Written into the standing decisions and the spec-conflict list as settled, each with a separate open item where the code does not follow it yet. |
+| Two decisions are not applied in the code. | `ui/theme.py` asks for `Manrope` and `JetBrains Mono` first, and `run_app()` for `Inter`; `Session.title` is the constant "Live meeting". | Reworded as explicit open items (§1.8, §1.2). |
+| Behaviour that exists had no checklist line. | The macOS always-show flag, the shadow margin that ignores clicks, the strict `.env` parser, per-setting validation, the bounded audio queue that drops the oldest chunk, the discard of buffered audio on stop, the one-second wait after a failure, the prompt's "transcript is data" rule, the plain-text fallback of `parse_advice`, subscriber isolation in `Session._emit`. | Added as done items, each naming where it lives. |
+| Twenty-five gaps had no open item. | Found by reading the code against the specs. Among them: nothing re-centres the notch when the screen changes; no single-instance guard; no logging set-up (no handler is ever added); a crash leaves a meeting open for ever; dropped audio is silent; the context is read once per launch; six store read methods have no caller outside tests; leftover strings and a signal nothing emits. | Added as open items in the section they belong to. |
+| Three behaviours the code relies on have no test. | No test fails if a button label gets a single `&`, if the two safety lines leave the system prompt, or if a session subscriber raises. | Three open items in §3. Not fixed, because this pass changes no test file. |
+| Three statements in the checklist were inexact. | The Deals heading is "Log Deal to Agency CRM & Ledger"; Enter also copies the cue while the notch is collapsed; the suite's declared Python range (3.12 and newer) has been run on 3.15.2 only. | Corrected, and the Python range became an open test item. |
+| The journal had no overview, no entry for the scaffold, no account of the commits and no single list of problems. | A reader had to read every entry to learn what broke and why. | The timeline above, a baseline entry at the bottom, and Appendices A to C. |
+| The walkthrough explained the flows but not the parts. | No schema reference, no state machine, no list of threads and locks, no table of what happens when something fails. | A subsystem reference, a threading and locking section, a failure-mode table, a shortcut reference, a context-file guide and a data map; lessons 64 to 76. |
+
+### Checked and found accurate
+
+The audit also looked for claims that the code no longer supports. These held: the window flags, sizes and animation timings in §1.1; the four tabs and their widgets; every button having a handler; the quoter's tables and totals; the schema (version 2) and its migration; one connection per thread with a writer lock; the 30-second timeouts and single retry on both Groq clients; all SQL parameterised; the only style sheet being `theme.GLOBAL_STYLE`; no `ctypes` or `keyboard` use in `ui/`; `main()` never starting the session.
+
+### Verification
+
+- **Counts:** `pytest --collect-only` gives 672 tests; the per-file numbers in the checklist sum to 672 and the 15 section counts of `tests/test_notch_ui.py` sum to 186.
+- **History:** `git diff 9deec14 c37c6be` is empty, so the merge added nothing to the phase 4 tree.
+- **Suite:** run again after the documents were written; the result is in the status below.
+- **Limits of this audit:** it is one careful reading by one reader. Nothing was run on Windows, on a real display, with a microphone or against Groq, and the 25 new open items are what was noticed, not a proof that nothing else is missing.
+
+### Status at the end of the session
+
+- **Suite: 672 passed, 0 failed, 0 skipped**, offline, after the last edit.
+- **Not committed:** the pulse (`ui/notch.py`, `ui/widgets.py`, `ui/theme.py`, `tests/test_pulse_dot.py`) and the three living files.
+- **Checklist totals:** 188 done and 134 open, of 322 (165 and 112 at `78dfc1f`; 167 and 115 after the pulse).
+
+## 2026-11-27 — Pulse on the pill's listening dot (checklist §1.1)
+
+One checklist item, the one chosen in the entry below. The Template gives every status dot Tailwind's `animate-pulse`; the pill's dot was a static `●` character. Work ran in the `a.l.f.r.e.d-lab` checkout on `78dfc1f`.
+
+| Before | After |
+| :--- | :--- |
+| `PillDot` was a `QLabel("●")`, coloured by the style sheet rule `QLabel[signal=…]`. | `PillDot` is a `StatusDot` (`ui/widgets.py`): an 8px circle it paints itself, in a colour looked up in `theme.SIGNAL_COLORS`, with an `opacity` property. |
+| Nothing on the pill moved. | `CollapsedView.pulse`, a `QPropertyAnimation` on that opacity: 1.0 down to 0.5 and back in 2 seconds, looping. `NotchWindow._show_session_state()` switches it on for the states in `PULSE_STATES`, which is "listening" only. |
+| | The pulse stops, and the dot returns to full opacity, when the state changes, when the pill is hidden behind the expanded panel or the window is hidden, and at `shutdown()`. |
+
+### Decisions and what they cost
+
+- **Only "listening" pulses.** The Template pulses always, but it is a still picture of a live call. Here a moving dot means "audio is being captured now" and a steady one means it is not; "muted", "error", "idle", "stopped" and the no-session "demo" are steady in their own colour. This follows the ground rule that the UI states only what the code does. Cost: the demo preview shows no motion.
+- **Same numbers as the Template.** `animate-pulse` is opacity 1 → 0.5 → 1 over 2 seconds. `PULSE_MS = 2000`, `PULSE_MIN_OPACITY = 0.5`.
+- **One loop that returns to its start.** `QEasingCurve.Type.SineCurve` maps progress 0 → 1 → 0 across one loop (checked: 0, 0.5, 1, 0.5, 0 at the quarter points), so the animation goes from the start value to the end value and back inside each loop. The alternatives were three key frames with a linear ramp (a visible corner at the dimmest point) or two animations chained in a group (more objects for the same curve).
+- **It runs only while it can be seen.** `CollapsedView.showEvent` and `hideEvent` call `_sync_pulse()`, which starts the animation only if pulsing is wanted and the pill is visible. Otherwise Qt's animation timer would wake the process about 60 times a second to redraw a hidden widget.
+- **`start()` is not a restart.** A session error goes "error" and straight back to "listening"; a repeated "listening" state must not snap the dot back to full brightness mid-fade. `QAbstractAnimation.start()` does nothing on a running animation, and a test holds that.
+- **Cost measured.** In an offscreen event loop the pulsing pill used about 38 ms of CPU per 4 seconds (about 1% of one core); steady, about 2 ms. Offscreen has no real compositor, so this is an order of magnitude, not a battery figure.
+
+### A bug found on the way: the opacity effect lost the dot
+
+The first version kept the `QLabel` and put a `QGraphicsOpacityEffect` on it, the usual Qt way to fade a widget, with the animation on the effect's `opacity`. All 14 tests written for it passed, and 13 deliberate breakages of the code were each caught. Then two offscreen renders of the pill were saved to look at them, one at full opacity and one at the dimmest point. The full-opacity picture had **no dot at all**.
+
+How it was narrowed down:
+
+1. The pixel test in the suite did the same thing (pause, go to time 0, `grab()`) and passed, so the difference had to be in what came before the grab.
+2. A probe that grabbed the pill in over a dozen situations always found the dot. The one thing the failing run had and the probe did not: the event loop had run, so the window had really been painted while the dot was partly faded.
+3. A four-line reproduction confirmed it. Pause the pulse at a quarter of the cycle, call `QApplication.processEvents()` once, go to time 0, grab: the brightest green in the dot's rectangle was 10 (the pill's background) instead of 211. Without the `processEvents()` it was 211.
+
+Cause, as far as Qt's behaviour shows it: below full opacity the effect renders the label into a pixmap and remembers it together with its offset on the device it was drawn for. At exactly full opacity it takes a shortcut and replays that remembered pixmap instead of painting the label. A change of opacity alone does not throw the pixmap away, because the label's content has not changed. After an on-screen paint the remembered offset belongs to the window (the pill sits 20px in, inside the shadow margin); replayed into a `grab()` of the pill it lands outside the dot's clip, and nothing is drawn. The live window was not seen to fail, since there the device and the offset stay the same, but the saved picture was wrong, this project compares such pictures with the Mockup, and anything that later moves the pill inside its window could meet the same stale offset.
+
+Fix: no effect at all. `StatusDot` paints one ellipse with `QPainter.setOpacity()`, so there is nothing cached and every paint is computed from the current tone and opacity. It also draws the dot as the Template does, a real 8px circle, where the glyph's size and shape depended on the font. Cost: the dot's colour is no longer chosen by the style sheet, so `theme.SIGNAL_COLORS` repeats the four `signal` colours for widgets that paint themselves. The rule `#PillDot { font-size: 10px; }` was removed with the label.
+
+The pixel test now paints the window for real mid-fade before it checks the full-opacity picture, which is the sequence that failed.
+
+### Tests
+
+20 new tests in `tests/test_pulse_dot.py`: the dot pulses while listening and loops for ever; the opacity at 0, ¼, ½ and ¾ of the cycle; the drawn pixel at the dot's centre is the theme colour at full opacity and halfway to the pill's background at the dimmest point; the drawn colour in four states; a change of opacity or tone repaints the dot on screen; six other states stop the pulse and restore full opacity, and "listening" starts it again; a repeated "listening" does not restart it; no pulse without a session, also after mute and unmute; the pulse stops while the panel is expanded or the window hidden and resumes afterwards; a state that arrives while expanded is applied on collapse; and `shutdown()` stops it for good.
+
+Each of 17 deliberate breakages of `ui/notch.py`, `ui/widgets.py` and `ui/theme.py` makes at least one test fail. Two of them first survived (no repaint after a change of opacity, no repaint after a change of tone), because a `grab()` always paints afresh; the repaint test, which counts real paint events on the shown window, was added for them. The file was run 20 times in a row without a failure.
+
+**Suite: 672 passed, 0 failed, 0 skipped** in about 5.5 seconds, offline (`TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`). The UI-only preview was also started for real and quit with Ctrl+C: exit code 0. Offscreen renders of the pill in five states were looked at: a clean circle in emerald, dimmed emerald, amber, red and grey.
+
+### Also recorded, not built
+
+At the owner's request the checklist has a new open item in §1.1: **drag to move the island**, press and hold it and drag it like a tab or a window. Nothing was implemented. The item lists what has to be settled first: the distance that turns a press into a drag (a click must still expand the pill), which part of the expanded panel is the handle, whether the position is remembered, how to get back to the top centre, and keeping the island on screen. Two smaller open items came out of this task: the dot inside the header's `Listening` badge does not pulse (it is a character in the badge text), and the pulse does not yet honour the system's reduce-motion setting.
+
+### Status at the end of the session
+
+- **Committed:** everything through the documentation audit, as `78dfc1f`.
+- **Not committed:** `ui/notch.py`, `ui/widgets.py`, `ui/theme.py`, `tests/test_pulse_dot.py` and the three living files.
+- **Not verified:** the pulse on a real display (smoothness, and whether it distracts during a call), and anything on Windows. Both are manual-check items.
+
+## 2026-11-27 — New checkout set up, next task chosen (no code changed)
+
+A setup session in a fresh checkout, `a.l.f.r.e.d-lab`, with `main` at `78dfc1f` and a clean working tree. No code file was edited.
+
+- **What `78dfc1f` contains.** The toggle shortcut and the documentation audit that the two entries below record as "not committed" are now committed in it (`ui/notch.py`, `core/store.py`, the two test files and the three living files). The status line at the top of `TODO_CHECKLIST.md` still said otherwise and was corrected.
+- **Environment.** A new `.venv` in the repo root: Python 3.15.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0. Built with `python3 -m venv` and `pip --no-cache-dir`, with `TMPDIR` pointing at a `.venv-tmp` folder inside the repo that was deleted afterwards, so pip wrote nothing outside the repo root. `uv` is installed on this machine but was not used, because its cache lives in the home folder.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: **652 passed, 0 failed, 0 skipped** in 5.6 seconds, offline. This matches the last recorded result, so the checkout and the environment are sound before any change.
+- **Working rules restated by the owner.** Concise offline pytest tests with network and audio mocked; `TMPDIR` and everything else inside the repo root; short replies with no unasked offers; the three living files kept current in detail; and any promised follow-up in its own named section at the end of a reply.
+
+### Choosing the next task
+
+The rule used: take the first unchecked item in `TODO_CHECKLIST.md`, top to bottom, that can be finished and proven in this environment (offline, no display, no Windows machine, no microphone). One item only.
+
+| Order | Item (§1.1) | Verdict | Why |
+| :--- | :--- | :--- | :--- |
+| 1 | Check placement on real multi-monitor and high-DPI setups | Skipped | A manual check on real hardware, plus an owner decision on which screen the notch belongs on. An agent session has no display at all (`primaryScreen()` is `None` on the native platform). |
+| 2 | Expand automatically on voice activity | Skipped | Needs voice-activity detection, which is itself an open item (§2.2). Building it first would be two tasks. |
+| 3 | **Pulse animation on the listening dot** | **Chosen** | Self-contained in `ui/notch.py` and `ui/theme.py`, testable offscreen, and it closes a visible gap with the Template, whose dots all carry `animate-pulse`. |
+
+What was read to scope it, without editing: the pill dot is `CollapsedView.dot`, a `QLabel("●")` named `PillDot` whose colour comes from a `signal` style property set by `show_tone()`; `_show_session_state()` is the one place that sets it. The Template pulses four dots (`design/code.html` lines 92, 111, 672, 840). Questions the task has to settle when it is built: which states pulse (only "listening", or "demo" too), how to animate a style-sheet-coloured label (an opacity effect driven by a `QPropertyAnimation`, or a timer), and how the animation stops on shutdown so the suite's leak checks stay green.
+
+### Status at the end of the session
+
+- **Committed:** everything through the documentation audit, as `78dfc1f`.
+- **Not committed:** this entry and the matching edits to the other two living files.
+- **Not verified:** unchanged from the entry below (nothing on Windows, on a real display, with a microphone or against Groq).
+
 ## 2026-11-27 — Audit against the official Python, Qt and SQLite documentation
 
 `core/` and `ui/` were read against the current official documentation and the checklist, looking for real bugs, leaks and small gaps. Four things were fixed, each with a test that fails on the old code. Sources read: [sqlite.org WAL](https://www.sqlite.org/wal.html), Python 3.15 [`sqlite3`](https://docs.python.org/3/library/sqlite3.html) and [`signal`](https://docs.python.org/3/library/signal.html), Qt 6.12 [Threads and QObjects](https://doc.qt.io/qt-6/threads-qobject.html) and [QGuiApplication](https://doc.qt.io/qt-6/qguiapplication.html), PyQt6 6.12 [signals and slots](https://www.riverbankcomputing.com/static/Docs/PyQt6/signals_slots.html) and [things to be aware of](https://www.riverbankcomputing.com/static/Docs/PyQt6/gotchas.html), and Riverbank's note on [unhandled Python exceptions](https://www.riverbankcomputing.com/static/Docs/PyQt5/incompatibilities.html).
@@ -388,3 +530,139 @@ The full list is in `TODO_CHECKLIST.md`. These follow directly from this phase:
 - Looked up pytest-qt, the Python `sqlite3` module and SQLite's own docs, then confirmed the key points by running them here: Python 3.15.2, SQLite 3.54.1, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, macOS, offscreen platform.
 - A seven-test trial against the real `ui/notch.py` (kept outside the repo) showed pytest-qt reports the quit-crash `TypeError` as a normal test failure instead of aborting the run.
 - Findings are written up in `PROJECT_WALKTHROUGH_AND_LESSONS.md` under "Researched practices"; the checklist's database and testing items were tightened to match.
+
+## 2026-11-26 — Baseline: the scaffold commit `c88a452`
+
+Written on 2026-11-27 from the commit itself, so that the journal starts where the code did. `c88a452` ("Initialize ALFRED project scaffold") holds 16 files and 2,356 lines, most of them specification:
+
+| Part | Files | State in the scaffold |
+| :--- | :--- | :--- |
+| Specs | `features/agency_copilot_prd (1).md`, `features/alfred_feature_architecture_manual.md`, `features/DESIGN.md`, `design/DESIGN.md` (the same file twice), `design/code.html` (1,045 lines), `design/screen.png` | Complete, and in conflict with each other on platform, colours, fonts and database |
+| Notch | `ui/notch.py`, 635 lines | A static prototype: the window, the pill, four tabs of sample text, inline style strings, a table of hard-coded tab heights, `ctypes` and `keyboard` calls inside `try/except: pass`, four buttons with no handler, and `aboutToQuit` connected to `closeEvent` |
+| Store | `core/store.py`, 20 lines | One `sqlite3` connection made in `__init__`, three tables created with `executescript`, `log_transcript()` and `log_advice()` only, no `close()` |
+| Quoter | `core/quoter.py`, 10 lines | The three price tables and `quote()`, with `BASE.get(s, 0)` and bare dictionary lookups |
+| Stubs | `core/audio.py`, `core/stt.py`, `core/llm.py`, `core/session.py`, `ui/dashboard.py` | One line each |
+| Other | `context/context.md` (3 lines), `.gitignore` (8 lines) | No tests, no `main.py`, no dependency list, no README |
+
+What ran: `python ui/notch.py` showed the notch and aborted on quit with exit code 134. Nothing else was connected to anything. Every later entry is measured against this.
+
+## Appendix A — Repository history
+
+| Commit | Commit clock (+05:30) | Pacific time | Parents | Subject | Contents |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `c88a452` | 2026-11-26 22:14 | 2026-11-26 08:44 | none | Initialize ALFRED project scaffold | The baseline above: 16 files, 2,356 lines |
+| `9deec14` | 2026-11-27 04:39 | 2026-11-26 15:09 | none | Add current ALFRED project files | The whole phase 4 tree in one commit: 48 files, 11,494 lines, 628 tests |
+| `c37c6be` | 2026-11-27 04:39 | 2026-11-26 15:09 | `9deec14`, `c88a452` | Merge GitHub scaffold into current ALFRED project | Nothing new: its tree is identical to `9deec14` |
+| `16f2d78` | 2026-11-27 06:09 | 2026-11-26 16:39 | `c37c6be` | Sync collapsed pill mode label with session state (§1.1) | `ui/notch.py`, `tests/test_pill_mode_text.py`, the three living files; 638 tests |
+| `78dfc1f` | 2026-11-27 15:39 | 2026-11-27 02:09 | `16f2d78` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-next | The toggle shortcut and the documentation-audit fixes: `ui/notch.py`, `core/store.py`, two test files, the three living files; 652 tests |
+
+Things a reader of `git log` should know:
+
+- **Phases 1 to 4 have no commits of their own.** The work was done in the working tree on top of `c88a452` and committed once, as `9deec14`. The journal entries, not the history, are the record of those phases.
+- **`9deec14` has no parent.** It was created as a new root and then joined to the scaffold by the merge `c37c6be`. The merge kept the phase 4 side for every file, so `git diff 9deec14 c37c6be` prints nothing. The cost is a history that cannot show, file by file, how the scaffold became the application.
+- **The entries below this point were written before the commits existed**, which is why several end with "not committed". Those lines were true when written; this table is where to look for what is committed now.
+- **The pulse and this audit are in the working tree only.** `git status` lists `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_pulse_dot.py` and the three living files.
+
+## Appendix B — Every problem, with its cause, its fix and its proof
+
+In the order they were found. "Proof" names the test that fails when the fix is taken out, or the check that was run. Test files are in `tests/`.
+
+### Bugs in the prototype (found in phase 1, fixed in phase 2)
+
+| # | Problem | Root cause | Fix | Proof |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | The app aborted on quit, exit code 134 | `aboutToQuit`, a signal with no arguments, was connected to `closeEvent(event)`. The call raised `TypeError`, and PyQt6 turns an unhandled exception in a slot into `qFatal()` | `NotchWindow.shutdown()`: no arguments, safe to call twice; `aboutToQuit` and `closeEvent` both call it | `test_notch_ui.py`: `test_about_to_quit_is_never_connected_to_close_event`, the two `test_quit_regression_…` tests, `test_run_app_starts_and_quits_cleanly`; `test_main.py`: `test_the_real_app_starts_and_quits_cleanly` (a real process) |
+| 2 | Four buttons did nothing | They were created and never connected | `_connect_views()` wires every button; pages emit, the window connects | `test_every_button_has_a_handler`, `test_clicking_every_button_raises_nothing` |
+| 3 | The screen-share toggle could say "hidden" while the window was visible | The Windows call sat in `try/except: pass` and its return value was ignored | `set_capture_excluded()` returns `True` only when Windows reported success; the toggle shows the real state and reverts on failure | `test_toggle_reverts_when_the_platform_refuses`, `test_toggle_always_matches_the_true_state_at_startup`; `test_platform_support.py`: `test_a_refused_call_returns_false` |
+| 4 | Setting up hotkeys removed other programs' hooks, and Esc was hooked system-wide | `keyboard.unhook_all()` clears every hook in the process; a global `esc` hook fires in every application | `HotkeyManager` removes only what it added; Esc is a window shortcut | `test_unregister_all_removes_only_this_managers_hotkeys`, `test_two_managers_do_not_touch_each_others_hotkeys` |
+| 5 | The store failed on a second thread and was never closed | One connection, and `sqlite3` refuses a connection used from another thread; no `close()` | One connection per thread; `close()` closes them all; `Store` is a context manager | `test_store.py`: `test_a_second_thread_can_write_and_read`, `test_concurrent_writers_lose_no_rows`, `test_close_releases_the_connections_of_every_thread` |
+| 6 | Quotes were never stored | The table existed; no method wrote to it | `Store.log_quote()`, called when the user acts on a quote | `test_hardening.py`: `test_acting_on_a_quote_records_it`, `test_quote_reaches_a_real_database` |
+| 7 | `quote()` raised `KeyError`, and priced an unknown service at $0 | Bare dictionary lookups, and `BASE.get(s, 0)` | Unknown names raise `ValueError` naming the value | `test_quoter.py`: the three `test_unknown_…_raises_value_error_naming_it` tests, `test_bad_inputs_are_not_reported_as_key_errors` |
+
+### SQLite traps (found by experiment in phase 1, designed around in phase 2)
+
+| # | Problem | Root cause | Fix | Proof |
+| :--- | :--- | :--- | :--- | :--- |
+| 8 | WAL was refused and foreign keys were silently off | With `autocommit=False` a transaction is already open when the PRAGMAs run | Open in autocommit mode, run the PRAGMAs and the migration, then switch | `test_wal_mode_is_active`, `test_foreign_keys_are_enforced`, `test_foreign_keys_are_enforced_on_a_second_threads_connection` |
+| 9 | A schema made with `executescript` could vanish | Under `autocommit=False` it is never committed | No `executescript`; each migration step runs inside `BEGIN IMMEDIATE` … `COMMIT` with its version number | `test_creates_the_database_file_and_tables`, `test_reopening_keeps_data_and_version`, `test_prototype_rows_survive_the_upgrade` |
+
+### Findings of the security audit (phase 2, combine step)
+
+| # | Problem | Root cause | Fix | Proof (`test_hardening.py`) |
+| :--- | :--- | :--- | :--- | :--- |
+| 10 | HTML in a transcript or in model output would be rendered | `QLabel` detects rich text by itself | One label factory forces plain text | `test_every_label_in_the_window_is_plain_text`, `test_markup_in_transcript_and_advice_is_shown_literally` |
+| 11 | A 20,000-character cue made the panel 6,139px tall; any target or leverage text reached the screen | `parse_advice()` had no limits | Caps on lengths and list sizes, a fixed set of leverage levels, a target range | `test_parse_advice_caps_lengths_and_counts`, and the leverage (10) and target (9) cases |
+| 12 | "Copy Quote Summary" put the floor and the concession on the clipboard | The summary was built from the internal negotiation numbers | A client-safe summary: range, live quote, levers | `test_quote_summary_leaves_out_target_floor_and_concession` |
+| 13 | The UI claimed things the app does not do ("Mic + system", "[Sync]") | Text copied from the Mockup | Wording changed to what the code does; a disclosure line on the Privacy tab | `test_session_status_does_not_claim_system_audio`, `test_deals_tab_title_does_not_promise_a_sync`, `test_privacy_tab_discloses_where_audio_goes` |
+| 14 | The database was readable by other users | Default file mode | Folder 0700 and file 0600 when created, on macOS and Linux | `test_database_files_are_private_to_the_user` |
+| 15 | The launch folder could swap the configuration | `.env` was read from the working directory | `main.ENV_FILE` is the `.env` beside `main.py` | `test_env_file_is_beside_main_not_in_the_working_directory` |
+| 16 | The notch vanished on macOS when another app was active | That is what a `Tool` window does there | `WA_MacAlwaysShowToolWindow` | `test_notch_stays_visible_when_another_mac_app_is_active` |
+| 17 | A huge deal value raised `OverflowError` | No upper limit before SQLite's 64-bit integer | Amounts capped at 10**12 in the form and in the store; inputs limited to 120 characters | `test_deal_inputs_are_length_limited_and_huge_values_save_nothing`, `test_store_rejects_deal_values_above_the_cap` |
+| 18 | An error toast could be arbitrarily long; a context file had no size limit | No limits | 160 characters of the error; 64,000 characters per file | `test_session_error_toast_is_truncated`, `test_load_context_caps_each_file` |
+
+### Bugs found by the independent review (phase 3)
+
+| # | Problem | Root cause | Fix | Proof (`test_review_fixes.py`) |
+| :--- | :--- | :--- | :--- | :--- |
+| 19 | After a late failure the button read "Stop Listening" and did nothing, for good | `_report()` set the state to "error" even after `stop()` | The error state is set only while the session is running | `test_a_call_that_fails_after_stop_does_not_lock_the_listen_button` |
+| 20 | Words from one meeting were saved into the next | A cycle that began before Stop finished after the restart | Each cycle carries the stop event of its own run and drops its result when that is no longer the current one | `test_a_chunk_heard_before_stop_is_not_logged_into_the_next_meeting`, `test_advice_that_arrives_after_stop_is_dropped` |
+| 21 | Quitting while listening logged two tracebacks | The bridge looked the signal up on a deleted Qt object before its guard | The lookup moved inside the `try` | `test_session_events_after_the_window_is_deleted_log_no_errors` |
+| 22 | Mute before Start Listening was not shown and could not be undone | The mute button followed only the state, and the state was still "idle" | The button also follows `session.muted` | `test_mute_pressed_before_start_listening_shows_and_can_be_undone` |
+| 23 | Ctrl+C aborted the process (exit code -6) with the meeting open | `KeyboardInterrupt` raised inside a Qt slot | A SIGINT handler that calls `app.quit()`, restored afterwards | `test_run_app_quits_on_ctrl_c_and_restores_the_previous_handler`, `test_ctrl_c_while_listening_quits_cleanly_and_ends_the_meeting` |
+| 24 | A bad database path gave a traceback | `Store()` errors were not caught in `main()` | One line on stderr, exit code 2 | `test_main_reports_an_unusable_database_without_a_traceback` (3 cases) |
+| 25 | Text with braces after the model's JSON showed the whole reply as the cue | The reply counted as JSON only when nothing followed the object; otherwise the plain-text fallback used the whole reply | `raw_decode` reads the first object and stops | `test_parse_advice_ignores_text_after_the_json_object` |
+| 26 | A microphone that failed to start left a meeting row and a "Stop" button | `start()` had already created the meeting | The window ends the meeting again and says so | `test_a_microphone_that_fails_to_start_leaves_no_half_started_meeting` |
+| 27 | An empty `choices` list raised `IndexError` | `choices[0]` without a check | Treated as no advice | `test_an_empty_model_reply_is_no_advice_not_a_crash` |
+| 28 | `money_short(1_000_000)` gave "$1000k" | No millions unit | "$1M" | `test_money_short_switches_to_millions` (9 cases) |
+| 29 | `$2.50` became $2, and `1,,2` was accepted | `round()` on a float rounds halves to even; a loose pattern | `Decimal` with half-up rounding; commas only as thousands separators | `test_parse_money_accepts_amounts_and_rounds_halves_up` (6), `test_parse_money_rejects_misplaced_commas_and_junk` (9) |
+| 30 | A very long transcript line stretched the panel | No limit on screen | 600 characters on screen; the database keeps everything | `test_a_very_long_transcript_is_shortened_on_screen_but_not_in_the_database` |
+
+The same review seeded 25 bugs; 13 survived the suite and now have tests, among them `test_mute_stops_the_audio_source_and_unmute_restarts_it`, `test_capture_exclusion_declares_the_64_bit_safe_signature`, `test_end_meeting_keeps_the_first_end_time`, `test_the_worker_backs_off_after_each_error` and `test_stopping_the_microphone_discards_buffered_audio`.
+
+### Problems fixed in phase 4 and after
+
+| # | Problem | Root cause | Fix | Proof |
+| :--- | :--- | :--- | :--- | :--- |
+| 31 | Stop Listening froze the window for up to 5 seconds | `stop()` joined the worker on the GUI thread while a network call was in flight | `stop(wait=False)`: flags set at once, the rest on a helper thread, a "stopping" state in between | `test_nonblocking_stop.py` (13), for example `test_stop_button_does_not_wait_for_a_slow_call` |
+| 32 | "stopped" could arrive before "stopping" and leave the button disabled | Two threads announced states with nothing ordering them | `_state_lock` is held while a state is set and announced | `test_stopping_is_always_reported_before_stopped` |
+| 33 | A relative path in `.env` meant a different database from each launch folder | It was resolved against the working directory | Anchored to the folder of `.env`; paths from the real environment stay relative to the launch folder | Seven tests in `test_config.py`, for example `test_relative_paths_in_the_env_file_are_anchored_to_its_folder`; `test_main.py`: `test_a_relative_database_path_in_the_env_file_is_beside_the_env_file` |
+| 34 | A service named twice was charged twice | `quote()` summed the list as given | Duplicates removed, order kept | `test_a_repeated_service_is_charged_once` |
+| 35 | The pill always read "Live Copilot" | Its label was created inline, so nothing could reach it | `CollapsedView.sub_label` and `show_mode()` | `test_pill_mode_text.py` (10) |
+| 36 | No keyboard toggle on macOS; with two listeners one press would toggle twice | The only toggle was the Windows global hook, which does not swallow the key | A window shortcut that is switched off when the global hotkey registered | The 9 tests of the in-window toggle section, for example `test_registered_global_hotkey_turns_the_window_shortcut_off` |
+| 37 | An exception escaping any slot aborted the process | PyQt6 calls `qFatal()` unless `sys.excepthook` was replaced | `run_app()` installs `NotchWindow.report_unhandled` | `test_an_error_in_a_slot_is_logged_and_the_app_keeps_running` |
+| 38 | Ctrl+C did nothing in the preview until some other event woke Python (3.0 seconds in a probe) | Python runs signal handlers between bytecodes, and an idle Qt loop runs none | A 200 ms no-op timer | `test_ctrl_c_quits_while_no_python_code_is_running` |
+| 39 | The window raised `AttributeError` with no screen attached | `primaryScreen()` returned `None` | `_target_rect()` keeps the position | `test_window_survives_having_no_screen` |
+| 40 | Two of the app's connections could write at the same instant, the trigger of SQLite's WAL-reset bug before 3.51.3 | The worker and the GUI thread each write through their own connection | `Store._write_lock` | `test_writes_wait_for_the_single_writer_lock_and_reads_do_not` |
+| 41 | The pulsing dot vanished from a saved render at full opacity | `QGraphicsOpacityEffect` replays a pixmap cached from the last on-screen paint, at that paint's offset | No effect: `StatusDot` paints itself | `test_pulse_is_visible_in_the_drawn_pill`, which paints the window mid-fade first |
+
+### Problems with tools and process
+
+| # | Problem | Cause | What was done |
+| :--- | :--- | :--- | :--- |
+| 42 | The documentation server (Context7) never connected from Ink | "error sending request" on four attempts | Queried over HTTP directly for phase 1; the unused entry was removed in phase 3 |
+| 43 | The testing agent stopped part-way through phase 2 | A file write with a malformed escape | Resumed with its remaining list; later agents were told to write in smaller pieces |
+| 44 | The security agent could fix none of its 13 findings | Every one was in a file another agent owned | A combine step in which the coordinator applied them, each with a test |
+| 45 | Passing tests gave false confidence twice | 557 green tests hid seven bugs; 14 green tests hid the missing dot | An independent review with seeded bugs; looking at rendered pictures |
+| 46 | pytest's temp folders landed outside the repo | Python ignores a `TMPDIR` that does not exist | Create `.pytest_cache/tmp` first, then point `TMPDIR` at it |
+| 47 | A key press sent by a test did not fire the `QShortcut` | On the offscreen platform `QTest.keyClick` reaches `keyPressEvent`, not the shortcut map | `keyPressEvent` applies the same rule, and tests cover both routes |
+| 48 | The native Qt platform had no screen in an agent session | No display is attached | Real-display checks are listed as manual; it also exposed problem 39 |
+| 49 | Reverting a file with `git stash` to prove new tests also removed other uncommitted work | A stash takes the whole file | Reverse a patch of just the change, or patch the file in memory and restore it |
+| 50 | A status line said work was uncommitted after it had been committed | The line was written before `78dfc1f` and never revisited | Corrected; statements about git are now checked against `git log` |
+| 51 | A recurring test routine was set up and removed three times | A local schedule has no owner and keeps costing | Removed each time; hosted CI is the open item |
+
+## Appendix C — How the suite grew
+
+| After | Tests | Added | New test files |
+| :--- | ---: | ---: | :--- |
+| Scaffold and phase 1 | 0 | | |
+| Phase 2, five agents | 505 | 505 | `conftest.py`, `fakes.py`, `test_quoter.py`, `test_store.py`, `test_config.py`, `test_platform_support.py`, `test_providers.py`, `test_session.py`, `test_notch_ui.py`, `test_main.py` |
+| Phase 2, combine step | 546 | 41 | `test_hardening.py` |
+| Phase 3, Start Listening | 557 | 11 | `test_listening_consent.py` |
+| Phase 3, independent review | 605 | 48 | `test_review_fixes.py` |
+| Phase 4 | 628 | 23 | `test_nonblocking_stop.py` (13), plus 10 in existing files |
+| Pill mode text | 638 | 10 | `test_pill_mode_text.py` |
+| In-window toggle | 647 | 9 | none (`test_notch_ui.py`) |
+| Audit against the official documentation | 652 | 5 | `test_best_practice_audit.py` |
+| Pulse on the dot | 672 | 20 | `test_pulse_dot.py` |
+
+The run time stayed between 3.5 and 6 seconds throughout, because nothing waits on a network, a device or a fixed sleep.

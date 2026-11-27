@@ -36,6 +36,9 @@ DISPLAY = "'Manrope', 'Inter', 'Segoe UI', sans-serif"
 
 SHADOW = (0, 0, 0, 255)
 
+# The `signal` tones as colours, for widgets that paint themselves (same values as QLabel[signal=...]).
+SIGNAL_COLORS = {"emerald": EMERALD, "amber": AMBER, "red": RED, "neutral": MUTED}
+
 _TOKENS = {name.lower(): value for name, value in list(globals().items())
            if name.isupper() and isinstance(value, str)}
 
@@ -53,7 +56,6 @@ QWidget { background-color: transparent; color: $text; font-family: $sans; }
 #Glyph { background: $strong; color: $on_primary; border-radius: 6px; font-weight: 900; font-size: 12px; }
 #HeaderTitle { font-size: 12px; font-weight: 600; color: $strong; }
 #HeaderSub { font-size: 11px; color: $muted; }
-#PillDot { font-size: 10px; }
 #PillTitle { font-family: $display; font-weight: 700; font-size: 12px; color: $strong; }
 #PillSub { font-size: 11px; color: $muted; border-left: 1px solid $border; padding-left: 8px; }
 
