@@ -22,9 +22,455 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 9 | 2026-11-27 | Pulse on the listening dot | A self-painted dot that pulses only while listening; an opacity-effect bug found and avoided | 672 | in `84cb282` |
 | 10 | 2026-11-27 | Documentation audit of the whole tree | The three living files checked against every source file and deepened | 672 | `84cb282` |
 | 11 | 2026-11-27 | New checkout set up (`a.l.f.r.e.d-base`) | A fresh environment, a proven baseline, the next item proposed | 672 | none (documents only) |
-| 12 | 2026-11-27 | The notch follows screen changes | `reposition()` wired to four screen signals; built by two agents against one contract | 707 | not committed |
-| 13 | 2026-11-27 | Bug and vulnerability scan (no code changed) | 22 findings listed in checklist §4.1: 2 high, 6 medium, 14 low | 707 | not committed |
-| 14 | 2026-11-27 | Panel-sizing fix (§4.1, first high finding) | `natural_height()` drops stale cached sizes before measuring; the panel fits new text at once | 715 | not committed |
+| 12 | 2026-11-27 | The notch follows screen changes | `reposition()` wired to four screen signals; built by two agents against one contract | 707 | in `7edb4a5` |
+| 13 | 2026-11-27 | Bug and vulnerability scan (no code changed) | 22 findings listed in checklist §4.1: 2 high, 6 medium, 14 low | 707 | in `7edb4a5` |
+| 14 | 2026-11-27 | Panel-sizing fix (§4.1, first high finding) | `natural_height()` drops stale cached sizes before measuring; the panel fits new text at once | 715 | `7edb4a5` |
+| 15 | 2026-11-27 | New checkout set up (`a.l.f.r.e.d-try`) | A fresh environment, a proven baseline, the candidates for the next item laid out | 715 | none (documents only) |
+| 16 | 2026-11-27 | Closed-window fix, step 1 of 3 (§4.1, second high finding) | Closing the window stops the session: microphone released, meeting row ended. The app does not quit yet (step 2) | 719 | not committed |
+| 17 | 2026-11-27 | Closed-window fix, step 2 of 3 | Closing the window also quits the app; the finding is closed | 724 | not committed |
+| 18 | 2026-11-27 | Closed-window fix, step 3 of 3 | Tests for a close that comes from the window system; the real-key check written out as a manual item | 727 | not committed |
+| 19 | 2026-11-27 | Session-state fix, step 1 of 3 (§4.1, first medium finding) | A failed un-mute is shown truthfully and can be retried; the state after a failure is read from the microphone | 730 | not committed |
+| 20 | 2026-11-27 | Session-state fix, step 2 of 3 | A failure from the previous meeting's call no longer touches the new meeting | 732 | not committed |
+| 21 | 2026-11-27 | Session-state fix, step 3 of 3 | The state after a failure is chosen and set as one action; the finding is closed | 734 | not committed |
+| 22 | 2026-11-27 | Second bug check: a review of the two fixes and a hunt through the rest | 20 findings in checklist §4.2; the 5 in the fixes themselves fixed, 15 listed (3 medium, 12 low) | 746 | not committed |
+
+## 2026-11-27 — Second bug check: the two fixes reviewed, the rest hunted (checklist §4.2)
+
+The owner asked for any promised work to be finished first and otherwise for a check for bugs. Nothing was promised and unfinished, so this entry is the check.
+
+### How it was done
+
+- **Two read-only agents in parallel**, the first two of this session (the cap is two at once and four in all). Each was told to stay inside the repo root, to change no tracked file, to prove every finding with a throwaway probe, to write its findings to a file under `.pytest_cache/tmp/` and to reply in at most three points.
+  - **The reviewer** read `git diff 7edb4a5 -- core/session.py ui/notch.py` and the three new test files, with the intent of each fix written out for it. Besides looking for defects it tested the tests: in a scratch copy of the source under `.pytest_cache/tmp/` it changed one line of a fix at a time and ran the suite, to see whether any test noticed.
+  - **The hunter** read everything else in `main.py`, `core/` and `ui/` in full, with this checklist's open items as the list of what not to report.
+- **The lead** probed the two fixes itself while the agents ran (a failed un-mute followed by Stop and Start, a threaded meeting through a failed un-mute and a retry, a session with no audio source, a microphone that fails at Start, a close during an animation, a close whose clean-up raises), changed no source file until both agents had finished, and then re-ran a sample of the hunter's findings: the double-click on Mute, the stale content in a second meeting, the duplicate deal, `18.500`, the target `"18,5"` and the cue `true`. All agreed with the report. Every finding about the two fixes was turned into a test before it was fixed.
+- **Two slips by the hunter against the rules**, reported by the agent itself, neither of which changed anything: one probe script was edited with the system `python3` instead of the repo's `.venv`, and one start-up probe passed `ALFRED_DB_PATH=/dev/null`, a path outside the repo (SQLite refused it; nothing was created). The next agent prompt should name both.
+- **Limits.** Offscreen, macOS, Python 3.15.2, the suite's fakes. Two readers and a sample are not a proof.
+
+### What was found: 20 items
+
+| # | Where | Severity | Finding | Evidence | Now |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | the fixes | Medium (tests) | Nothing tested the `_audio_on` flag | Six one-line changes left 734 tests green; two showed "listening" over a closed, muted microphone | Fixed: 5 tests |
+| 2 | the fixes | Low (tests) | The click-during-a-report test made its click after the state was chosen | A version choosing the state before the lock passed it and showed `state='listening' mic_open=False` | Fixed: the click is made where the state is chosen |
+| 3 | the fixes | Low | After a failed un-mute, Stop and Start begins a muted meeting with no message | `start_listening()=True state='muted' badge='● Muted' mic_open=False` | Open |
+| 4 | the fixes | Low | A clean-up that raises in `closeEvent` leaves the session listening | `window visible=False session state='listening' mic_open=True quit calls=0` | Fixed: `finally` |
+| 5 | the fixes | Low | On quit the database can close before the stop helper has ended the meeting | Limits scaled down 50 times, a device taking 0.5 s to close: `ended_at set=False errors=['ProgrammingError']` | Open |
+| 6 | the fixes | Low | A meeting started in the middle of an old failure's report is still shown "Error" | Forced interleaving: `states=['listening', 'error', 'listening'] errors=['TimeoutError']` | Fixed: the report is one locked action |
+| 7 | the fixes | Low | A device that fails to close is shown as "Muted" or "Stopped" | `after Mute: state='muted' mic_open=True` | Open (not new) |
+| 8 | the fixes | Low (tests) | The close tests closed only a listening window; the subprocess script's text replacement was unchecked | A `closeEvent` that ended capture only when "listening" passed everything | Fixed: two more states, one assert |
+| 9 | rest | Medium | A double-click on Mute or Stop Listening turns the microphone back on | `double-click on Mute: muted False, mic open True`; Stop button disabled for 5 ms | Open |
+| 10 | rest | Medium | A new meeting shows the previous meeting's cue, target and transcript | Meeting 2, nothing said: `cue='Hold at $9,000 for Acme.'` | Open |
+| 11 | rest | Medium | Every Save click writes another deal | One double-click: two rows; pipeline `count 3, total 52500` for one deal | Open |
+| 12 | rest | Low | A busy database freezes the window 5 seconds per click | `Save click blocked the GUI thread for 5.4s`; badge still "Deals DB Connected" | Open |
+| 13 | rest | Low | Closing the terminal or `kill` leaves the meeting open | `SIGTERM -> status 143, ended False`; `SIGHUP -> 129, ended False` | Open |
+| 14 | rest | Low | Amounts with a dot or comma are misread | `'18.500' -> 19`, target `"18,5" -> 185` | Open |
+| 15 | rest | Low | JSON `true`, `false`, "null" shown as advice | `cue='True'`, `dir='null'` | Open |
+| 16 | rest | Low | "High" beside "No leverage signal yet." | `badge: High, text: No leverage signal yet.` | Open |
+| 17 | rest | Low | Pasted line breaks stored in the deal name | `stored: 'Acme\nCorp\tLtd\r\nline3'` | Open |
+| 18 | rest | Low | A typed deal value is replaced without notice | `$20,000` becomes `$17,500` after ticking a lever | Open |
+| 19 | rest | Low | "Log Deal to CRM & Pipeline" logs no deal | `deals rows: 3` before and after | Open |
+| 20 | rest | Low | A misspelt `GROQ_API_KEY` in `.env` gives no warning | `groq_api_key=...`: key None, nothing logged | Open |
+
+The reviewer's word on the fixes as a whole: no high finding; 4,000 random walks of 12 operations with one caller thread and 400 walks with a live worker and failing calls ended with the state, the microphone and the threads agreeing every time.
+
+### What was fixed, and why only that
+
+Findings 1, 2, 4, 6 and 8 are flaws in work done earlier today, so they are part of finishing that work. The other 15 are either the owner's call (3, 5, 7 change behaviour) or bugs that were there before today (9 to 20); they are in checklist §4.2 for the owner to pick from, one at a time.
+
+**Finding 4, `closeEvent` (`ui/notch.py`).** `shutdown()` and the base class's `closeEvent` now sit in a `try`, and `_end_capture()` and `QApplication.quit()` in its `finally`. The exception is not swallowed: it still reaches the unhandled-error hook. Test first: a hotkey double whose `unregister_all()` raises; before the change the session's calls were `[]`.
+
+**Finding 6, `Session._report` (`core/session.py`).** The whole report is now one action under `_state_lock`. Inside it, "is this call from an earlier meeting" and "is a meeting running" are read together under `_lock`; the "error" state is set only if a meeting was running; and the state is put back only if it still is (a subscriber may stop the session from its error callback). `stop()` needs the same lock to end a meeting, so neither a stop nor the start after it can land in the middle. `_set_state()` lost its `while_running` argument, which only `_report()` used.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How much of the report to lock | All of it, including the `error` callbacks | Only the state changes, as in step 3 | Error subscribers now run with the state lock held, as state subscribers always have. A subscriber that blocked on another thread waiting for a state change would deadlock; none does (the window's subscriber only emits a queued Qt signal). In return there is one rule instead of two locked islands with a gap between them. |
+| A failure after Stop when a new meeting starts mid-report | No state change; the `error` event is still sent | Drop it | That event is the open §4 item about the toast after Stop; kept as it is so one change does one thing. |
+
+**Findings 1, 2 and 8, the tests.** Nine tests added in `tests/test_session_state_truth.py` (7 to 16) and three in `tests/test_close_ends_capture.py` (4 to 7), plus one assert in `tests/test_close_quits.py`. Each was checked against the change it is meant to catch, by loading `core/session.py` with one line altered into a throwaway run of the suite:
+
+| One-line change | Test that now fails |
+| :--- | :--- |
+| `_stop_audio` no longer clears `_audio_on` | a call that fails after a mute ends "muted" |
+| `_start_audio` sets `_audio_on` although `start()` raised | the same, with a failed un-mute |
+| `_capturing()` ignores `_audio_on` | a microphone that failed at start is never read |
+| `_resting_state()` inferred from the mute flag | the three-row rule |
+| `start()` sets `_audio_on` on a muted start | the flag compared with the microphone after each of six steps |
+| the report not under the state lock | the click-during-a-report test |
+| no check for an earlier meeting | the previous-meeting test |
+| the state put back although a subscriber stopped the session | the subscriber test |
+| "error" set although no meeting was running | the meeting-started-mid-report test |
+
+The fifth row survived the first round of new tests; running the mutants, and not assuming, is what showed it.
+
+### Status at the end of the session
+
+- **Suite:** 746 passed, three runs (about 7 seconds on a quiet machine; 14 seconds during this session, with the machine's load average at 28 from other work). `main.py` started for real and quit with Ctrl+C: exit code 0.
+- **Checklist totals:** 202 done and 170 open, of 372 (20 new lines in §4.2: 5 done, 15 open).
+- **Code changed in this entry:** `core/session.py` (`_report`, `_set_state`), `ui/notch.py` (`closeEvent`), three test files. Since `7edb4a5` (`git diff --numstat`): `core/session.py` +48 −21, `ui/notch.py` +18 −2.
+- **Not committed:** all of today's work in this checkout.
+- **The agents' findings files** under `.pytest_cache/tmp/` were deleted after this entry and §4.2 were written; these two are the record.
+- **Nothing left running** (checked at the owner's request at the end of the session): no background task or monitor, no scheduled routine in this chat or in the account, both agents finished, and no ALFRED or pytest process alive. None was ever created in this session apart from the two agents, so there was nothing to stop or delete.
+
+## 2026-11-27 — A click during a failure keeps the last word (checklist §4.1 medium, step 3 of 3)
+
+The third case, the one the scan could show only "with a forced interleaving": "muted" on screen while the microphone is live.
+
+### How it happens
+
+After a failed call, `_report()` put the state back in two moves: work out which state (`_resting_state()`), then set it (`_set_state()`, which takes the state lock). Between the two there was no lock. The worker thread makes the report; the GUI thread handles the mute button. If the click lands in the gap, the click runs to its end, microphone and state both, and then the worker sets the state it worked out *before* the click.
+
+The gap is a few microseconds wide, so it was forced open in a test: `session._set_state` is wrapped so that, on the report's restoring call, a second thread makes the click and is given 0.1 seconds to finish before the real call goes on.
+
+| The call failed while | The click | Before the fix | Truth |
+| :--- | :--- | :--- | :--- |
+| muted (the user muted during the call) | un-mute | state "muted", microphone open | "listening" |
+| listening | mute | state "listening", microphone closed | "muted" |
+
+The first row is the one the scan reported and the worse one: the user is told nothing is captured while it is. The second was found by running the same test the other way round.
+
+### The fix (`core/session.py`, one `with` and a comment)
+
+The two moves are made under `_state_lock`: `with self._state_lock: self._set_state(self._resting_state(), while_running=True)`. The lock is re-entrant, so `_set_state()` taking it again is fine.
+
+Why that is enough, without also locking the mute button's side: `set_muted()` changes the microphone first and sets its own state last. So against the report's now indivisible "read and set", a click is either wholly earlier (the report reads the microphone the click left, and sets the true state) or its final `_set_state()` comes later (and overwrites the report with the true state). Every order of the remaining steps was written out:
+
+| The report's read-and-set happens | The report sets | Then | Final state |
+| :--- | :--- | :--- | :--- |
+| before an un-mute starts the device | muted | the un-mute sets listening | listening, open |
+| after the device started, before the un-mute sets its state | listening | the un-mute sets listening (no change) | listening, open |
+| before a mute stops the device | listening (true at that instant) | the mute sets muted | muted, closed |
+| after the device stopped, before the mute sets its state | muted | the mute sets muted (no change) | muted, closed |
+| around a Stop | nothing after Stop (`while_running`); `stop()` clears "running" under the same lock | stopping, stopped | stopped |
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| What to lock | Only the report's read-and-set | The whole of `set_muted()` and `_report()` under one lock | A wider lock would hold the state lock while a device starts or stops, which can be slow, and every state change on other threads would wait for it. The narrow lock needs the argument in the table above to be right; it is written into the code as a comment. |
+| How to test a gap of microseconds | Force it: wrap the private `_set_state` and make the click from a second thread at the exact spot | Run it many times and hope | The test knows about a private method and will need care if `_report()` is reshaped. In return it fails every time without the fix, and passes every time with it (15 runs of the file in a row). |
+
+### Tests
+
+One parametrized function in `tests/test_session_state_truth.py`, two cases (the two rows of the first table). It asserts that the click's mute flag, the microphone and the state all agree afterwards.
+
+- **Fail-first check:** both cases failed before the `with` was added: `'muted' == 'listening'` and `'listening' == 'muted'`.
+- **Suite:** 734 passed in about 7 seconds, three runs; the new file 15 more times, always 7 passed. `main.py` started for real and quit with Ctrl+C: exit code 0.
+
+### What the three steps add up to
+
+`core/session.py`: 37 lines added, 13 removed. The rule the finding asked for is now true in each part: the state after a failure comes **from the real microphone** (step 1), **only for the meeting the call belongs to** (step 2), **under the state lock** (step 3).
+
+Noticed on the way and not fixed, each now an open item:
+
+- a call that fails after Stop, with no new meeting begun, still shows a "Session error" toast (§4, already listed);
+- `start()`, `stop()` and `set_muted()` are safe only with one calling thread (§2.5, new; by reading). All three are called from the GUI thread today.
+
+### Status at the end of the session
+
+- **Checklist totals:** 197 done and 155 open, of 352 (the finding ticked; one new open item). 3 of the scan's 22 findings are fixed; 19 are open, 5 medium and 14 low.
+- **Suite:** 734 tests in 20 files.
+- **Not committed:** `core/session.py`, `ui/notch.py`, `tests/test_close_ends_capture.py`, `tests/test_close_quits.py`, `tests/test_session_state_truth.py` and the three living files, on top of `7edb4a5`.
+- **Not verified:** a real device that refuses to start or dies mid-meeting, and everything listed before (Windows, a real display, a microphone, Groq).
+
+## 2026-11-27 — An old meeting's failure stays with the old meeting (checklist §4.1 medium, step 2 of 3)
+
+The second case of the session-state finding: a call left over from the previous meeting puts the new one in "error".
+
+### How it happens
+
+Stop gives the worker 5 seconds to finish (`JOIN_TIMEOUT_SECONDS`). A network call can hang for 30 before it times out. So the user can press Stop, wait for "Stopped", press Start Listening for the next meeting, and only then does the first meeting's call fail. Its `except` in `step()` called `_report()`, and `_report()` asked one question, "is a meeting running?". One was: the new one.
+
+Reproduced with a transcriber that hangs until released and then raises `TimeoutError`:
+
+- new meeting listening: its states were `['listening', 'error', 'listening']` and it received one error (one "Session error" toast for a call it never made);
+- new meeting muted: `['muted', 'error', 'muted']` and one error.
+
+The state does come back, so this case is a false alarm and a flicker of the badge, not a lasting lie. It is still wrong, and step 3's case builds on the same code.
+
+### The fix (`core/session.py`, 7 lines)
+
+`step()` already remembers the stop event of the meeting it started in (`run = self._stop`; `start()` makes a new event for every meeting), and uses it to drop a transcript or advice that arrives late. It now hands the same `run` to `_report()`, and `_report()` returns at once, with a log line, when `run is not self._stop`.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How to tell an old call from a current one | The stop event the call started under | The meeting id, or a counter | The event is already the mark of a run for results; one mark for results and failures. No cost found. |
+| What to do with the old failure | Log it at INFO with the exception's type only, and drop it | Send it as an `error` event anyway | The user is not told that the last meeting's final chunk was lost. That chunk was already discarded by Stop, so there is nothing they could do with the news. The type only, because an exception message is provider text. |
+| How far to go | Only a failure from an *earlier* meeting | Also drop a failure that arrives after Stop when no new meeting has begun | The wider change was written first and one existing test failed: `test_a_call_that_fails_while_stopping_does_not_show_an_error_state` expects that `error` event. That behaviour is its own open item (§4, "A call that fails after Stop still shows a Session error toast"), so it was put back and left for that item. Cost: the toast after Stop is still there. |
+
+`_report()` is also called by `_start_audio()` when the device will not start. That call passes no `run`: it is made by the current meeting by definition.
+
+### Tests
+
+Two more in `tests/test_session_state_truth.py`, sharing a helper that stops a meeting while its call hangs and returns a `fail_now()` to let it time out:
+
+1. a new listening meeting: state "listening", the only state event is its own "listening", no error; the log has `TimeoutError` and not the message;
+2. a new muted meeting: state "muted", no error.
+
+- **Fail-first check:** both fail with step 2 taken out (done by wrapping `_report` so that it ignores `run`, which leaves step 1 in place).
+- **Suite:** 732 passed in about 7 seconds, three runs.
+
+### Status at the end of the step
+
+- **Checklist totals:** unchanged, 196 done and 155 open, of 351 (a nested step ticked; the tests joined an existing done line).
+- **Not committed:** as before, plus this step.
+- **Still wrong:** step 3's case.
+
+## 2026-11-27 — A failed un-mute tells the truth (checklist §4.1 medium, step 1 of 3)
+
+With both high findings closed the owner picked the next most harmful one: after a failed call the session can show a microphone state that is not true. The scan had reproduced three cases, so the item was split into three steps, one per case, written into the checklist before any code. This entry is step 1. No agent was used.
+
+| Step | Case | State |
+| :--- | :--- | :--- |
+| 1 | A failed un-mute ends up shown as "listening" with the microphone closed | Done in this entry |
+| 2 | A call left over from the previous meeting puts the new meeting in "error" | Open |
+| 3 | With a forced interleaving, "muted" is shown while the microphone is live | Open |
+
+### The bug, reproduced first
+
+A microphone double that knows whether it is open (`FlakyMic`, with a switch that makes `start()` raise), a running meeting, mute, then un-mute with the device refusing to start. Before the fix:
+
+```
+after failed un-mute:   state error      muted False   mic.open False
+after one worker step:  state listening  mic.open False   reads of closed mic 1   errors 2
+states ['listening', 'muted', 'error', 'listening']
+second un-mute:         state listening  mic.open False
+```
+
+Three things are wrong in those four lines. The session says "listening" (green, pulsing dot) with the microphone closed. The worker keeps reading a closed device, one failure and one toast per second. And a second un-mute does nothing, so the user cannot recover without muting again first.
+
+### The cause
+
+Two assumptions in `core/session.py`:
+
+1. `set_muted(False)` cleared `_muted` first and started the audio source second. When the start failed, the session was "not muted" with no microphone. `_capturing()` looked only at `_muted`, so the worker carried on, and the next `set_muted(False)` returned early because the flag already said un-muted.
+2. After any failed call, `_report()` put the state back with `"muted" if self._muted else "listening"`. It inferred the microphone from the mute flag. Assumption 1 had just made that flag wrong.
+
+### The fix (`core/session.py`, 26 lines added, 11 removed)
+
+- **`_audio_on`**: one flag for "the source was started and not stopped since". `_start_audio()` sets it after a successful start, `_stop_audio()` clears it before it stops the device.
+- **`_capturing()`** also requires `_audio_on`, so the worker never reads a source that is not open.
+- **`set_muted(False)`** on a running meeting clears `_muted` only after the source has started. If it does not start, the session stays muted, the state is "error", and calling it again tries again.
+- **`_resting_state()`**: what `_report()` returns to after a failure. "listening" only if `_audio_on`; otherwise "muted" if muted; otherwise it stays "error".
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How the session knows the microphone is open | Its own flag, set and cleared where it starts and stops the source | Ask the audio source (`audio.is_open`) | The `AudioSource` interface has only `start`, `read_chunk` and `stop`; adding a method would touch the real source, the fakes and every double. Cost: the flag records what the session asked for, so a device that dies by itself (unplugged) still reads as open until a read fails. That is the open item "Device discovery, selection and disconnect handling" (§2.2). |
+| What a failed un-mute leaves behind | Still muted, state "error" | Un-muted with state "error" (as before), or back to "muted" with only a toast | "Error" on the badge says something went wrong; the mute flag staying on keeps the Privacy tab's button on "Resume listening", so the same click retries. Cost: the mute flag is kept across meetings, so stopping after a failed un-mute and starting again begins the next meeting muted. It is shown as muted and one click resumes it. |
+| Where to stop the worker reading a closed device | In `_capturing()` | In the worker loop | `_capturing()` is the one question "may audio be processed now", asked before a read and again after the slow call. No cost found. |
+| When `_audio_on` is cleared | Before `audio.stop()` | After it | If `stop()` raises, the session must not go on reading. Cost: if a device refuses to close, the flag says closed while the device may still be open; the session reads nothing from it and the failure is sent as an `error` event, as before. |
+
+With no audio source at all (no key configured) `_start_audio()` still sets the flag, so such a session keeps reporting "listening" for a running meeting as it did before; `_capturing()` is false there anyway because there is no source.
+
+### Tests
+
+`tests/test_session_state_truth.py`, 3 tests:
+
+1. a failed un-mute, then three worker steps: the state is "error" and was never "listening" again, the session is still muted, one error was sent, and the closed device was read 0 times;
+2. a failed un-mute, then a second one with the device working: the microphone is open, the session is not muted, the state goes "error" then "listening";
+3. in the window with a real `Session`: mute, a failed un-mute (badge `● Error`, button still "Resume listening", microphone closed), then a click that works (badge `● Listening`, button "Mute listening", microphone open).
+
+- **Fail-first check:** all 3 failed before the change, with the output above.
+- **Suite:** 730 passed in about 7 seconds, four runs. No existing test had to change.
+- **Not tested:** a real device that refuses to start. The double raises from `start()`; what `sounddevice` does when a microphone is taken by another application has not been seen.
+
+### Status at the end of the step
+
+- **Checklist totals:** 196 done and 155 open, of 351 (one done line for the new tests; the finding stays open until step 3).
+- **Not committed:** `core/session.py`, `ui/notch.py`, three new test files and the three living files, on top of `7edb4a5`.
+- **Still wrong:** the two other cases of this finding (steps 2 and 3).
+
+## 2026-11-27 — A close that comes from the operating system (checklist §4.1, step 3 of 3)
+
+Step 3 was written as a manual check: does Alt+F4 on Windows, or Quit from the macOS Dock, reach `closeEvent`? It cannot be done here. This machine's sessions have no display, and there is no Windows. So the step was cut once more, into what a test can show and what only a person at the keyboard can.
+
+### What a test can show
+
+Steps 1 and 2 were tested with `window.close()`, which is the window's own code asking. A request from outside arrives another way: the platform plugin hands Qt a close event for the native window, or a quit request for the whole application. Both can be sent by hand on the offscreen platform. A probe first, on a window with a fake session and `QApplication.quit` replaced by a counter:
+
+```
+close event to QWindow:  ['stop']  visible False  quits 1
+QWindow.close():         ['stop']  visible False  quits 2
+Quit event to app:       ['stop']  visible False  quits 3
+```
+
+All three end in `closeEvent`, so the fix covers them with no change to the code. The probe became one parametrized test, `test_a_close_from_the_window_system_stops_the_session_and_quits`, with three cases:
+
+| Case | What it stands for | How it is sent |
+| :--- | :--- | :--- |
+| A close event to the native window | Alt+F4 on Windows, a window manager's Close | `QApplication.sendEvent(window.windowHandle(), QCloseEvent())` |
+| The native window closed | The same, through `QWindow` | `window.windowHandle().close()` |
+| A quit request to the application | The macOS Dock's Quit and `⌘Q`, a session ending | `QApplication.sendEvent(app, QEvent(QEvent.Type.Quit))`; Qt closes the windows before it quits |
+
+Which system sends which request is from reading about Qt's platform plugins, not from seeing it; the right-hand column is what was run.
+
+- **Fail-first check:** with the fix taken out by a reverse patch, all three cases fail.
+- **Suite:** 727 passed in 6.5 seconds, twice.
+- **No code changed** in `ui/` or `core/` in this step.
+
+### What only a person can show
+
+Whether Windows offers Alt+F4 to a frameless `Tool` window at all, and whether the Dock's Quit reaches a Python process started from a terminal. If either sends nothing, the notch simply stays on screen, which is safe: the user can still press Stop Listening. The check is written out step by step as an open item in checklist §3 (start, Start Listening, the key, then four things to look for: window gone, prompt back with exit code 0, no process left, `ended_at` filled).
+
+*Added later the same day:* the owner asked what was left for them and whether any promised work was unfinished. None was: steps 1 to 3 are done, and this manual check is the only thing left of the item. One more route to doing the Mac half without the owner was tried, driving the owner's own screen through the computer-use tool, and it is closed too: no device is connected to it. The checklist item gained two practical lines (the button is disabled without a key, and a start command that keeps the database inside the repo).
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How to finish a step that needs hardware nobody here has | Test the nearest thing that can be run, and write the rest as a manual item with exact steps | Tick it on the strength of the tests, or leave the whole step open | The nested step is ticked "as far as it can be" and a new open item says what is unproven. One more open line in the totals, and an honest one. |
+| Where the new tests live | In `tests/test_close_quits.py`, as cases of one function | A new file | None; they share its `order` fixture. |
+
+### Status at the end of the session
+
+- **The closed-window finding is closed:** a close ends the meeting and quits, from the window's own code and from the three outside routes a test can reach.
+- **Checklist totals:** 195 done and 155 open, of 350 (one new open manual check). 2 of the scan's 22 findings are fixed; the 20 open ones are 6 medium and 14 low.
+- **Suite:** 727 tests in 19 files.
+- **Not committed:** `ui/notch.py` (13 lines), `tests/test_close_ends_capture.py`, `tests/test_close_quits.py` and the three living files, on top of `7edb4a5`.
+- **Not verified:** the manual check above, and everything listed before it (Windows, a real display, a microphone, Groq).
+
+## 2026-11-27 — Closing the window quits ALFRED (checklist §4.1, step 2 of 3)
+
+The owner read the report of step 1, which said what was still wrong (a process left alive with no window), and asked for that to be fixed and the remaining steps done, one at a time, with these files kept current. This entry is step 2. No agent was used.
+
+### Probed before writing the code
+
+`QApplication.quit()` from inside a close event raised four questions. A throwaway script (a frameless `Tool` window whose `closeEvent` calls `quit()`, offscreen, Qt 6.12.1) answered them:
+
+```
+1 nested loop after quit-with-no-loop: 0   timer ran True
+1 app.exec after quit-with-no-loop:    0   ran for 0.15s
+2 exec ended by close:                 0   after 0.05s   closes 1
+2 second close:                            closes 1
+3 exec ended by quit:                  0   after 0.05s   closes 1
+4 exec with refusing window:           7   after 0.60s   closes 1
+```
+
+| # | Question | Answer |
+| :--- | :--- | :--- |
+| 1 | pytest-qt closes every window after a test, when no event loop runs. Does that `quit()` end the next loop early? | No. A later `QEventLoop` and a later `app.exec()` both ran their full time. |
+| 2 | Does a close end `app.exec()`, and does the `notch.close()` in `run_app()`'s `finally` then run `closeEvent` a second time? | The loop ended 50 ms later with code 0. The second `close()` on the already closed window delivered no close event at all. |
+| 3 | `app.quit()` in Qt 6 closes the windows first, so the window's `closeEvent` calls `quit()` inside a quit. Harmful? | No: one close event, exit code 0. |
+| 4 | What if `closeEvent` refuses the close? | `app.quit()` is cancelled: the loop ran until a second timer forced `exit(7)`. Ctrl+C goes through `app.quit()`, so a refusing window would make Ctrl+C do nothing. |
+
+Row 2 corrected two sentences in the step 1 entry below (see the note there).
+
+### The fix (`ui/notch.py`, one call and a two-line comment)
+
+`closeEvent` now ends with `QApplication.quit()`, after `shutdown()`, the base class and `_end_capture()`. From there the existing path does the rest: `app.exec()` returns in `run_app()`, its `finally` restores the hook and the signal handler, `main()`'s `finally` calls the waiting `session.stop()`, which joins the stop that `_end_capture()` started, and the `with` block closes the database.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How to end the app on a close | `QApplication.quit()` in `closeEvent` | `setQuitOnLastWindowClosed` with the `WA_QuitOnClose` attribute set on the window | The attribute route depends on Qt counting a `Tool` window, which is the thing that failed; an explicit call is one line and is the same call Ctrl+C makes, so there is one quit path to reason about. Cost: every `close()` of the notch now asks the whole application to quit, so the window can never be closed and reopened inside one run. Nothing does that today. |
+| Quit at once, or ask first when a meeting is running | Quit at once | A confirmation | The open item §1.1 "Add a way to quit the app" says quitting during a meeting should ask first. That belongs to a quit control the user presses. A close request has no good place for a question: refusing it cancels `quit()` (row 4). Cost: a stray close ends the meeting without asking. |
+| Stop before quit, or quit before stop | Stop, then quit | The other order | With `app.exec()` running, `quit()` only marks the loop to end, so either order would work in the app. Stopping first means the microphone is released even if something later in the close raises. |
+| The preview | Same code | A separate branch | `python ui/notch.py` runs `run_app()` with no session; `_end_capture()` returns at once and `quit()` ends it. No cost. |
+
+### Tests
+
+`tests/test_close_quits.py`, 5 tests. The in-process ones replace `QApplication.quit` with a recorder, so the order of calls can be read and the test process is left alone.
+
+1. a close on a window with a session records `["stop", "quit"]`, in that order;
+2. a close on the preview window records `["quit"]`;
+3. `run_app()` returns 0 when its window is closed from a timer; a 3-second safety timer never fires;
+4. a close with the real `quit()` and no loop running does not end the next `QEventLoop` (probe row 1, kept as a test because the whole suite depends on it);
+5. the real `main.py` in a subprocess, with a fake audio source: Start Listening, a close 100 ms later, then exit code 0, no traceback, and one meeting row with `ended_at` filled. The script is the existing Ctrl+C script with the signal swapped for `notch.close`.
+
+- **Fail-first check:** 4 of the 5 failed before the change. Test 5 failed by timing out after 20 seconds: the process never exited, which is the bug itself. Test 4 is a guard and passed both times.
+- **Suite:** 724 passed in 6.5 seconds, three runs. `main.py` and `ui/notch.py` were started for real and quit with Ctrl+C: exit code 0 both.
+- **Not tested:** the same as step 1, the operating system's own close request (step 3).
+
+### Status at the end of the step
+
+- **Checklist totals:** 195 done and 154 open, of 349 (the finding ticked, and one done line for the new tests). 2 of the scan's 22 findings are fixed; no high one is open.
+- **Not committed:** `ui/notch.py`, `tests/test_close_ends_capture.py`, `tests/test_close_quits.py` and the three living files, on top of `7edb4a5`.
+- **Open from this item:** step 3.
+
+## 2026-11-27 — Closing the window ends capture (checklist §4.1, step 1 of 3)
+
+The owner picked the first candidate from the entry below, the closed window that keeps listening, and added a rule for it: if the item is long, split it into steps in the checklist, do one, and leave the rest for later. It was split into three and only step 1 was done. No agent was used.
+
+### The split
+
+| Step | What it does | State |
+| :--- | :--- | :--- |
+| 1 | A close request ends capture: the microphone is released and the meeting row is ended | Done in this entry |
+| 2 | A close request also quits the application, in `main.py` and in the preview, with a real start, close and exit in a subprocess | Open |
+| 3 | Manual check that the operating system's own close request (Alt+F4, the Dock's Quit) reaches `closeEvent` | Open, needs real Windows and a real display |
+
+The cut is between harm and tidiness. The harm in the finding is a microphone that stays open with nothing on screen to stop it; step 1 removes that by itself. What step 1 leaves is a process with no window that does nothing until Ctrl+C, which is untidy but captures nothing. Quitting touches more (`QApplication.quit()` from inside a close, the close that `run_app()` itself makes on the way out, the preview), so it gets its own step and its own tests.
+
+### The bug, reproduced first
+
+The three new tests were written and run before the code was touched. With the old `closeEvent`:
+
+- a `FakeSession` in the "listening" state had `calls == []` after `window.close()`;
+- a real `Session` over a recording audio source stayed "listening", with 0 audio stops and `ended_at` empty in the database, and the suite's own guard reported its worker thread as leaked;
+- nothing was logged when the session could not be stopped, because nothing tried.
+
+### The cause
+
+`closeEvent` called `shutdown()`, and `shutdown()` cleans up the window only: timers, the animation, the screen signals, the pulse, the bridge and the hotkeys. The session is stopped in one other place, `main()`'s `finally` after `run_app()` returns, and `run_app()` returns only when the event loop ends. A `Tool` window does not end the loop when it closes, so a close reached neither place.
+
+### The fix (`ui/notch.py`, 10 lines)
+
+`NotchWindow._end_capture()` calls `session.stop(wait=False)` when a session is attached, and logs an exception instead of raising it. `closeEvent` now runs `shutdown()`, the base class's `closeEvent`, then `_end_capture()`.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| Refuse the close, or end the meeting | End the meeting | `event.ignore()` and keep the window | The checklist offered both. A refused close leaves the user with a window they asked to be rid of, and `run_app()` closes the window itself on the way out, so a refusal would have to tell those apart. Cost: a meeting ended by a stray close cannot be resumed; Start Listening would begin a new one, and after step 1 there is no window to press it in. |
+| Where to stop the session | In `closeEvent` | In `shutdown()` | `shutdown()` also runs on `aboutToQuit`, where `main()` already stops the session with the waiting form. Keeping it in `closeEvent` leaves `shutdown()` as "clean up the window" and nothing else. Cost: two places stop the session (the close, and `main()` after the loop), which the next row makes harmless. |
+| Wait for the stop or not | `stop(wait=False)` | `stop()` | The waiting form can hold the GUI thread for up to 5 seconds while a Groq call is in flight. Without waiting, the microphone is released and the meeting row ended on the `alfred-session-stop` helper thread. Cost: on a quit during a meeting (Ctrl+C), `app.quit()` closes the window, so the stop now starts on the helper thread and `main()`'s waiting `stop()` joins it, where before `main()` did the work itself. The existing test `test_ctrl_c_while_listening_quits_cleanly_and_ends_the_meeting` covers that path and still passes. |
+| A session that fails to stop | Log it and let the close go on | Show a toast, or refuse the close | The window is on its way out, so a toast would not be seen. Cost: the failure is visible only in the log, and logging is still not configured (§2.1), so it reaches stderr through Python's last-resort handler. |
+| Order inside `closeEvent` | `shutdown()` first, then the stop | Stop first | `shutdown()` stops the bridge, so the "stopping" and "stopped" events from the session are not drawn into a window that is closing. No cost found. |
+
+A second close does no harm. Qt delivers no close event for the `close()` that `run_app()` makes on a window that is already closed (measured in step 2's probe), and if `stop(wait=False)` were called again it would be a no-op on a real `Session`: nothing is running, so no thread is started and no state is emitted.
+
+*Corrected the same day, after step 2's probe:* this paragraph and the "Wait for the stop or not" row first said that `run_app()`'s final `close()` runs `closeEvent` again. It does not; on Ctrl+C the close event comes from `app.quit()` closing the windows.
+
+### Tests
+
+`tests/test_close_ends_capture.py`, 4 tests, all offline with the suite's fakes:
+
+1. a close stops a listening `FakeSession` once, with `wait=False`, and the window is hidden;
+2. with a real `Session`, a recording audio source and a real database, a close after Start Listening leaves the state "stopping" or "stopped", reaches "stopped", stops the audio source and fills `ended_at`;
+3. a `stop()` that raises `RuntimeError` does not stop the close, and the error is logged;
+4. the preview window, which has no session, closes as before.
+
+- **Fail-first check:** 3 of the 4 failed before the change (the fourth is a guard for the no-session path and passed both times).
+- **Suite:** 719 passed in 6.1 seconds, three runs. `main.py` was started for real with a database inside the repo and quit with Ctrl+C: exit code 0.
+- **Not tested:** the operating system's own close request. `window.close()` in a test sends the same `QCloseEvent`, but that Alt+F4 or the Dock delivers one to a frameless `Tool` window is still "by reading" (step 3).
+
+### Status at the end of the session
+
+- **Checklist totals:** 193 done and 155 open, of 348 (one done line for the new tests; the finding itself stays open until step 2, and the nested step lines are not counted).
+- **Not committed:** `ui/notch.py`, `tests/test_close_ends_capture.py` and the three living files, on top of `7edb4a5`.
+- **Still wrong:** after a close the process is alive with no window until Ctrl+C. It captures nothing.
+
+## 2026-11-27 — New checkout set up, candidates for the next item (no code changed)
+
+A setup session in a fresh checkout, `a.l.f.r.e.d-try`, with `main` at `7edb4a5` and a clean working tree. No code file was edited; the owner asked for the environment, a reading of the three living files and a list of what could be worked on next.
+
+- **What `7edb4a5` contains.** The three entries below, which each end with "not committed": the notch following screen changes, the record of the scan and the panel-sizing fix (`git diff --stat 84cb282 7edb4a5`: `ui/notch.py` +45, `ui/widgets.py` +4, `tests/test_screen_changes.py`, `tests/test_panel_sizing.py` and the three living files). The checklist's status line, rows 12 to 14 of the timeline and Appendix A still said `84cb282` plus a working tree, and were corrected.
+- **Environment.** A new `.venv` in the repo root with the walkthrough's recipe (`python3 -m venv`, `pip --no-cache-dir`, `TMPDIR` in a `.venv-tmp` folder inside the repo, deleted afterwards), this time with pip's `--isolated` as well, so pip reads no per-user configuration: Python 3.15.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: **715 passed, 0 failed, 0 skipped** in 6.2 seconds, offline.
+- **Working rules restated by the owner.** Concise offline pytest tests with network and audio mocked; `TMPDIR` and everything else inside the repo root; concise replies with no unsolicited offers; the three living files kept current in detail; and any next step a reply mentions in its own named section at the end.
+
+### Candidates for the next item
+
+Earlier setup sessions took the first unchecked item from the top that could be proven offline. With the scan's findings in §4.1 that order no longer fits: a defect that harms the user comes before a feature, so the candidates are ranked by harm first and by what can be finished offline second. The owner chooses; nothing is started before that.
+
+| Rank | Candidate | Where | Why it is here | Can it be proven offline |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Closing the window leaves ALFRED running and listening | §4.1 High; `closeEvent` and `run_app()` in `ui/notch.py` | The only open high finding, and a privacy one: `closeEvent` calls `shutdown()`, which never touches the session, and `main()` stops the session only after `run_app()` returns | Yes, with `window.close()` and a fake session; the OS close event on Windows stays a manual check |
+| 2 | One of the five medium findings that can be reproduced here: wrong session state after a failed call, a failed database write hiding the transcript, a failing call invisible while collapsed, a model target on the pill unchecked, a panel taller than the screen | §4.1 Medium | Each shows the user something untrue or loses what was said | Yes, each has a probe in the scan entry below. The sixth, dropdown lists in screen shares, needs real Windows |
+| 3 | The three missing guard tests: no single `&` in a button label, the system prompt's two safety lines, a subscriber that raises | §3 | Small, tests only, no behaviour changes | Yes |
+| 4 | A decision already made and not built: the timestamped, editable meeting title (§1.2), the system-font chain (§1.8), a way to quit (§1.1) | §1 | The owner settled these on 2026-11-26 | Yes; how the fonts look needs a real display |
+
+One thing to know before choosing rank 1 or the first medium finding: the builder's notes say both were already fixed today in another checkout (`a.l.f.r.e.d-core`), the first as a local commit `93769d2` and the second in its working tree, and neither was pushed. This checkout was cloned from `origin/main` and has neither (`closeEvent` here is still two lines). That checkout is outside this repo root and was not looked at, so this is from the notes, not verified.
+
+### Status at the end of the session
+
+- **Committed:** everything through the panel-sizing fix, as `7edb4a5`.
+- **Not committed:** this entry and the matching corrections in `TODO_CHECKLIST.md` and `PROJECT_WALKTHROUGH_AND_LESSONS.md` (a ground rule, a line in the setup recipe, lesson 89).
+- **Checklist totals:** unchanged, 192 done and 155 open, of 347.
+- **Not verified:** unchanged (nothing on Windows, on a real display, with a microphone or against Groq).
 
 ## 2026-11-27 — The open panel fits new text at once (checklist §4.1)
 
@@ -736,6 +1182,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `16f2d78` | 2026-11-27 06:09 | 2026-11-26 16:39 | `c37c6be` | Sync collapsed pill mode label with session state (§1.1) | `ui/notch.py`, `tests/test_pill_mode_text.py`, the three living files; 638 tests |
 | `78dfc1f` | 2026-11-27 15:39 | 2026-11-27 02:09 | `16f2d78` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-next | The toggle shortcut and the documentation-audit fixes: `ui/notch.py`, `core/store.py`, two test files, the three living files; 652 tests |
 | `84cb282` | 2026-11-27 16:58 | 2026-11-27 03:28 | `78dfc1f` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-lab | The pulse on the listening dot and the documentation audit: `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_pulse_dot.py`, the three living files; 672 tests |
+| `7edb4a5` | 2026-11-27 18:32 | 2026-11-27 05:02 | `84cb282` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-base | The notch following screen changes, the record of the scan and the panel-sizing fix: `ui/notch.py`, `ui/widgets.py`, `tests/test_screen_changes.py`, `tests/test_panel_sizing.py`, the three living files; 715 tests |
 
 Things a reader of `git log` should know:
 
@@ -743,6 +1190,7 @@ Things a reader of `git log` should know:
 - **`9deec14` has no parent.** It was created as a new root and then joined to the scaffold by the merge `c37c6be`. The merge kept the phase 4 side for every file, so `git diff 9deec14 c37c6be` prints nothing. The cost is a history that cannot show, file by file, how the scaffold became the application.
 - **The entries below this point were written before the commits existed**, which is why several end with "not committed". Those lines were true when written; this table is where to look for what is committed now.
 - **The pulse and the documentation audit are committed as `84cb282`** (corrected 2026-11-27; this bullet used to say they were in the working tree only).
+- **The screen-change work, the scan record and the panel-sizing fix are committed as `7edb4a5`** (checked 2026-11-27 in the `a.l.f.r.e.d-try` checkout; their entries still end with "not committed", which was true when they were written).
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -817,6 +1265,14 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 41 | The pulsing dot vanished from a saved render at full opacity | `QGraphicsOpacityEffect` replays a pixmap cached from the last on-screen paint, at that paint's offset | No effect: `StatusDot` paints itself | `test_pulse_is_visible_in_the_drawn_pill`, which paints the window mid-fade first |
 | 52 | The notch stayed at its old coordinates after a resolution change, a monitor plugged in or removed, or a new primary screen | The position was computed only on expand, collapse and tab resize; no screen signal was connected | `reposition()` connected to `primaryScreenChanged`, `screenAdded`, `screenRemoved` and each screen's `availableGeometryChanged`; disconnected in `shutdown()` | `test_screen_changes.py` (35); 23 fail without the change |
 | 53 | The open panel was sized for the previous content: a longer cue was cut off, "Hide details" left a gap | `natural_height()` invalidated layouts but not the cached size each parent layout keeps for a child widget, which Qt drops only when that child's `LayoutRequest` is delivered a turn later | `natural_height()` calls `updateGeometry()` on every descendant before measuring | `test_panel_sizing.py` (8); all fail without the change |
+| 54 | Closing the window left the session capturing, with nothing on screen to stop it and the meeting row never ended (step 1 of the fix) | `closeEvent` ran `shutdown()`, which cleans up the window only; the session is stopped only after the event loop ends, and closing a `Tool` window does not end it | `closeEvent` calls `_end_capture()`, which runs `session.stop(wait=False)` and logs a failure | `test_close_ends_capture.py` (4); 3 fail without the change |
+| 55 | After a close the process stayed alive with no window and no way to reach it but Ctrl+C (step 2 of the same fix) | A `Tool` window is left out of Qt's quit-on-last-window-closed, so closing it never ended the event loop | `closeEvent` ends with `QApplication.quit()`; the close is never refused, because that cancels `quit()` | `test_close_quits.py` (8 after step 3 added three window-system cases); 7 fail without the change, the subprocess one by timing out |
+| 56 | After an un-mute whose device would not start, the session showed "listening" with the microphone closed, read the closed device once a second, and ignored a second un-mute | `set_muted(False)` cleared the mute flag before the source had started, and `_report()` inferred "listening" from that flag | An `_audio_on` flag kept by `_start_audio()` and `_stop_audio()`; `_capturing()` requires it; the mute is cleared only after a successful start; the state after a failure comes from `_resting_state()` | `test_session_state_truth.py` (3); all fail without the change |
+| 57 | A network call from the previous meeting that failed after the next meeting had started put the new meeting in "error" and showed it a toast | `_report()` asked only whether a meeting was running, not whether the failed call belonged to it | `step()` passes its run's stop event to `_report()`, which logs and drops a failure from an earlier run | `test_session_state_truth.py` (2 more); both fail without the change |
+| 58 | A mute or un-mute clicked at the instant a failed call was being reported could be overwritten: "muted" shown with the microphone live, or "listening" with it closed | `_report()` chose the state to return to and then set it, with no lock across the two | The choice and the set are one action under `_state_lock` | `test_session_state_truth.py` (2 more, the gap forced open with a second thread); both fail without the change |
+| 59 | An exception in the window's clean-up during a close left the session listening behind a hidden window (found by review of fix 54/55; no real trigger today) | `_end_capture()` and `QApplication.quit()` came after `shutdown()` with nothing to guarantee they ran | Both moved into a `finally` | `test_a_clean_up_that_raises_still_ends_capture_and_quits`; fails without the change |
+| 60 | A meeting started at the instant a previous meeting's failure was being reported was shown "Error" for a moment (found by review of fix 57; forced interleaving only) | The staleness check and the state change in `_report()` were separate actions | The whole report is one action under `_state_lock`; "stale" and "running" are read together | `test_a_meeting_started_while_an_old_failure_is_being_reported_is_left_alone`; fails without the change |
+| 61 | Tests that passed with the fix half removed (found by changing one line at a time in a scratch copy) | The first tests of the session-state fix exercised the mute flag, not the new microphone flag; the race test clicked after the choice it was meant to race | 12 tests added or reshaped, each run against the one-line change it is for | Nine one-line changes, each now failing a named test |
 
 ### Problems with tools and process
 
@@ -849,5 +1305,12 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | Pulse on the dot | 672 | 20 | `test_pulse_dot.py` |
 | Following screen changes | 707 | 35 | `test_screen_changes.py` |
 | Panel-sizing fix | 715 | 8 | `test_panel_sizing.py` |
+| Closed-window fix, step 1 | 719 | 4 | `test_close_ends_capture.py` |
+| Closed-window fix, step 2 | 724 | 5 | `test_close_quits.py` |
+| Closed-window fix, step 3 | 727 | 3 | none (`test_close_quits.py`) |
+| Session-state fix, step 1 | 730 | 3 | `test_session_state_truth.py` |
+| Session-state fix, step 2 | 732 | 2 | none (`test_session_state_truth.py`) |
+| Session-state fix, step 3 | 734 | 2 | none (`test_session_state_truth.py`) |
+| Second bug check: follow-ups to the two fixes | 746 | 12 | none (9 in `test_session_state_truth.py`, 3 in `test_close_ends_capture.py`) |
 
 The run time stayed between 3.5 and 6 seconds throughout, because nothing waits on a network, a device or a fixed sleep.

@@ -46,6 +46,7 @@ class Session:
         self._finisher: threading.Thread | None = None
         self._running = False
         self._muted = False
+        self._audio_on = False  # the source was started and not stopped since: the mic is open
         self._failures = 0
         self._started_at: float | None = None
         self._stopped_at: float | None = None
@@ -104,23 +105,30 @@ class Session:
                 return False
             self._process(chunk, run)
         except Exception as exc:
-            self._report(exc, recover=True)
+            self._report(exc, recover=True, run=run)
         return True
 
     def set_muted(self, muted: bool) -> None:
-        """Muting stops the audio source, so nothing said while muted is ever captured."""
+        """Muting stops the audio source, so nothing said while muted is ever captured.
+
+        Un-muting a running meeting takes effect only once the source has started. If it does
+        not start, the session stays muted (state "error") and the call can be made again.
+        """
         muted = bool(muted)
         with self._lock:
             if muted == self._muted:
                 return
-            self._muted = muted
             running = self._running
+            if muted or not running:
+                self._muted = muted
         if not running:
             return
         if muted:
             self._stop_audio()
             self._set_state("muted")
         elif self._start_audio():
+            with self._lock:
+                self._muted = False
             self._set_state("listening")
 
     def stop(self, wait: bool = True) -> None:
@@ -178,7 +186,7 @@ class Session:
                 stop.wait(IDLE_WAIT_SECONDS)
 
     def _capturing(self) -> bool:
-        return self._running and not self._muted and self.audio is not None
+        return self._running and not self._muted and self._audio_on and self.audio is not None
 
     def _process(self, chunk: AudioChunk, run: threading.Event) -> None:
         text = (self.transcriber.transcribe(chunk) or "").strip() if self.transcriber else ""
@@ -197,16 +205,17 @@ class Session:
         self._emit("advice", advice)
 
     def _start_audio(self) -> bool:
-        if self.audio is None:
-            return True
-        try:
-            self.audio.start()
-        except Exception as exc:
-            self._report(exc, recover=False)
-            return False
+        if self.audio is not None:
+            try:
+                self.audio.start()
+            except Exception as exc:
+                self._report(exc, recover=False)
+                return False
+        self._audio_on = True
         return True
 
     def _stop_audio(self) -> None:
+        self._audio_on = False
         if self.audio is None:
             return
         try:
@@ -214,18 +223,36 @@ class Session:
         except Exception as exc:
             self._emit("error", exc)
 
-    def _report(self, exc: Exception, recover: bool) -> None:
-        self._failures += 1
-        # A call that fails after stop() must not leave the session in "error".
-        self._set_state("error", while_running=True)
-        self._emit("error", exc)
-        if recover:
-            self._set_state("muted" if self._muted else "listening", while_running=True)
-
-    def _set_state(self, state: str, while_running: bool = False) -> None:
+    def _report(self, exc: Exception, recover: bool, run: threading.Event | None = None) -> None:
+        # One action under the state lock. stop() needs the same lock to end a meeting, so no
+        # stop, and no start after one, can land between the checks and the state changes.
         with self._state_lock:
-            if while_running and not self._running:
+            with self._lock:
+                stale = run is not None and run is not self._stop
+                running = self._running
+            if stale:
+                # `run` is the stop event the failed call started under. A newer meeting has
+                # begun since, and this failure says nothing about its microphone or its calls.
+                log.info("A call from an earlier meeting failed (%s)", type(exc).__name__)
                 return
+            self._failures += 1
+            if running:  # a call that fails after stop() must not leave the session in "error"
+                self._set_state("error")
+            self._emit("error", exc)
+            if recover and running and self._running:  # a subscriber may have stopped the session
+                # The state is chosen and set inside the lock. A mute or un-mute on another thread
+                # sets its own state after changing the microphone, so it lands wholly before this
+                # (and is read here) or wholly after (and has the last word).
+                self._set_state(self._resting_state())
+
+    def _resting_state(self) -> str:
+        """The state to return to after a failure, read from the microphone and not assumed."""
+        if self._audio_on:
+            return "listening"
+        return "muted" if self._muted else "error"
+
+    def _set_state(self, state: str) -> None:
+        with self._state_lock:
             if state != self.state:
                 self.state = state
                 self._emit("state", state)

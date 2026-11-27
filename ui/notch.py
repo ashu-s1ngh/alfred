@@ -518,9 +518,25 @@ class NotchWindow(QWidget):
         if self.hotkeys is not None:
             self.hotkeys.unregister_all()
 
+    def _end_capture(self) -> None:
+        """Stop the session when the window goes away: nothing is left on screen to stop it with."""
+        if self.session is None:
+            return
+        try:
+            self.session.stop(wait=False)
+        except Exception:
+            log.exception("Stopping the session while closing the window failed")
+
     def closeEvent(self, event):
-        self.shutdown()
-        super().closeEvent(event)
+        try:
+            self.shutdown()
+            super().closeEvent(event)
+        finally:
+            # Whatever the clean-up above did, the window is going: release the microphone.
+            self._end_capture()
+            # A Tool window does not count for Qt's quit-on-last-window-closed, so the app would
+            # stay alive with nothing on screen. Never refuse the close instead: that cancels quit().
+            QApplication.quit()
 
 
 class CollapsedView(QFrame):

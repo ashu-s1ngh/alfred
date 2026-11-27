@@ -137,9 +137,13 @@ One section per part. Each says what the part is for, how it behaves at its edge
    - in `finally`: stops the timer, restores the hook and the previous SIGINT handler, closes the window.
 6. Back in `main()`: `session.stop()` in a `finally` (the waiting form, so the meeting row is ended), then the `with` block closes the store. The return value of `app.exec()` is the exit code, normally **0**.
 
-`NotchWindow.shutdown()` is the single clean-up routine. It runs once (a flag guards it) and stops, in order: the elapsed-time clock, the toast timer, the geometry animation, the screen-change connections, the dot's pulse, the session bridge, and the manager's hotkeys. `closeEvent` and `aboutToQuit` both end there.
+`NotchWindow.shutdown()` is the single clean-up routine. It runs once (a flag guards it) and stops, in order: the elapsed-time clock, the toast timer, the geometry animation, the screen-change connections, the dot's pulse, the session bridge, and the manager's hotkeys. `closeEvent` and `aboutToQuit` both end there. It does not touch the session.
 
-There are three ways out today: Ctrl+C in the terminal, the operating system closing the window, and killing the process. Only the first two are clean. The window has no quit control.
+`closeEvent` does one thing more: after `shutdown()` it calls `_end_capture()`, which stops the session without waiting (`session.stop(wait=False)`). A closed window therefore never leaves the microphone open: the device is released at once and the meeting row is ended on the stop helper thread. If the stop raises, it is logged and the window still closes. Last, `closeEvent` calls `QApplication.quit()`. The stop and the quit sit in a `finally`, so they run even if the window's own clean-up raises: whatever else goes wrong in a close, the microphone is released. The notch is a `Tool` window, which Qt leaves out of quit-on-last-window-closed, so without that call the event loop would keep running with nothing on screen. With it, a close continues at step 5's `finally` and step 6, exactly as Ctrl+C does.
+
+The two exits meet in the same place from opposite ends. Ctrl+C calls `app.quit()`, and Qt 6 closes the windows as part of quitting, which runs `closeEvent`. A close runs `closeEvent`, which calls `app.quit()`. Either way the session is stopped, the loop ends and `main()` closes the database. `closeEvent` must never refuse the close (`event.ignore()`): a refused close cancels `quit()`, and Ctrl+C would stop working.
+
+There are three ways out today: Ctrl+C in the terminal, the operating system closing the window, and killing the process. The first two are clean. The window has no quit control of its own.
 
 ### Configuration (`core/config.py`)
 
@@ -226,8 +230,9 @@ The states and what moves between them:
 | idle or stopped | `start()` after an earlier `set_muted(True)` | muted | As above, but the audio source is not started |
 | idle or stopped | `start()` and the audio source fails | error | The meeting exists; the window notices and stops it again |
 | listening | `set_muted(True)` | muted | The audio source is stopped, so nothing is captured |
-| muted | `set_muted(False)` | listening | The audio source is started again |
-| listening or muted | a call raises inside `step()` | error, then straight back | An `error` event; the worker waits 1 second before the next chunk |
+| muted | `set_muted(False)` | listening | The audio source is started again; the mute flag is cleared only after it has started |
+| muted | `set_muted(False)` and the audio source fails | error | The session stays muted, nothing is read, and the same call can be made again |
+| listening or muted | a call raises inside `step()` | error, then back to what the microphone is doing | An `error` event; the worker waits 1 second before the next chunk. "listening" if the source is open, "muted" if muted; with neither it stays "error" |
 | any running state | `stop(wait=False)` | stopping, then stopped | Returns at once; a helper thread releases the device, joins the worker and ends the meeting |
 | any running state | `stop()` | stopped | The same work on the calling thread |
 | stopping | `start()` | | `RuntimeError`: the last meeting is still closing |
@@ -239,8 +244,12 @@ What keeps it correct while three threads are involved:
 
 - **Stop takes effect on the call.** `stop()` clears `_running`, freezes the elapsed time and sets the stop event before it returns. Only the clean-up is deferred.
 - **A result knows which run it belongs to.** `step()` remembers the stop event of the run it started in (`run = self._stop`). `start()` makes a new event for every meeting. After the slow call returns, the result is dropped unless `run is self._stop`, and advice is also dropped when `run.is_set()`. No lock is held during the network call.
+- **A failure knows its run too.** `step()` gives the same `run` to `_report()`. A call that fails after a newer meeting has started is logged by its type and dropped: it changes no state and sends no `error` event.
 - **A transcript that arrives during a mute or a stop is dropped**, because `_capturing()` is checked again after `transcribe()` returns.
-- **The error state exists only while running.** `_report()` passes `while_running=True`, so a call that fails after Stop cannot move a stopped session to "error".
+- **The state is read from the microphone, not assumed.** `_audio_on` is true from a successful `audio.start()` until the next `_stop_audio()`. `_capturing()` requires it, so the worker never reads a closed source, and `_resting_state()` uses it to choose the state after a failure. "listening" on screen therefore always means the source was started and not stopped.
+- **A failure is reported as one action.** `_report()` holds `_state_lock` from start to end. Inside it, "is this call from an earlier meeting" and "is a meeting running" are read together under `_lock`. `stop()` needs `_state_lock` to end a meeting, so neither a stop nor the start after it can land in the middle of a report.
+- **The error state exists only while running.** `_report()` sets "error" only if a meeting was running when it looked, so a call that fails after Stop cannot move a stopped session to "error". It puts the state back only if the meeting is still running then: a subscriber may stop the session from its error callback, and its "stopped" must stand.
+- **The state after a failure is chosen and set in one piece.** Inside that lock `_report()` reads the microphone (`_resting_state()`) and sets the result. `set_muted()` changes the microphone first and sets its state last, so a click during a report is either seen by the report or has the last word; it can never be overwritten by an older reading.
 - **States are announced in order.** `_state_lock` (re-entrant) is held from setting a state to the end of its callbacks. `stop(wait=False)` holds it while it starts the helper and announces "stopping", so the helper's "stopped" has to wait.
 - **Two locking rules**, written beside the locks: `_state_lock` is never taken while `_lock` is held, and it is never held across a thread join.
 
@@ -465,7 +474,9 @@ No lock is held while waiting for Groq. That is what the run token in `step()` i
 | A setting is invalid | `load_settings()` raises; `main()` returns 2 | One line naming the variable, never its value |
 | The database path is a folder, read-only, not SQLite, or from a newer version | `Store()` raises; `main()` returns 2 | One line, no traceback |
 | The microphone will not start | `AudioUnavailable`, state "error"; the window stops the session, which ends the meeting row | Toast: could not start the microphone; the button is ready again |
+| The microphone will not start again after a mute | State "error"; the session stays muted and reads nothing | Badge `● Error`, a toast, and the Privacy tab's button still reads "Resume listening"; pressing it tries again |
 | A Groq call fails (network, timeout after 30 seconds and one retry, an API error) | Caught in `step()`; `error` event; state "error" and back; the worker waits 1 second. That chunk's audio is gone; it is not retried | Toast "Session error: …" with at most 160 characters; the badge flickers to Error |
+| A call from the previous meeting fails after a new meeting has started | `_report()` sees that the call's run is not the current one; a log line, nothing else | Nothing; the new meeting is undisturbed |
 | Advice fails after the transcript was stored | The transcript stays stored and shown | The transcript line, and a toast |
 | The model replies with something that is not the requested JSON | `parse_advice()` falls back to plain lines; advice with no cue and no bullets is dropped | Either a cue made from the first line, or no change |
 | Transcription is slower than speech | The audio queue drops its oldest chunk | Nothing: a silent gap in the transcript |
@@ -475,6 +486,7 @@ No lock is held while waiting for Groq. That is what the run token in `step()` i
 | Stop is pressed during a call | `stop(wait=False)`; the result of that call is dropped | "Stopping…" on a disabled button, then "Start Listening" |
 | The app is quit during a call | `main()` calls the waiting `stop()`, which waits up to 5 seconds for the worker | The window is gone at once; the process may linger for those seconds |
 | Ctrl+C | The handler calls `app.quit()`; the wake-up timer lets it run within 200 ms | A normal quit, exit code 0 |
+| The window is closed during a meeting | `closeEvent` runs `shutdown()`, then `stop(wait=False)` (the microphone is released and the meeting row ended), then `QApplication.quit()`; `main()` waits for the stop and closes the database | The window is gone, nothing is captured, and the process exits with code 0 |
 | Any slot raises an unexpected exception | `report_unhandled()` logs the traceback and shows a toast | "Something went wrong (TypeName). ALFRED is still running." |
 | No screen is attached | `_target_rect()` keeps the position | The window stays where it was; when a screen comes back, the screen signals (`screenAdded`, `primaryScreenChanged`) re-centre it |
 | The resolution changes, a monitor is plugged in or removed, or the primary screen changes | A screen signal calls `reposition()`, which stops any running animation and moves the window at once | The notch jumps to the top centre of the primary screen |
@@ -484,7 +496,7 @@ No lock is held while waiting for Groq. That is what the run token in `step()` i
 | The process is killed or crashes | Nothing runs | Committed rows are safe in SQLite; the meeting keeps an empty `ended_at` for ever (open item) |
 | ALFRED is started twice | Two processes, two windows, one database file | Two notches on top of each other (open item) |
 
-Known defects in these paths, found by the scan of 2026-11-27 and not fixed yet, are listed in `TODO_CHECKLIST.md` §4.1 (22 items, 21 still open; the most serious open one is a closed window that leaves the session listening. The panel sized one update behind its content was fixed the same day). Where this guide says how something behaves, §4.1 says where it does not yet.
+Known defects in these paths, found by the scan of 2026-11-27 and not fixed yet, are listed in `TODO_CHECKLIST.md` §4.1 (22 items; the panel sized one update behind its content was fixed the same day, and so were the closed window that left the session listening and the session state that could be wrong after a failed call; 19 medium and low ones are open) and §4.2 (a second check the same day: 20 items, 5 fixed at once, 15 open, of which the three medium ones are a double-click that turns the microphone back on, a new meeting that shows the last meeting's content, and a deal saved again on every click). Where this guide says how something behaves, §4.1 and §4.2 say where it does not yet.
 
 ## Ground rules
 
@@ -502,6 +514,7 @@ Known defects in these paths, found by the scan of 2026-11-27 and not fixed yet,
 - **The UI states only what the code does.** Status and privacy text must match what is captured, where it goes and what is synced.
 - **Everything stays inside the repo root.** The `.venv`, pip's and pytest's temp files (`TMPDIR`) and any throwaway database for a manual start; nothing is read or created outside it.
 - **One checklist item at a time, in steps.** An item that is heavy or long is split into steps under its line in `TODO_CHECKLIST.md` and the steps are ticked as they finish. Agents are capped: at most two at once, each on its own file and reporting in at most three points, and never more than four (both set by the owner 2026-11-27; once four have been used in a session, the lead does the work alone).
+- **Lay out the choices, then wait.** A setup session edits no code. It lists the candidates for the next item with the reason for each, and the owner picks. Any next step a reply mentions goes in its own named section at the end of the reply, so it cannot be missed in the body.
 
 ## How to run it today
 
@@ -524,7 +537,7 @@ TMPDIR="$PWD/.venv-tmp" .venv/bin/python -m pip install --no-cache-dir -r requir
 rm -rf .venv-tmp
 ```
 
-`uv` is faster but keeps its cache in the home folder, so it is not used here.
+`uv` is faster but keeps its cache in the home folder, so it is not used here. Adding `--isolated` to the `pip install` line also makes pip ignore any per-user configuration file and `PIP_*` environment variables, so the install depends on nothing outside the repo but the package index (used for the `a.l.f.r.e.d-try` checkout, 2026-11-27).
 
 | Start command | Result |
 | :--- | :--- |
@@ -565,7 +578,7 @@ TMPDIR="$PWD/.pytest_cache/tmp" .venv/bin/python -m pytest -q
 
 ## Testing approach
 
-The suite is pytest plus pytest-qt and runs offline: 715 tests in 17 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
+The suite is pytest plus pytest-qt and runs offline: 746 tests in 20 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
 
 | File | What it covers |
 | :--- | :--- |
@@ -587,6 +600,9 @@ The suite is pytest plus pytest-qt and runs offline: 715 tests in 17 files (the 
 | `tests/test_screen_changes.py` | The notch follows the screen: each of the four signals re-centres it, in both states and onto a patched second monitor; a running animation is cut short; no screen, a screen added later, and nothing moving after shutdown |
 | `tests/test_panel_sizing.py` | The open panel fits its content in the same turn: the four text setters, shrinking, "Hide details", a panel expanded before its first show, and `natural_height()` on a nested card |
 | `tests/test_best_practice_audit.py` | The 2026-11-27 audit: no screen attached, Ctrl+C while Qt is idle, a failing slot under `run_app()`, the single-writer lock |
+| `tests/test_close_ends_capture.py` | Closing the window ends capture: the session is stopped without waiting, a real session releases the microphone and ends its meeting row, a failing stop does not block the close, the preview closes with no session |
+| `tests/test_session_state_truth.py` | The session's state after a failure: a failed un-mute never shows "listening", never reads the closed device and can be retried, in the session and in the window; a failure from the previous meeting's call leaves the new meeting alone; a click during a report keeps the last word |
+| `tests/test_close_quits.py` | Closing the window quits the app: stop then quit, a close arriving from the window system in three forms, the preview, `run_app()` returning on a close, a close outside the event loop, and the real `main.py` in a subprocess closed while listening |
 | `tests/test_hardening.py` | The audit fixes: plain-text labels, limits on model output, the client-safe quote summary, the privacy disclosure, private database files, the `.env` location, amount caps, quote logging |
 
 **Offscreen Qt.** `tests/conftest.py` defaults `QT_QPA_PLATFORM` to `offscreen` before anything creates a `QApplication`. No test creates its own application; pytest-qt's `qtbot` and `qapp` own it.
@@ -853,6 +869,58 @@ Step 3 is where the bug was. Qt lays out lazily: `setText()` tells the label's p
 | When to measure | In the same turn as the change | Again on the next turn | None found; a second pass would resize twice. |
 | Where | In `natural_height()` | In each setter | None; every caller is covered. |
 
+### Closing the window: stop listening first, quit second (2026-11-27)
+
+The scan found that closing the notch hid it and left the session capturing. The window is a `Tool` window, which Qt leaves out of quit-on-last-window-closed, so the event loop kept running; and the only code that stopped the session sat after the event loop, in `main()`.
+
+The fix was split, and the split is the decision worth learning from. The finding holds two problems of different weight: a microphone open with nothing on screen (harm to the user and to the other party on the call), and a process left running (untidy). The first is closed by ten lines that touch nothing else: `closeEvent` calls `_end_capture()`, which calls `session.stop(wait=False)`. The second needs `QApplication.quit()` from inside a close event, and that has to be checked against the close `run_app()` makes itself while quitting and against the preview. So the harm was removed first and alone, and the quit is a later step.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| What a close means | End the meeting | Refuse the close | A stray close ends the meeting for good. A refused close would fight the user, and the app's own close on the way out would have to be told apart and let through. |
+| Which stop | `stop(wait=False)` | The waiting `stop()` | The GUI thread never waits on a network call. The meeting row is ended on a helper thread; on a quit, `main()`'s waiting `stop()` joins that thread. |
+| Where | `closeEvent` | `shutdown()` | Two places stop the session (a close, and `main()` after the loop). `shutdown()` stays a window clean-up that is safe to connect to `aboutToQuit`. |
+| A stop that fails | Log, and close anyway | Toast or refuse | Seen only in the log. |
+
+The rule behind it: the window is the only control the user has over the microphone, so every way the window can go away has to end at `Session.stop()`. Hiding, collapsing and switching tabs do not go away; closing does.
+
+The second step added the quit, one call at the end of `closeEvent`. Its questions were about Qt, and each was answered by a probe before the line was written (the output is in the journal):
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| How to end the app | An explicit `QApplication.quit()` | Make Qt count the window (`WA_QuitOnClose`) | Every close of the notch quits the application; the window cannot be closed and reopened in one run. One quit path, the same as Ctrl+C. |
+| Ask before ending a meeting | No, quit at once | A confirmation on close | A stray close ends the meeting. A confirmation needs a refusable close, and a refused close cancels `quit()`, which would break Ctrl+C; the question belongs to a quit button (open item §1.1). |
+| Is `quit()` safe where no loop runs (tests, a second close) | Yes, measured | Guarding the call with a flag | None: a `quit()` with no loop running leaves later loops alone, and a `quit()` inside a quit is harmless. |
+
+The third step asked whether a close that the operating system starts takes the same road. Such a request reaches Qt as a close event for the native window (Alt+F4) or as a quit request for the application (the Dock's Quit, `⌘Q`). Both were sent by hand in tests and both end in `closeEvent`, so nothing in the code had to change. What stays unproven is whether each system really sends its request to a frameless `Tool` window; that needs a person, real Windows and a real display, and is an open manual check in `TODO_CHECKLIST.md` §3 with the steps written out. If a system sends nothing, the notch stays on screen with its Stop button, which is the safe way to fail.
+
+### The session's state: read it, do not infer it (2026-11-27)
+
+The badge, the pill and the footer all draw the session's state, and "listening" is a promise about the microphone. The scan found the promise could be broken after a failure. The first case: an un-mute whose device would not start left the session shown as "listening" with the microphone closed.
+
+The root was one line of reasoning in two places: *if the session is not muted, the microphone is on*. `set_muted(False)` cleared the mute flag before it knew the device had started, and `_report()` picked the state to return to from that flag. The fix replaces the inference with a fact. `_audio_on` is set where the source is started and cleared where it is stopped, and everything that used to ask "muted?" when it meant "is the microphone open?" now asks the flag.
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| Where the fact lives | A flag in `Session`, beside the two calls that change it | A new method on every audio source | The flag knows what the session asked for, not what the hardware did afterwards. A device unplugged mid-meeting is still "open" until a read fails. |
+| After a failed un-mute | Stay muted, show "error" | Become un-muted | The next meeting also starts muted if the user stops instead of retrying. In return the button that failed is the button that retries. |
+| Which state to return to after a failed call | The one the microphone is in; "error" if it is neither open nor muted | Always "listening" or "muted" | A session can now rest in "error" while running, until the user acts. That is the truth in that case, and the window already treats "error" as a running state with Stop available. |
+
+A rule worth keeping from it: a status shown to the user should be computed from the thing it describes, at the moment it is shown, and not from a second variable that usually agrees with it.
+
+The second case was about *whose* failure it is. Stop waits 5 seconds for the worker and a network call can hang for 30, so a call from one meeting can fail inside the next. The session already marked every result with the run it came from and dropped the stale ones; failures had been left out of that rule. Now `_report()` takes the run as well. The decision inside it was how wide to draw "stale": a failure from an earlier meeting is dropped; a failure that arrives after Stop with no new meeting is still reported, because that is a separate open item with a test that describes today's behaviour, and changing it belongs to that item.
+
+The third case was about *when*. The report read the microphone and then set the state, and a click on the mute button could run in between and be overwritten by the older reading. The two moves now happen under the state lock. The interesting choice was how little to lock:
+
+| Question | Chosen | Turned down | Cost of the choice |
+| :--- | :--- | :--- | :--- |
+| What to make indivisible | The report's read-and-set only | Mute, un-mute and report all under one lock | Correctness rests on an ordering rule instead of a big lock: *whoever changes the microphone sets the state afterwards*. Break that rule in a new method and the race is back. The rule is in a comment at the lock. |
+| Proving a race is gone | A test that forces the bad order with a second thread | Repeating a normal test many times | The test reaches into a private method. A race test that passes by luck proves nothing, so the reach is worth it. |
+
+A review later the same day tightened two of these. The report is now locked from its first line to its last, not only around the final read-and-set, after a forced interleaving showed a meeting started mid-report could still be flashed "Error"; and the flag `_audio_on`, the heart of step 1, got tests of its own after the reviewer showed that six one-line changes to it went unnoticed by all 734 tests.
+
+Taken together the three cases gave the session one sentence it can now keep: the state it reports after a failure is read from the real microphone, for the meeting the failure belongs to, in a single locked action.
+
 ## How the project was built
 
 The order of work is itself something to learn from. The dated detail is in `PROJECT_JOURNAL.md`; this is the shape.
@@ -868,6 +936,8 @@ The order of work is itself something to learn from. The dated detail is in `PRO
 9. **Look at what the user will see.** Offscreen renders caught what assertions did not: the missing dot in the pulse work.
 10. **Audit the documents too.** Reading every source file against these three files found decisions that were never written here, counts that had never been broken down, and 25 gaps with no item.
 11. **Split the item, cap the helpers.** From the screen-change work onwards an item is written into the checklist as steps before it is started, at most two agents work on it at once (one on the code, one on the tests, against one contract; four is the cap, after which the lead works alone), and the lead reads both diffs, runs the suite and smoke-starts the app before reporting.
+12. **Fix a finding one reproduced case at a time.** The closed-window fix was split by harm (stop listening, then quit, then the operating system's own close); the session-state fix by the scan's three reproductions (a failed un-mute, an old meeting's call, a click during a report). Each step had its own failing tests first, its own suite run and its own entry in these files, and each report said what was still wrong.
+13. **Review the fix, and test the tests.** After the two fixes, one agent reviewed them and another hunted through the rest of the code. The reviewer's sharpest tool was mutation: change one line of the fix in a scratch copy and see whether any test fails. Six changes to the new microphone flag failed nothing, so the tests were not yet evidence for the fix. Each such change now has a named test, and the lead ran the changes again to see them fail.
 
 What has never been done, and so cannot be claimed: a run on Windows, a run with a real microphone or a real Groq key, a look at the notch on a real display, a packaged build, CI.
 
@@ -961,3 +1031,26 @@ What has never been done, and so cannot be claimed: a run on Windows, a run with
 86. **Reproduce with a table before touching the code, and try each candidate fix against it.** The probe printed "panel N needs M" after each change. It showed the bug was not one clipped label but every measurement being one step late, and it let two fixes be compared in a minute: delivering the queued layout events fixed every row but one (the panel expanded before its first show), dropping the cached sizes fixed them all. The table then became the tests.
 87. **Invalidating a layout does not invalidate what its parent remembers about it.** In Qt each layout item caches its widget's size. `QLayout.invalidate()` clears the layout's own arithmetic; `QWidget.updateGeometry()` is what tells the parent to forget the child's size. To measure a tree in the same turn you changed it, call the second on every widget below.
 88. **Check a number before writing it down.** The first draft of these notes said the fix walks "about 150 widgets"; counting them gave 36. A guessed figure in a document is a small bug of its own, and it takes one line to count.
+89. **A fix lives where it was committed and pushed, nowhere else.** A fresh clone of `origin/main` showed `closeEvent` still two lines long, although the notes say the closed-window bug was fixed the same day in another checkout: that fix was a local commit and never pushed. Before choosing what to do next, read the code in the tree you are in; and when a fix matters, pushing it is part of finishing it. The same session changed how the next item is chosen: once a scan has listed defects, rank by harm to the user first and by list order second.
+90. **Split a fix where the harm ends, not where the code ends.** "Closing the window leaves ALFRED running and listening" is two problems: listening is the harm, running is the mess. Stopping the session on close was ten lines with no side effects; quitting the app from a close event has more to check. Doing the first alone made the app safe one session earlier, and the checklist says in words what is still wrong, so the half-done state misleads no one.
+91. **Clean-up of a window is not clean-up of what the window controls.** `shutdown()` stopped seven things, all of them the window's own (timers, animation, signals, bridge, hotkeys), and looked complete. The session was injected from outside, so nothing in the window felt responsible for it. When an object is handed a thing that can keep running, decide in writing who stops it on each way out.
+92. **Write the test, watch it fail, and read how it fails.** Before the fix, the real-session test failed twice over: its own assertion, and the suite's guard against leaked threads, which caught the worker still running. That second failure was the bug stated in other words, a thread still capturing after the window had gone, and it came for free from a guard written a day earlier for another reason.
+93. **Ask the framework before you trust your picture of it.** Four things about `QApplication.quit()` were unclear: called with no loop running, called inside a quit, called from a close that is then repeated, and met by a window that refuses. A 30-line script answered all four in a second, and one answer was a surprise: closing a window that is already closed delivers no close event, which made a sentence written an hour earlier in the journal wrong. The sentence was corrected in place with a dated note; a journal that hides its mistakes teaches less.
+94. **A test that times out can be the clearest failure there is.** Before the fix the subprocess test did not fail an assertion; it waited 20 seconds and was killed, because the app never exited. Give such a test a short timeout of its own, and read a timeout as a result, not as a nuisance.
+95. **Two ways out should be one path.** Ctrl+C quits and thereby closes the window; a close now quits. Because both run the same `closeEvent` and the same `finally` blocks, there is nothing to keep in step, and the old Ctrl+C tests guard the new close path too.
+96. **When a check needs hardware you do not have, test the nearest thing and write down the rest.** "Does Alt+F4 reach the window" cannot be run without Windows. What can be run is the event Qt receives when it does: a close event sent to the native window, a quit request sent to the application. That moves the unknown from "does our code handle it" (now proven) to "does the system send it" (one manual item, with the steps and the four things to look for). A manual check written as steps gets done; one written as "check on Windows" does not.
+97. **Know how each failure fails.** If Windows never offers Alt+F4 to this window, the notch stays visible with its Stop button. If the fix were missing, the notch vanished and kept listening. Both are "the close did not work", but only one hurts anyone. When something cannot be verified, work out which way it breaks, and make sure it is the visible way.
+98. **Two variables that "always agree" will one day disagree.** "Not muted" and "microphone open" were the same thing on every path anyone had tested, so the code used one for the other. A device that refused to start separated them, and the screen said "listening" over a closed microphone. When a second fact is needed, store it where it changes; do not derive it from a neighbour.
+99. **Change the flag after the thing it describes has happened.** `set_muted(False)` set "un-muted" and then tried to start the device. Reversing the two lines is most of the fix: a failure now leaves the flags describing the world as it is, and the retry works without a special case.
+100. **Give a test double the one property the bug is about.** The existing audio double counted `start()` and `stop()` calls, and every test that used it passed. The new one has a single `open` attribute and refuses reads while closed, and with it the bug shows as `reads of closed mic 1` in the first run. A double that cannot be in the wrong state cannot show you the wrong state.
+101. **A rule applied to results must be applied to failures.** Late transcripts and late advice were dropped by checking the run they came from. A late exception took another road, through `except`, and nobody had put the check on that road. When you add a guard, list every way out of the guarded code, the error path included.
+102. **A failing old test is a question, not an obstacle.** The first version of this step also silenced failures that arrive after Stop, and an existing test went red. It could have been edited to match. Reading it showed it described a behaviour that has its own open item, so the change was narrowed and the test left as it was. Change a test only when you have decided the behaviour it describes should change, and then say so.
+103. **Read-then-write is two steps, and another thread fits between them.** `self._set_state(self._resting_state())` looks like one line, but the argument is worked out before the lock inside `_set_state` is taken. Any "look at the world, then record what you saw" needs one lock around both, or what gets recorded can be older than what is already there.
+104. **Force a race; do not wait for it.** The gap was microseconds wide and no ordinary test would ever land in it. Wrapping the method at the gap and making the competing call from a second thread, with a short join, turned "might happen once in a million" into "fails every run". Running it the other way round then found a second wrong outcome nobody had reported.
+105. **A small lock needs a written rule.** Locking only the report works because every other writer changes the microphone first and announces the state last. That is a convention, not something any tool checks, so it is written beside the lock and in this guide. An unwritten invariant lasts until the next person adds a method.
+106. **Tests that fail before the fix are not yet tests of the fix.** All three failed-un-mute tests failed on the old code and passed on the new, and still none of them touched the flag the fix introduced: they passed because of a different line in the same change. "Red before, green after" proves the change as a whole does something. Only removing one line at a time shows which lines the tests are holding up.
+107. **Put the thing that must happen in a `finally`.** The close fix did the right four things in the right order, and the two that mattered (release the microphone, quit) came last, after two that could in principle raise. Order is not a guarantee. When one step of a sequence is the reason the sequence exists, it goes where an exception cannot skip it.
+108. **Lock the whole decision, not its last step.** Step 3 locked "read the microphone and set the state". The check before it, "is this failure from an earlier meeting", stayed outside, and a start could slip between that check and the change. A decision is everything from the first thing you look at to the last thing you write.
+109. **A race test must make its move where the race is.** The first version of the click test fired the click inside the function that sets the state, after the state had been chosen, so it could not catch code that chose too early. The move has to be made at the read, not at the write.
+110. **Fix what is yours, list what is not.** The check found 20 things. Five were flaws in the day's own fixes and were closed at once, because a fix with a known hole is not finished. Fifteen were older bugs or choices about behaviour; fixing them unasked would have turned a check into a rewrite and taken the choice of what matters most away from the owner. They went into the checklist with their evidence.
+111. **Tell a helper every rule, with examples.** The hunting agent was told to stay inside the repo and still passed `/dev/null` as a database path and once ran the system Python. Neither did harm, and it reported both itself. "Stay inside the repo" was the rule as I understood it; the prompt should also have said "that includes paths you pass to the program under test, and the interpreter you run".
