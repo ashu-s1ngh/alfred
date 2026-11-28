@@ -46,14 +46,189 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 33 | 2026-11-27 | Levers carried into the next meeting, step 1 of 3 (§4.3 medium, scan finding F5) | A new meeting unticks every trade lever; Save Deal stores the agency's price, not the last client's | 829 | in `7cbd97c` |
 | 34 | 2026-11-27 | Levers finding, step 2 of 3: the Smart Quoter | A new meeting empties the Smart Quoter; the copied summary holds no old quote. The ratings question closed by the owner ("leave it") | 832 | `7cbd97c` |
 | 35 | 2026-11-27 | New checkout set up (`alfred-dev`) | A fresh environment, a proven baseline, rows 31 to 34 found committed, the open steps laid out as candidates | 832 | none (documents only) |
-| 36 | 2026-11-27 | Tall panel, step 2 of 3 (§4.1 medium) | Each tab scrolls inside the capped window; no scroll bar when it fits; a long word no longer widens the tab | 848 | not committed |
-| 37 | 2026-11-27 | Levers finding, step 3 of 3 (§4.3 medium, closed) | One test over every control on the tabs and the pill; no code changed | 849 | not committed |
-| 38 | 2026-11-27 | Meeting end not retried at quit, step 1 of 2 (§4.3 low, scan finding F8) | The stop made at quit waits for the stop under way, then retries the failed end | 850 | not committed |
-| 39 | 2026-11-27 | Tall panel, step 3 of 9 (§4.1 medium): the opening bounce | The old step 3 cut into seven; the opening no longer carries a capped or nearly full panel below the screen | 862 | not committed |
+| 36 | 2026-11-27 | Tall panel, step 2 of 3 (§4.1 medium) | Each tab scrolls inside the capped window; no scroll bar when it fits; a long word no longer widens the tab | 848 | in `f9993e1` |
+| 37 | 2026-11-27 | Levers finding, step 3 of 3 (§4.3 medium, closed) | One test over every control on the tabs and the pill; no code changed | 849 | in `f9993e1` |
+| 38 | 2026-11-27 | Meeting end not retried at quit, step 1 of 2 (§4.3 low, scan finding F8) | The stop made at quit waits for the stop under way, then retries the failed end | 850 | in `f9993e1` |
+| 39 | 2026-11-27 | Tall panel, step 3 of 9 (§4.1 medium): the opening bounce | The old step 3 cut into seven; the opening no longer carries a capped or nearly full panel below the screen | 862 | in `f9993e1` |
 | 40 | 2026-11-27 | Recommendations put on the list (no code changed) | Eight recommendations in checklist §6: seven point at lines already open, one is new; commits are not a focus | 862 | none (documents only) |
-| 41 | 2026-11-27 | Tall panel, step 4 of 9 (§4.1 medium): the scroll position | A tab always opens at its top: on opening the panel, on a tab switch, in a new meeting | 867 | not committed |
+| 41 | 2026-11-27 | Tall panel, step 4 of 9 (§4.1 medium): the scroll position | A tab always opens at its top: on opening the panel, on a tab switch, in a new meeting | 867 | `f9993e1` |
 | 42 | 2026-11-27 | Documents checked; screen awareness written down (no code changed) | The three files agree with the code and the counts; a new feature in checklist §2.11, 13 open lines, 3 of them the owner's decisions | 867 | none (documents only) |
 | 43 | 2026-11-27 | Screen awareness: the three decisions taken (no code changed) | Key `Ctrl+Shift+K`; a look is a cue or context for advice; off until switched on, then automatic in meetings. Written down, not built | 867 | none (documents only) |
+| 44 | 2026-11-28 | New checkout set up (`alfred-main`) | A fresh environment, a proven baseline, rows 36 to 43 found committed, the open steps laid out as candidates | 867 | none (documents only) |
+| 45 | 2026-11-28 | Meeting end not retried at quit, step 2 of 2 (§4.3 low, scan finding F8, closed) | Two tests that take a quit while listening through the real window and `main()` with a failing store; no source file changed | 869 | not committed |
+| 46 | 2026-11-28 | Best-practice alignment, second round: step 1 of 10, the plan and the tools (no code changed) | Checklist §7: ten steps; the Context7 and Semgrep MCP servers found signed out, a working path proven for each | 869 | none (documents only) |
+| 47 | 2026-11-28 | Best-practice alignment, step 2 of 10: the Semgrep scan (no code changed) | 405 rules over the application code: no defect, one false positive, no secret; the scanner itself checked with seven seeded faults; `SEMGREP_SCAN_2026-11-28.md` | 869 | none (documents only) |
+| 48 | 2026-11-28 | Hourly routine: the suite and the Semgrep scan (asked by the owner; no code changed) | A routine in this chat every hour at :51; first run by hand: 869 passed, the scan at its baseline of one false positive | 869 | none (documents only) |
+| 49 | 2026-11-28 | Best-practice alignment, step 3 of 10: lint and type baseline (no code changed) | ruff and mypy find no defect; 87 standard findings read; a proposal for which rules to adopt; `LINT_TYPE_BASELINE_2026-11-28.md` | 869 | none (documents only) |
+| 50 | 2026-11-28 | Lint proposal accepted; step 1 of 7: the ruff settings (§4) | `[tool.ruff]` in `pyproject.toml`: standard and security rules at 110 columns; nothing fixed yet, 67 findings to clear | 869 | not committed |
+| 51 | 2026-11-28 | Best-practice alignment, step 4 of 10: the Groq calls (no code changed) | The default advice model was retired for ordinary keys in August; 12 findings, 2 new lines; `GROQ_CALLS_REVIEW_2026-11-28.md`. An agent started on a testing manual | 869 | none (documents only) |
+
+## 2026-11-28 — Three requests in one message: the lint settings, the Groq calls, and an agent for a testing manual
+
+The owner wrote: "okay go on with ur recommendation, also move on to next Best practices. start an agent that makes a testing manual for a developer to test each and every feature and see if everything works, mention whatever tests that can Be automated, and what requires manual testing. cover all the edgecases." Three things were asked for by name, so one small step of each was done; the rule of one step at a time was applied inside each, not across them.
+
+### 1. The lint proposal is accepted; step 1 of 7, the settings (checklist §4)
+
+- **The decision.** "Your recommendation" answers a proposal that had one recommendation (lesson 166), so it is recorded as decided: ruff's standard and security rules at 110 columns, no formatter for now, mypy on `core/` first, the routine and CI afterwards. The work is seven steps under §4 "Linting, formatting and type checking".
+- **What was changed.** `pyproject.toml` only, a `[tool.ruff]` section: `line-length = 110`, `target-version = "py312"`, `extend-select = ["S", "E501"]`, and for `tests/*` the rules `S101`, `S105` and `S603` allowed, each with its reason in a comment. No file was fixed. ruff is not added to `requirements-dev.txt` yet: it still runs from the tools folder, and becomes a dependency in step 7, when a clean run means something.
+- **Checked.** `ruff check .` without any flag reads the settings (`--show-settings`: line length 110, target 3.12) and reports 67 findings, 39 in the application and 28 in the tests; the baseline's flags give the same 67. No `.ruff_cache` folder was written (`--no-cache`). No test reads `pyproject.toml` (`grep`), and the suite passes: 869 in 10.5 seconds.
+- **A count corrected.** The proposal said 69. That figure allowed only `assert` in the tests; the proposal's own wording also allowed the fake key and the child process, which are 2 findings. The report and the checklist now say 67.
+
+### 2. The Groq calls beside Groq's documentation (checklist §7, step 4 of 10; no code changed)
+
+- **How.** `GroqAdvisor` (`core/llm.py`) and `GroqTranscriber` (`core/stt.py`) were read, then Groq's pages on deprecations, models, rate limits, structured outputs and speech to text, and the `groq-python` README, by web fetch. Two parameter names were looked up through Context7's HTTP API (`/websites/console_groq`), the path proven in step 1. Nothing was sent to Groq.
+- **The finding that matters (G1).** `DEFAULT_LLM_MODEL = "llama-3.3-70b-versatile"`. Groq shut that model down for free and developer-tier keys on 16 August 2026 and lists it as an enterprise model. With a normal key the first real call would show a transcript and no advice. The line "Confirm the default model IDs" had been open since phase 1; the suite could never have noticed, because every call in it goes to a fake client that accepts any model name. Groq's replacement is `openai/gpt-oss-120b`. Not fixed in this step: a reading step changes no code, and which model to default to is a choice with a cost (the 20B model is cheaper and faster).
+- **What is followed.** An explicit 30-second timeout and one retry where the SDK's defaults are 60 seconds and two; 16 kHz mono WAV, which is what Groq converts audio to and recommends for latency; the key read from the environment and removed from error messages.
+- **What was already on the list, now with the facts.** JSON output is `response_format`, and on the GPT-OSS models a strict schema is guaranteed; the reply limit is `max_completion_tokens`; the language hint "will improve accuracy and latency". The request arithmetic was worked out: 12 transcriptions and 12 advice requests for each minute of speech, about 13,000 tokens a minute (the system prompt is 3,205 characters, estimated at 800 tokens), against published limits as low as 30 requests and 8,000 tokens a minute and 1,000 advice requests a day, which is 83 minutes of speech. Groq's two pages give different limits; both are in the report.
+- **Two new lines.** Chunks shorter than 10 seconds are billed as 10, and the default is 5 (§2.3). A failure that cannot pass (a wrong key, a retired model) is treated like one that may, so it repeats about 12 times a minute for the whole meeting (§2.4).
+- **Trade-off recorded.** The step stayed read-only although G1 is a one-line change, so that the owner chooses the model and the fix gets its own test and its own entry.
+
+### 3. An agent writes the testing manual
+
+- **Started, not finished.** A background agent was briefed to write `TESTING_MANUAL.md` at the repo root: every feature from the code, what is automated (by test file), what could be and is not, what needs a person, and the edge cases. It writes that one file, edits no other tracked file, uses no network, microphone or key, and keeps its scratch files in an ignored folder. Its result is checked before it is reported, and gets its own entry.
+
+### Status at the end of the session
+
+- **Code changed:** `pyproject.toml` (settings only). New file: `GROQ_CALLS_REVIEW_2026-11-28.md` (untracked). **Suite:** 869 passed.
+- **Checklist totals:** 217 done and 185 open, of 402 (two new open lines from the Groq review). §7 at step 4 of 10; the lint line at step 1 of 7.
+- **Running:** the hourly routine, and the testing-manual agent.
+- **Not verified:** anything against Groq itself. The model's retirement is taken from Groq's two pages.
+
+## 2026-11-28 — What a linter and a type checker say today (checklist §7, step 3 of 10; no code changed)
+
+The owner said: "go on with the Best practices." One step: the baseline. The tables are in `LINT_TYPE_BASELINE_2026-11-28.md` at the repo root.
+
+- **The tools.** ruff 0.17.6 and mypy 2.4.1 in `.pytest_cache/tools/lint-venv`, beside the Semgrep environment (the tools folder is now 441 MB, ignored). ruff ran with `--no-cache --isolated`, so it wrote nothing and read no setting from outside; mypy kept its cache in the tools folder and found PyQt6 through `--python-executable .venv/bin/python`. The repo has no lint setting at all: nothing in `pyproject.toml`, no config file.
+- **Measured first: the line length.** The code is written to 110 columns: 303 lines of the application are over 88, 14 over 110, one over 120. Running a linter at its default of 88 would have reported the style, not the code.
+- **ruff.** Its standard rules: 26 findings in the application and 28 in the tests. All 54 were read. The largest group is twelve `except Exception`, each at a boundary (a third-party call, the worker loop) and each reporting, logging or re-raising without the key; one returns silently and is already on the list (`_last_error()`, §4.1 low). Five strings joined inside a tuple are SQL split over two lines, intended. Five lambdas in tests use a loop variable and are called before the loop moves on. The security rules add nothing in the application. With 26 rule families switched on the numbers are 149 and 1,686, of which 1,350 are `assert` in tests; that run shows which families are noise here (argument style, boolean parameters, exception messages) and is not a to-do list.
+- **The formatter.** `ruff format --check` at 110 columns: 37 of 48 files would be rewritten, 1,523 changed lines. The style is consistent and hand-made.
+- **mypy.** Standard mode: 30 errors in the application. Fourteen are one fault outside the project: PyQt6 6.12.1's stub declares `pyqtSignal`'s `arguments` with no default (`QtCore.pyi` line 43), so every signal declaration is an error. Three are the optional packages, two are `ctypes.windll` on a Mac (`--platform win32`: 28). The other eleven were read one by one and none is a fault: the check is there, in a helper or a flag where the checker does not look. `--strict`: 291, nearly all missing annotations in `ui/`.
+- **Debugging step: a number that was not what it said.** mypy on `tests/` printed 33 errors. Thirty of them are the application's own, reported again because the tests import it; the tests have three. The first draft of the report said "33 errors in the tests" and "119 findings read"; both were corrected to 3 and 87 before the report was finished (lesson 178).
+- **The proposal, not acted on.** ruff's standard rules plus security at 110 columns (69 findings to start from, 13 automatic); no formatter for now; mypy on `core/` only; the routine and CI after that. It is the owner's call and is written under checklist §4 "Linting, formatting and type checking". Trade-off behind it: every rule switched on is a cost paid on each later change, so the set is the one whose findings were worth reading today, and the formatter is left out because its one-time cost (a diff in three files of four) buys no fix.
+
+### Status at the end of the session
+
+- **Code changed:** none. New file: `LINT_TYPE_BASELINE_2026-11-28.md` (untracked). The suite was not rerun by hand; the hourly routine runs it.
+- **Checklist totals:** unchanged, 217 done and 183 open, of 400. Step 3 of the §7 line is ticked.
+- **Waiting on the owner:** the proposal. It does not block step 4.
+
+## 2026-11-28 — An hourly routine for the suite and the scan (asked by the owner; no code changed)
+
+The owner asked for a scheduled automation "with the tests and whatever", one run now, one-hour interval.
+
+- **What it runs.** The full pytest suite (offscreen, `TMPDIR` in `.pytest_cache/tmp`, a 300-second limit so a hang cannot outlive the run, `faulthandler_timeout=120`), then the Semgrep scan of `main.py`, `core/` and `ui/` with the wide rule sets of step 2 plus the secrets set, if the tool is still in `.pytest_cache/tools/`; if that folder was deleted the scan is skipped, not reinstalled.
+- **What it may do.** Read only: no edit, no fix, no install, no commit, nothing outside the repo. The commands are written out in the routine's prompt, so it depends on no scratch script.
+- **When it speaks.** Only when a test fails or errors, or the scan shows anything beyond its baseline, the one recorded false positive in `_importable()` (`core/session.py`). A passing hour is silent and writes nothing, so the living files do not grow by a line an hour (R7). The test count is not compared with a fixed number, because it grows with the work.
+- **The run made now (02:51 Pacific).** 869 passed in 10.3 seconds, exit code 0. Semgrep: exit code 0, 18 files, 0 scan errors, 1 finding, the baseline one.
+- **The schedule.** `51 * * * *` Pacific time, routine `d6dedc6e321d5ca4c8c3a24a59fb37d6`, next run 03:51. It lives in this chat, needs the workspace online, and expires after 7 days unless renewed.
+- **Trade-off, from problem 51 and lesson 38.** Three earlier routines were set up and removed, because a local schedule costs a run every time and has no owner once the chat is left. This one is the owner's explicit request and is quiet unless something breaks. It checks one machine only; hosted CI on macOS and Windows (§3, R6) is still the open item it does not replace. The scan needs the network for its rules; a registry that cannot be reached is to be reported as a tool problem, not a finding.
+
+### Status at the end of the session
+
+- **Code changed:** none. **Suite:** 869 passed. **Checklist totals:** unchanged, 217 done and 183 open, of 400.
+- **Running:** the routine above, and nothing else.
+
+## 2026-11-28 — Semgrep finds nothing, and why that can be believed (checklist §7, step 2 of 10; no code changed)
+
+The owner said: "complete the Best practices, one step at a time." One step was done, the scan. The full account is `SEMGREP_SCAN_2026-11-28.md` at the repo root.
+
+- **The tool.** Semgrep 1.187.0 from PyPI, in its own environment at `.pytest_cache/tools/semgrep-venv` (68 packages; the folder is 313 MB and ignored by git). The project's `.venv` was not touched. `HOME`, the two XDG folders, `SEMGREP_SETTINGS_FILE` and `TMPDIR` all point inside `.pytest_cache/tools/`, and after the runs Semgrep's `.semgrep` and `.cache` folders and `settings.yml` are there and nowhere else. `--metrics=off` and `--disable-version-check` on every run. The rules come from the Semgrep registry over the network; the code does not leave the machine. It runs on Python 3.15.2, which step 1 had left unverified.
+- **Run 1, as planned.** `p/python`, `p/security-audit`, `p/secrets` on `main.py`, `core/`, `ui/`: 236 rules, 18 files (all that `git ls-files` lists there), 0 findings.
+- **Debugging step: is zero true?** A clean result says as much about the scanner as about the code (problem 45: green results gave false confidence twice). A scratch file with seven faults went through the same rule sets. Five were found; both lines of SQL built from a string were missed. So the planned sets could not have found string-built SQL in `core/store.py` had there been any.
+- **Run 2, wider.** `p/default`, `p/owasp-top-ten`, `p/bandit`, `p/sql-injection`, `p/command-injection`: 405 rules, all seven seeded faults found, and on the application code 1 finding.
+- **The one finding, read.** `non-literal-import` at `core/session.py:335`: `importlib.import_module(name)` inside `_importable()`. The rule fears that untrusted input picks the module. `grep` shows two callers, both on line 323 of the same file, with the literals `"groq"` and `"sounddevice"`. False positive; nothing changed and no line added to the checklist. Replacing it with `importlib.util.find_spec` would silence the rule and lose the reason for the import, which is to learn whether a native library is missing.
+- **Run 3, secrets everywhere.** The whole repo: 33 files scanned, 0 findings. Comparing the scanned list with `git ls-files` showed what was left out: the picture, and all 30 files of `tests/`, which Semgrep ignores by default.
+- **Run 4, the tests.** A copy of `tests/*.py` in a folder not named `tests` (deleted afterwards): 31 findings, 30 of them "assert used" and one `import subprocess` in `tests/fakes.py`; no secret.
+- **By hand.** The same patterns were searched for with `grep`: no `subprocess`, `eval`, `exec`, `pickle`, `yaml`, `tempfile`, `hashlib`, `random`, `ssl`, `urllib` or `requests` in the application code; every SQL statement in `core/store.py` is a literal with `?` parameters.
+- **What the result is worth.** It rules out a class of well-known faults, cheaply, and it would catch one being added later. It does not touch the faults this project actually has on its list, which are about behaviour and privacy; the three scans by reading found those. Trade-off noted for the triage step: the community edition matches patterns in one file; cross-file analysis and more rules need a Semgrep login.
+
+### Status at the end of the session
+
+- **Code changed:** none. New file: `SEMGREP_SCAN_2026-11-28.md` (untracked). The suite was not rerun (869 passed two entries below).
+- **Checklist totals:** unchanged, 217 done and 183 open, of 400. Step 2 of the §7 line is ticked; no finding became a line.
+- **Left on disk:** `.pytest_cache/tools/` (the Semgrep environment, the JSON results and logs of the four runs, the seeded file). It can be deleted; the report has the command to rebuild it.
+- **Not verified:** nothing about dependencies (step 8); no rule beyond the community registry.
+
+## 2026-11-28 — Best practices, second round: the plan and the tools (checklist §7, step 1 of 10; no code changed)
+
+The owner asked: "add any relevant mcp or research, to align the codeBase with the Best practices." Two MCP servers had just appeared in the session, Context7 (library documentation) and Semgrep (static analysis). The request is many tasks, so by the owner's rule it was cut into steps on the checklist and only the first was done.
+
+- **What was already done.** The first round is in the walkthrough under "Researched practices": pytest-qt, SQLite connections and WAL, packaging (2026-11-26), and an audit against the official Python, Qt, PyQt6 and SQLite pages with four fixes and `tests/test_best_practice_audit.py` (2026-11-27, row 7). Read again before planning, so the new steps start where that round stopped (lesson 160).
+- **The MCP servers.** Both are configured in Ink and signed out, with no tools to call. Ink also reports "error sending request" for both, the message problem 42 recorded for Context7 on 2026-11-26. Checked from the shell: `https://mcp.context7.com/mcp` answers a plain GET with 405 and `https://mcp.semgrep.ai/mcp` with 401, so both servers are up and the second wants a login. The sign-in was not started: it would pause the turn for the owner, and each server has another path to the same service.
+- **The paths that work.** Context7's HTTP API needs no key: `https://context7.com/api/v1/search?query=pyqt6` returned the PyQt6 entry (the Riverbank pages, 53,329 snippets). Semgrep is also a command-line tool on PyPI: `pip install --dry-run semgrep` resolves on Python 3.15.2 (several dozen packages). It was not installed and not run; that is step 2. `ruff`, `mypy`, `bandit` and `pyright` are not on the machine's path and not in `.venv`.
+- **No other server added.** Documentation and code scanning are the two kinds of tool this task needs, and those two servers are them. Adding more would add sign-ins and nothing to read.
+- **Decisions written into §7.** A tool goes into an ignored folder inside the repo, never into the project's `.venv`, which stays exactly `requirements-dev.txt` (a scanner's several dozen packages would otherwise sit beside PyQt6 and blur what the app needs). Its settings, cache and temp files stay in the repo and it sends no metrics. A scan or reading step changes no code. Every finding is looked up on the list first. Every fix is a later step with a test.
+- **The ten steps.** 1 the plan and the tools (done). 2 Semgrep scan. 3 lint and type baseline. 4 the Groq calls. 5 audio capture. 6 the window: accessibility, focus, high-DPI. 7 security and privacy of an LLM app. 8 project metadata and dependencies. 9 triage. 10 close. Steps 3 to 6 overlap lines already open (§4 linting, §2.4 and R4, F12, §1.8 and tall panel step 6); they are pointed at, not repeated.
+- **Trade-off.** Reading documentation area by area is slower than one sweep by several agents, which is how the first scan was done. It keeps each turn small enough to check, which is the owner's rule, and it lets a finding be compared with the list while there are few of them.
+
+### Status at the end of the session
+
+- **Code changed:** none; the suite was not rerun (869 passed in the entry below).
+- **Checklist totals:** 217 done and 183 open, of 400 (one new open line, §7; its steps are not counted).
+- **Not verified:** that Semgrep runs on Python 3.15.2 (only that pip resolves it), and Context7's limits without a key (one request was made).
+- **Waiting on the owner, not blocking:** signing in to the two MCP servers in Ink, if they are to be used in place of the two paths above.
+
+## 2026-11-28 — The quit, taken the way a user takes it (checklist §4.3 low, F8 step 2 of 2; tests only)
+
+The owner said to go on, and to cut a task that is too large into small ones on the checklist and do one at a time. The first candidate of the setup below was small enough for one turn and was done whole; the other two were not started.
+
+- **What was missing.** Step 1 (row 38) made `Session.stop(wait=True)` retry a failed meeting end after it has waited for the stop under way. Its test drives the session: `stop(wait=False)`, then `stop()`. A quit is those two calls made by two files: `closeEvent` in `ui/notch.py` (through `_end_capture`) and the `finally` in `main()`. No test made them from there with a store that fails, so either call could be removed without a test about a failed end noticing.
+- **What was built.** A fixture and two tests at the end of `tests/test_store_failure_visible.py` (9 to 11 tests). `quit_while_listening` runs the real `main()`: real settings from the environment, a real `Store` on a temp file, a real `Session` with the fake microphone (through `core.session.build_session`), and `ui.notch.run_app` replaced by a function that builds the real `NotchWindow`, presses Start Listening, closes the window and returns 0. `store.end_meeting` fails once or twice with "database is locked". The result is read from the database file with a second connection after `main()` has closed its own.
+- **The order without a sleep.** The window's stop runs on a helper thread. Left alone it may finish before `main()`'s stop begins, and then the old code passes too (the scan's "control" case). The fixture holds the helper inside the microphone's `stop()` and lets it go when `main()`'s stop calls `join` on it, the same device as step 1's test, so the retry always comes after a stop that was still under way.
+- **The two tests.** `test_a_quit_while_listening_ends_the_meeting_whose_end_failed`: one failure, one `error` event, the meeting has an end time. `test_a_quit_whose_retry_fails_too_exits_and_leaves_the_meeting_open`: two failures, still one `error` event, the log line "is still not ended", `main()` returns 0 and the meeting stays open. The second is a statement of a limit, not a wish: the list of failed ends lives in memory and the process is leaving. Checklist §2.5 "Close meetings left open by a crash" now names this case; the repair at launch is what ends it.
+- **Proof.** The tests passed when first run correctly, because the fix is step 1's. So the proof is by changes back, each run and then restored (`git diff --stat -- core ui main.py` empty afterwards):
+
+| Change back | Fails in this file | Fails in the whole suite |
+| :--- | ---: | ---: |
+| The old condition: retry only when no stop is under way (`core/session.py`) | 3 (step 1's test and the two new ones) | not run |
+| No retry at quit (`core/session.py`) | 4 | not run |
+| The window does not stop the session (`_end_capture` in `ui/notch.py`) | 2 (the two new ones) | 12 failed and 3 errors |
+| `main()` does not stop the session (`main.py`) | 2 (the two new ones) | 5 |
+
+- **Debugging step: the first run hung.** The fixture imported `ui.notch` and never put its `run_app` in place, so `main()` called the real one, which started Qt's event loop on the offscreen platform and waited for a window to be closed. Nothing appeared on screen and nothing was written outside the test's temp folder. The command was moved to the background by the tool harness, which keeps that output under the home folder; it was stopped and that file was not read. The suite was then run through a scratch wrapper with a hard time limit and `-o faulthandler_timeout=12`, and the dump named the line: `run_app` in `ui/notch.py`, called from `main.py`. One `monkeypatch.setattr(ui.notch, "run_app", run_app)` fixed it (problem 90, lessons 168 and 169).
+- **A readable failure.** With the window's stop removed, the fixture first failed on `AttributeError: 'NoneType' object has no attribute 'join'`. It now asserts "closing the window did not stop the session" (lesson 137 and problem 86: a failure should be the one the test was written for).
+- **Not done, by the owner's rule of one task at a time:** tall panel steps 5 and 6.
+
+### Status at the end of the session
+
+- **Code changed:** `tests/test_store_failure_visible.py` only. No file in `core/`, `ui/` or `main.py`; `main.py` was therefore not smoke-run.
+- **Suite:** **869 passed, 0 failed, 0 skipped** in 10.7 seconds, offline.
+- **Checklist totals:** 217 done and 182 open, of 399 (the F8 line moved from open to done). §4.3 at 2 of 7.
+- **Not committed:** this step and the setup entry below.
+- **Scratch:** `.pytest_cache/run_limited.py` (pytest with a time limit) and `.pytest_cache/mutate.py` (one change back, run, restore); both in the ignored cache folder.
+- **Nothing left running:** checked with `pgrep` after the hung run was stopped.
+
+## 2026-11-28 — New checkout set up (`alfred-main`), candidates for the next item (no code changed)
+
+A setup session in a fresh checkout, `alfred-main` (origin `ashu-s1ngh/alfred`), with `main` at `f9993e1` and a clean working tree. No code file was edited; the owner asked for the environment, a reading of the three living files and of the code, and three next steps.
+
+- **What `f9993e1` contains.** Timeline rows 36 to 43, everything the `alfred-dev` checkout left in its working tree (`git show --stat f9993e1`: 10 files, 856 lines added, 51 removed; `core/session.py`, `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_panel_fits_screen.py`, `tests/test_new_meeting_clean.py`, `tests/test_store_failure_visible.py` and the three living files): tall panel steps 2 to 4, step 3 of the levers finding, step 1 of the meeting end at quit, the recommendations of §6 and screen awareness as written down and decided. The timeline rows and Appendix A said "not committed" and were corrected; the entries keep their wording, which was true when written.
+- **Dependency files.** Unchanged: `requirements.txt` (PyQt6 only), `requirements-dev.txt` (adds pytest and pytest-qt), `pyproject.toml` (the same, plus the optional `ai`, `audio`, `hotkeys` and `live` extras and the pytest settings). No `setup.py`. `requirements-dev.txt` was installed; the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root with the walkthrough's recipe (`python3 -m venv`, `pip --isolated --no-cache-dir`, `TMPDIR` in a `.venv-tmp` folder inside the repo, deleted afterwards): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the same versions as the earlier checkouts. `git status` stays clean before the document edits: `.venv/` and `.pytest_cache/` are ignored.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: **867 passed, 0 failed, 0 skipped**, offline, in 14.5 seconds on the first run in the new environment and 10.4 on the second. This matches the last recorded count. The time is above the 9 seconds recorded so far; Appendix C's sentence on the run time was corrected (lesson 167).
+- **No rule exception this time.** The install and the suite ran in the foreground, so no output file was written outside the repo and none was read (lesson 149 applied).
+- **Checklist totals recounted.** `grep -c '^- \[ \]'` gives 183 open and `grep -c '^- \[x\]'` gives 215, which with the one indented line is the 216 the status line says. Unchanged: 216 done and 183 open, of 399.
+- **Working rules restated by the owner.** The same four as in the earlier checkouts, unchanged: offline mocked tests and everything inside the repo root, the three living files, one small step per turn, next steps in their own section at the end of a reply.
+
+### Candidates for the next item
+
+No high finding is open. Two findings are half done, and a started fix is finished before a new one is ranked (lesson 148). Each function named was opened in this session before the line was written (lesson 112). The owner chooses; nothing is started before that.
+
+| Rank | Candidate | Where | Read in the code today | Can it be proven offline |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Meeting end at quit, step 2 of 2: the same through the window | §4.3 Low (scan F8); `closeEvent` and `_end_capture` in `ui/notch.py`, the `finally` in `main()` | `closeEvent` calls `_end_capture()`, which calls `session.stop(wait=False)`; `main()` then calls `session.stop()`, which since step 1 joins the helper and retries `_end_unended()`. The tests of `tests/test_store_failure_visible.py` that cover the retry drive the session directly, and the close tests (`tests/test_close_ends_capture.py`, `tests/test_close_quits.py`) use a store that does not fail; no test closes a window while the meeting's end fails. Tests and a cross-reference to §2.5; it closes the finding | Yes, with a store that fails once and the `make_notch` fixture |
+| 2 | Tall panel, step 5 of 9: new advice while the tab is scrolled down | §4.1 Medium; `apply_advice`, `set_cue` and `scroll_to_top` in `ui/notch.py` | `apply_advice` sets the cue and never touches the scroll position; `scroll_to_top()` is called only on opening, on a tab switch and in `_start_clean`. So on a capped panel a cue that arrives while the tab is scrolled down is out of view, which is the one thing a user can miss in a call. The line says to find out first, then settle (back to the top, or a mark) | Yes, with the `tall` fixture of `tests/test_panel_fits_screen.py` |
+| 3 | Tall panel, step 6 of 9: the keyboard in the scroll area | §4.1 Medium; `scrolling()` in `ui/widgets.py`, `keyPressEvent` in `ui/notch.py` | The four scroll areas are new focus stops; nothing in the tests presses Tab, the arrows, Page, Home or End inside one, or `Esc`, `Enter` and `Ctrl+K` from inside one | Yes, with `QTest` key events |
+
+Left for after these: tall panel step 7 (the owner's call on the action row, asked and not answered; nothing is built until one option is named), steps 8 and 9, the other low lines of §4.1 to §4.3, and screen awareness (§2.11), which the owner said not to start yet.
+
+### Status at the end of the session
+
+- **Committed:** everything through timeline row 43, as `f9993e1`.
+- **Not committed:** this entry and the matching corrections in `TODO_CHECKLIST.md` (status line) and `PROJECT_WALKTHROUGH_AND_LESSONS.md` (a line in the setup recipe, lesson 167).
+- **Checklist totals:** unchanged, 216 done and 183 open, of 399.
+- **Not verified:** unchanged (nothing on Windows, on a real display, with a microphone or against Groq).
+- **Nothing left running:** every command ran in the foreground and has exited.
 
 ## 2026-11-27 — Screen awareness: the owner takes the three proposals (no code changed)
 
@@ -2104,6 +2279,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `686eb20` | 2026-11-28 01:07 | 2026-11-27 11:37 | `7edb4a5` | Sync A.L.F.R.E.D. updates from a.l.f.r.e.d-try | The closed-window fix, the session-state fix and the second bug check: `core/session.py`, `ui/notch.py`, `tests/test_close_ends_capture.py`, `tests/test_close_quits.py`, `tests/test_session_state_truth.py`, the three living files; 746 tests |
 | `f5174ee` | 2026-11-28 03:10 | 2026-11-27 13:40 | `686eb20` | Sync A.L.F.R.E.D. updates from alfred | The three privacy fixes and their follow-ups, the Save finding, both §4.1 medium findings and the model's price as a suggestion: `core/session.py`, `core/store.py`, `ui/bridge.py`, `ui/notch.py`, `ui/tabs.py`, `ui/widgets.py`, six new test files, the three living files; 817 tests |
 | `7cbd97c` | 2026-11-28 04:18 | 2026-11-27 14:48 | `f5174ee` | Sync A.L.F.R.E.D. updates from alfred-alt | Step 1 of the tall panel, the independent scan and its report, steps 1 and 2 of the levers finding: `ui/notch.py`, `ui/tabs.py`, `tests/test_panel_fits_screen.py`, `tests/test_new_meeting_clean.py`, `INDEPENDENT_BUG_SCAN_2026-11-27.md`, the three living files; 832 tests |
+| `f9993e1` | 2026-11-28 05:11 | 2026-11-27 15:41 | `7cbd97c` | Sync A.L.F.R.E.D. updates from alfred-dev | Tall panel steps 2 to 4, step 3 of the levers finding, step 1 of the meeting end at quit, the recommendations and screen awareness written down: `core/session.py`, `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_panel_fits_screen.py`, `tests/test_new_meeting_clean.py`, `tests/test_store_failure_visible.py`, the three living files; 867 tests |
 
 Things a reader of `git log` should know:
 
@@ -2115,6 +2291,7 @@ Things a reader of `git log` should know:
 - **The closed-window fix, the session-state fix and the second bug check are committed as `686eb20`** (checked 2026-11-27 in the `alfred` checkout; the same holds for their entries).
 - **Timeline rows 24 to 29 are committed as `f5174ee`** (checked 2026-11-27 in the `alfred-alt` checkout; their entries still end with "not committed", which was true when they were written).
 - **Timeline rows 31 to 34 are committed as `7cbd97c`** (checked 2026-11-27 in the `alfred-dev` checkout; the same holds for their entries).
+- **Timeline rows 36 to 43 are committed as `f9993e1`** (checked 2026-11-28 in the `alfred-main` checkout; the same holds for their entries).
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -2219,6 +2396,8 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 84 | A meeting end that failed while quitting was not retried (F8, step 1 of 2) | `Session.stop(wait=True)` retried only when no stop was under way, and at a quit one always is | The retry runs after the join in every case | `test_it_is_also_ended_by_the_stop_made_at_quit`, failed first; four changes back fail 1, 1, 2 and 3 |
 | 87 | The opening animation carried a capped panel 64px below the screen, and a nearly full one up to 50px (tall panel, step 3 of 9) | `OutBack` goes a tenth of the distance past its end value, and the end was the bottom of the screen or close to it | The bounce is kept only where a tenth of the height travelled fits below the end size; otherwise `OutCubic` | 12 tests in `test_panel_fits_screen.py`, 6 failed first; five changes back fail 6, 2, 3, 5 and 1 |
 | 88 | A scrolled tab kept its place, so a panel reopened, a tab switched to or a new meeting could show the bottom of the tab with Start/Stop Listening and the cue out of view (tall panel, step 4 of 9) | A scroll area keeps its position until told otherwise, and nothing told it | `ExpandedView.scroll_to_top()` on opening, on a tab switch and in `_start_clean` | 5 tests in `test_panel_fits_screen.py`, 3 failed first; four changes back fail 1, 1, 1 and 2 |
+| 89 | No test took a quit the way the app does when the meeting's end fails (F8, step 2 of 2) | Step 1's test called the session's two stops itself; the window's `closeEvent` and `main()`'s `finally` were tested only with a store that works | Two tests through the real window and `main()` with an end that fails once and twice; no source change | Four changes back fail 3, 4, 2 and 2 in the file |
+| 94 | The default advice model had been retired for ordinary keys three months earlier, and nothing showed it (found 2026-11-28, not yet fixed) | `DEFAULT_LLM_MODEL` names `llama-3.3-70b-versatile`, shut down on 2026-08-16 for free and developer-tier keys; every test uses a fake client, and no real call has ever been made | Found by reading Groq's deprecation and models pages (§7 step 4, G1). The fix is its own step: the default, `.env.example`, the tests and documents that name it | None yet; a check against Groq's model list needs a key |
 
 ### Problems with tools and process
 
@@ -2239,6 +2418,10 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 76 | A product decision was built on the owner's "okay go on", and was not what the owner wanted | A reply to a message that held both a question with two options and a list of next steps was read as answering the question | The change was small and uncommitted and was replaced a turn later. A question that is the owner's to answer now waits for an answer that names an option |
 | 85 | A file outside the repo was read during a setup, and one scratch render ran with the real home folder | The tool harness keeps a background command's output under the home folder; the render script did not set `HOME` as the suite's fixture does | Both reported to the owner. Commands now run in the foreground or write under `.pytest_cache/`, and scratch scripts get `HOME` and `TMPDIR` inside the repo |
 | 86 | Eight new tests first failed on `AttributeError`, not on what they were written to show | They called `.widget()` on what was still a bare page | A helper asserts the type with a message; run again against the old code, all 14 failed on an assertion |
+| 90 | A new test hung on its first run, and the command was moved to the background with its output under the home folder | The fixture built a stand-in for `run_app` and never installed it, so `main()` ran the real event loop (offscreen, nothing shown); the run had no time limit | Stopped; that output file was not read. Rerun through `.pytest_cache/run_limited.py` with a hard limit and `faulthandler_timeout`, whose dump named the line. The first run of a new test that starts threads or an event loop now has a time limit |
+| 91 | The Context7 and Semgrep MCP servers could not be used from Ink | Both are signed out, and Ink reports "error sending request" for both (problem 42 again for Context7); the servers themselves answer (405 and 401) | A second path proven for each: Context7's HTTP API without a key, Semgrep's command-line tool from PyPI. The owner was told both are signed out |
+| 92 | The three rule sets planned for the Semgrep scan could not find string-built SQL, and its default run skipped `tests/` | Rule sets overlap less than their names suggest; Semgrep's default ignore list leaves out test folders | Found by scanning a file of seeded faults and by comparing the scanned list with `git ls-files`. Five wider rule sets added; the tests scanned as a copy |
+| 93 | A count in a draft report was the tool's printed total, not what it meant: "33 type errors in the tests" | mypy follows imports and prints the application's 30 errors again when the tests are checked; the tests have 3 | Filtered the output by path before counting; the report and the "findings read" total corrected before it was finished |
 
 ## Appendix C — How the suite grew
 
@@ -2284,5 +2467,6 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | The stop made at quit retries | 850 | 1 | none (`test_store_failure_visible.py`: one renamed, one new) |
 | The opening bounce stays on the screen | 862 | 12 | none (`test_panel_fits_screen.py`: 24 to 36) |
 | A tab always opens at its top | 867 | 5 | none (`test_panel_fits_screen.py`: 36 to 41) |
+| A quit while listening, through the window and `main()` | 869 | 2 | none (`test_store_failure_visible.py`: 9 to 11) |
 
-The run time stayed between 3.5 and 9 seconds throughout, because nothing waits on a network, a device or a fixed sleep.
+The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.

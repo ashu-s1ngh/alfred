@@ -1,7 +1,9 @@
 """A database write that fails does not hide the live transcript or the advice."""
 
+import logging
 import sqlite3
 import threading
+from contextlib import closing
 
 import pytest
 from PyQt6.QtWidgets import QLabel
@@ -156,3 +158,58 @@ def test_the_store_ends_a_meeting_at_a_given_time_and_keeps_the_first(store):
     store.end_meeting(meeting, ended_at=2000.0)
     store.end_meeting(meeting)
     assert store.list_meetings()[0]["ended_at"] == 1000.0
+
+
+# --- the same through the window and main(): a quit while listening --------------------------
+
+@pytest.fixture
+def quit_while_listening(make_notch, monkeypatch, tmp_path):
+    """Runs the real main() with a window that starts listening and is closed, as a user quits
+    in a call. The meeting's end fails `times` times. The closing window's stop is held inside
+    the microphone until main()'s stop waits for it: the order a quit has, without a sleep."""
+    import core.session
+    import main
+    import ui.notch
+
+    db = tmp_path / "data" / "alfred.db"
+    monkeypatch.setenv("ALFRED_DB_PATH", str(db))
+    monkeypatch.setattr(main, "ENV_FILE", tmp_path / ".env")
+    audio, released, seen = RecordingAudio([]), threading.Event(), []
+    monkeypatch.setattr(core.session, "build_session",
+                        lambda settings, store: Session(store, audio, ScriptedTranscriber([])))
+
+    def quit_in_a_call(times):
+        def run_app(store=None, session=None, settings=None, argv=None):
+            failing(monkeypatch, store, "end_meeting", times)
+            session.subscribe("error", seen.append)
+            window = make_notch(store=store, session=session)
+            assert window.start_listening()
+            monkeypatch.setattr(audio, "stop", lambda: released.wait(10))
+            window.close()
+            helper = session._finisher
+            assert helper is not None, "closing the window did not stop the session"
+            join = helper.join
+            monkeypatch.setattr(helper, "join", lambda timeout=None: (released.set(), join(timeout))[1])
+            return 0
+
+        monkeypatch.setattr(ui.notch, "run_app", run_app)
+        assert main.main([]) == 0
+        with closing(sqlite3.connect(db)) as conn:
+            return [row[0] for row in conn.execute("SELECT ended_at FROM meetings")], seen
+
+    return quit_in_a_call
+
+
+def test_a_quit_while_listening_ends_the_meeting_whose_end_failed(quit_while_listening):
+    ended, errors = quit_while_listening(times=1)
+    assert errors == [LOCKED]
+    assert len(ended) == 1 and ended[0] is not None
+
+
+def test_a_quit_whose_retry_fails_too_exits_and_leaves_the_meeting_open(quit_while_listening, caplog):
+    """Nothing is left to retry with once the process is gone: the repair at the next launch
+    (checklist 2.5, "Close meetings left open by a crash") is what ends this one."""
+    with caplog.at_level(logging.WARNING, logger="core.session"):
+        ended, errors = quit_while_listening(times=2)
+    assert ended == [None] and errors == [LOCKED]  # announced once, the retry only logged
+    assert "is still not ended" in caplog.text

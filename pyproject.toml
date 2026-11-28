@@ -41,3 +41,18 @@ filterwarnings = [
     "error::ResourceWarning",
     "error::pytest.PytestUnraisableExceptionWarning",
 ]
+
+# Lint settings only: ruff is not a dependency of the project yet (see TODO_CHECKLIST.md,
+# "Linting, formatting and type checking"). The formatter is not used.
+[tool.ruff]
+# The code is written to 110 columns, so the linter follows the code.
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+# ruff's standard rules, plus the security rules (S) and the line length (E501).
+extend-select = ["S", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, hold a fake API key and start the app in a child process.
+"tests/*" = ["S101", "S105", "S603"]
