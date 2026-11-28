@@ -1,6 +1,6 @@
-# Agency context (editable sample data)
+# Agency context (sample data)
 
-ALFRED puts every `.md` file in this folder into the copilot's system prompt. The numbers below are sample data copied from `core/quoter.py` and the design mockup. Replace them with your agency's real services and prices, and keep them in step with `core/quoter.py`, which the Smart Quoter uses for its calculations.
+ALFRED puts every `.md` file in its context folder into the copilot's system prompt. This file is the sample: it is read only while you have no context file of your own, and the numbers below are sample data copied from `core/quoter.py` and the design mockup. Do not put real services or prices in this file or this folder, which are part of the repository. Put your own `.md` file in the `context` folder of ALFRED's per-user data folder (`%APPDATA%\ALFRED\context` on Windows, `~/Library/Application Support/ALFRED/context` on macOS, `~/.local/share/alfred/context` elsewhere), or in the folder `ALFRED_CONTEXT_DIR` names; once a `.md` file is there, this sample is no longer read. Keep your prices in step with `core/quoter.py`, which the Smart Quoter uses for its calculations.
 
 ## What the agency offers
 

@@ -339,13 +339,26 @@ def uploaded_bytes(file_arg):
     raise AssertionError(f"unrecognised upload: {type(file_arg).__name__}")
 
 
+class FakeCallbackFlags:
+    """The `status` a stream callback is given: true when any flag is set."""
+
+    def __init__(self, input_overflow=False, input_underflow=False):
+        self.input_overflow = input_overflow
+        self.input_underflow = input_underflow
+
+    def __bool__(self):
+        return self.input_overflow or self.input_underflow
+
+
 class _FakeStream:
     def __init__(self, module, kwargs):
         self.module = module
         self.kwargs = kwargs
         self.callback = kwargs.get("callback")
+        self.finished_callback = kwargs.get("finished_callback")
         self.active = False
         self.closed = False
+        self.quiet = False  # True: the stream stays open and the device delivers nothing
 
     def start(self):
         if self.module.fail_on == "start":
@@ -353,22 +366,33 @@ class _FakeStream:
         self.active = True
 
     def stop(self):
-        self.active = False
+        self.finish()
 
     def abort(self):
-        self.active = False
+        self.finish()
 
     def close(self):
-        self.active = False
+        self.finish()
         self.closed = True
+
+    def finish(self):
+        """The stream becomes inactive, by itself or by a stop, and says so once as the library does."""
+        if self.active:
+            self.active = False
+            self.announce_finished()
+
+    def announce_finished(self):
+        if self.finished_callback is not None:
+            self.finished_callback()
 
     def read(self, frames):
         return self.module.pending_read(frames), False
 
-    def feed(self, data):
+    def feed(self, data, status=None):
         """Deliver captured bytes the way PortAudio does, through the stream callback."""
         assert self.active and self.callback is not None
-        self.callback(data, len(data) // 2, None, None)
+        if not self.quiet:
+            self.callback(data, len(data) // 2, None, status)
 
     def __enter__(self):
         self.start()

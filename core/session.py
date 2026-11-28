@@ -114,6 +114,7 @@ class Session:
                 self._recovered(run)
         except Exception as exc:
             self._report(exc, recover=True, run=run)
+        self._log_dropped_audio()
         return True
 
     def set_muted(self, muted: bool) -> None:
@@ -214,6 +215,16 @@ class Session:
                 stop.wait(ERROR_WAIT_SECONDS)
             elif not worked:
                 stop.wait(IDLE_WAIT_SECONDS)
+
+    def _log_dropped_audio(self) -> None:
+        """Asked once for each chunk or failed read, not on every look, so at most one line each."""
+        take_dropped = getattr(self.audio, "take_dropped", None)  # not every source counts
+        if take_dropped is None:
+            return
+        overflows, chunks = take_dropped()
+        if overflows or chunks:
+            log.warning("Audio was lost: %d gap(s) where the device or the computer was too busy, and "
+                        "%d chunk(s) thrown away because transcription was behind", overflows, chunks)
 
     def _capturing(self) -> bool:
         return self._running and not self._muted and self._audio_on and self.audio is not None

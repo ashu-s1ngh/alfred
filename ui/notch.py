@@ -8,7 +8,7 @@ from pathlib import Path
 if __package__ in (None, ""):  # run as `python ui/notch.py`
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from PyQt6.QtCore import QEasingCurve, QPropertyAnimation, QRect, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEasingCurve, QEvent, QPropertyAnimation, QRect, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QWIDGETSIZE_MAX, QApplication, QButtonGroup, QFrame, QGraphicsDropShadowEffect, QHBoxLayout,
@@ -140,7 +140,7 @@ class NotchWindow(QWidget):
     def _connect_views(self):
         view = self.view_expanded
         self.trigger_collapse.connect(self.collapse)
-        self.trigger_toggle.connect(self.toggle_expand)
+        self.trigger_toggle.connect(self.toggle_from_keyboard)
         view.request_resize.connect(self.handle_tab_resize)
         view.close_btn.clicked.connect(self.collapse)
         self.copilot.open_matrix_btn.clicked.connect(self.open_negotiation)
@@ -156,6 +156,9 @@ class NotchWindow(QWidget):
         self.privacy.share_toggle.toggled.connect(self.toggle_screen_share)
         self.privacy.mute_btn.toggled.connect(self.set_muted)
         self.privacy.back_btn.clicked.connect(self.back_to_meeting)
+        for opener in (self.copilot.open_matrix_btn, self.copilot.estimate_btn, self.negotiation.log_deal_btn,
+                       self.privacy.back_btn):
+            opener.installEventFilter(self)
 
     def _connect_keys(self):
         self.shortcut_esc = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
@@ -165,7 +168,7 @@ class NotchWindow(QWidget):
             shortcut.activated.connect(self.copy_cue)
         self.shortcut_toggle = QShortcut(QKeySequence(TOGGLE_SHORTCUT), self)
         self.shortcut_toggle.setAutoRepeat(False)  # holding the keys must not flap the notch
-        self.shortcut_toggle.activated.connect(self.toggle_expand)
+        self.shortcut_toggle.activated.connect(self.toggle_from_keyboard)
         native = self.shortcut_toggle.key().toString(QKeySequence.SequenceFormat.NativeText)
         self.view_collapsed.setToolTip(f"Expand ({native})")
 
@@ -294,6 +297,25 @@ class NotchWindow(QWidget):
             self.update_geometry("expanded")
         else:
             self.collapse()
+
+    def toggle_from_keyboard(self):
+        """The toggle shortcut of the window, or the system-wide hotkey that replaces it."""
+        self.toggle_expand()
+        # Opening gives the focus back to the control that had it, which may lie below the part in
+        # view, and the place holds while the tab grows to it. A click on the pill is not looking for
+        # the focus, and nobody types into a window that is not the active one; collapsing leaves the
+        # focus on the pill, where there is nothing to scroll to.
+        if self.isActiveWindow():
+            self._scroll_to_focus()
+
+    def _scroll_to_focus(self) -> None:
+        """`scroll_to_focus()` in a panel given for the moment the size the window is on its way to, so
+        that the place is right at once and nothing moves when the window gets there."""
+        view, end = self.view_expanded, self._target_rect(self.current_state)
+        now = view.size()
+        view.resize(end.width() - 2 * SHADOW_PAD, end.height() - 2 * SHADOW_PAD)
+        view.scroll_to_focus()
+        view.resize(now)
 
     def collapse(self):
         if self.current_state == "collapsed":
@@ -444,9 +466,16 @@ class NotchWindow(QWidget):
         self.view_expanded.scroll_to_top()
 
     def show_toast(self, message: str) -> None:
+        # Where the panel cannot grow, the toast takes its room from the open tab. The control with
+        # the focus, often the button that caused the toast, is kept in view, unless it was out of
+        # view already: the user had scrolled away from it.
+        control = self.focusWidget()
+        in_view = control is not None and control.visibleRegion().boundingRect() == control.rect()
         self.view_expanded.toast.setText(message)
         self.view_expanded.toast.show()
         self.view_expanded.refresh_size()
+        if in_view:
+            self._scroll_to_focus()
         if not self._shut_down:
             self.toast_timer.start()
 
@@ -588,6 +617,18 @@ class NotchWindow(QWidget):
             self.toggle_expand()
         else:
             super().keyPressEvent(event)
+
+    def eventFilter(self, watched, event):
+        # On the buttons that open a tab. A button does not say what pressed it, so the release of the
+        # mouse is delivered from here: a tab opened with the mouse opens at its top wherever the focus
+        # went, since nobody is looking for the focus then.
+        if event.type() != QEvent.Type.MouseButtonRelease:
+            return super().eventFilter(watched, event)
+        tab = self.current_tab()
+        watched.event(event)
+        if self.current_tab() != tab:
+            self.view_expanded.scroll_to_top()
+        return True
 
     def focusNextPrevChild(self, forward):
         # Tab, Shift+Tab and an arrow key on a button all end here. Qt scrolls a tab to the control
@@ -806,10 +847,23 @@ class ExpandedView(QFrame):
         self.tab_buttons[idx].setChecked(True)
         self.scroll_to_top()
         self.refresh_size()
+        self.scroll_to_focus()
+
+    def scroll_to_focus(self) -> None:
+        """The open tab scrolled to the control with the keyboard focus, where Qt has just put the focus
+        on one that may lie below the part in view: the stack moves the focus of a button that opened
+        a tab to the control that had it there last, or to the first, and gives it back to the control
+        that had it when the panel is opened again.
+
+        ensureWidgetVisible() does nothing for a control in view, for one outside the tab and for none.
+        A panel that fits is left alone: it is shorter than its tab only while it grows to it."""
+        area = self.tab_stack.currentWidget()
+        if area.verticalScrollBarPolicy() != Qt.ScrollBarPolicy.ScrollBarAlwaysOff:
+            area.ensureWidgetVisible(self.window().focusWidget())
 
     def scroll_to_top(self) -> None:
         """A tab always opens at its top: when the panel opens, on a tab switch, in a new meeting.
-        Start/Stop Listening and the cue are there."""
+        Start/Stop Listening and the cue are there. scroll_to_focus() may then take it lower."""
         for index in range(self.tab_stack.count()):
             self.tab_stack.widget(index).verticalScrollBar().setValue(0)
 

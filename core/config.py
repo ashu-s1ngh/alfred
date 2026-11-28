@@ -36,6 +36,7 @@ ENV_VARS = (
 )
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
+SAMPLE_CONTEXT_DIR = _REPO_ROOT / "context"  # tracked by git: it must never hold real numbers
 _MAX_ENV_FILE_BYTES = 64 * 1024
 _MAX_VALUE_CHARS = 1024
 _MAX_KEY_CHARS = 512
@@ -63,15 +64,28 @@ def _default_db_path() -> Path:
     return default_data_dir() / DB_FILENAME
 
 
-def _default_context_dir() -> Path:
-    return _REPO_ROOT / "context"
+def default_context_dir() -> Path:
+    """Where the owner's real context files go, beside the database. Does not create it."""
+    return default_data_dir() / "context"
+
+
+def _context_dir_in_use() -> Path:
+    """The per-user folder as soon as it holds a *.md file, and the sample until then.
+
+    One folder or the other, never both: a prompt with sample prices beside real ones would
+    give the model two floors. The test of "holds a file" is the one `core.llm.load_context` uses.
+    """
+    folder = default_context_dir()
+    if any(path.is_file() for path in folder.glob("*.md")):
+        return folder
+    return SAMPLE_CONTEXT_DIR
 
 
 @dataclass(frozen=True, repr=False)
 class Settings:
     groq_api_key: str | None = None
     db_path: Path = field(default_factory=_default_db_path)
-    context_dir: Path = field(default_factory=_default_context_dir)
+    context_dir: Path = field(default_factory=_context_dir_in_use)  # the one folder that is read
     stt_model: str = DEFAULT_STT_MODEL
     llm_model: str = DEFAULT_LLM_MODEL
     chunk_seconds: float = DEFAULT_CHUNK_SECONDS
@@ -89,6 +103,11 @@ class Settings:
         return f"Settings({', '.join(parts)})"
 
     __str__ = __repr__
+
+    @property
+    def context_is_sample(self) -> bool:
+        """The folder in use is the repository's sample, however it came to be chosen."""
+        return self.context_dir.resolve() == SAMPLE_CONTEXT_DIR.resolve()
 
 
 def read_env_file(path: str | os.PathLike) -> dict[str, str]:
@@ -155,7 +174,8 @@ def load_settings(
     """Build Settings. Real environment values win over the env file.
 
     A blank value counts as unset. Invalid values raise ValueError naming the
-    variable. Reads `env_file` and nothing else on disk.
+    variable. Reads `env_file`, and with ALFRED_CONTEXT_DIR unset looks whether the
+    per-user context folder holds a *.md file. Reads nothing else on disk and creates nothing.
 
     A relative ALFRED_DB_PATH or ALFRED_CONTEXT_DIR written in the env file is
     taken relative to that file's folder, so it means the same wherever the app
@@ -195,7 +215,7 @@ def load_settings(
     return Settings(
         groq_api_key=_api_key(get("GROQ_API_KEY")),
         db_path=db_path if db_path is not None else _default_db_path(),
-        context_dir=context_dir if context_dir is not None else _default_context_dir(),
+        context_dir=context_dir if context_dir is not None else _context_dir_in_use(),
         stt_model=_model("ALFRED_STT_MODEL", get("ALFRED_STT_MODEL"), DEFAULT_STT_MODEL),
         llm_model=_model("ALFRED_LLM_MODEL", get("ALFRED_LLM_MODEL"), DEFAULT_LLM_MODEL),
         chunk_seconds=_chunk_seconds(get("ALFRED_CHUNK_SECONDS")),

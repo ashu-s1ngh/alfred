@@ -128,7 +128,7 @@ def test_sounddevice_source_captures_from_a_fake_device(monkeypatch):
     assert stream.kwargs.get("samplerate") == 16000
     assert source.read_chunk() is None  # nothing captured yet
 
-    second_of_audio = bytes(16000 * 2)
+    second_of_audio = b"\x01\x00" * 16000  # not zeros: a chunk of pure silence is reported, not returned
     stream.feed(second_of_audio[:10000])
     assert source.read_chunk() is None  # not a full chunk yet
     stream.feed(second_of_audio[10000:])
