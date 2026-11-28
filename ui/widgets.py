@@ -4,7 +4,7 @@ import time
 
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtProperty
 from PyQt6.QtGui import QColor, QPainter
-from PyQt6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton,
+from PyQt6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton,
                              QScrollArea, QVBoxLayout, QWidget)
 
 from ui import theme
@@ -105,6 +105,17 @@ class ClickGuard(QObject):
         return False
 
 
+class Dropdown(QComboBox):
+    """A dropdown that the wheel does not change, with the focus or without it.
+
+    Two of them set a price, and scrolling a tab carries them under the pointer: a scroll gesture
+    must not pick. The keys still pick, and the open list is a widget of its own with its own wheel.
+    """
+
+    def wheelEvent(self, event):
+        event.ignore()  # Qt then offers it to the parents, where the tab's scroll area takes it
+
+
 def card(kind="dark", margin=12, spacing=6, horizontal=False):
     """Return (frame, layout) for a rounded card; `kind` is dark, raised, inset or ghost."""
     frame = QFrame()
@@ -141,6 +152,9 @@ def scrolling(page) -> QScrollArea:
     area = QScrollArea()
     area.setFrameShape(QFrame.Shape.NoFrame)
     area.setWidgetResizable(True)  # the page gets the area's width and at least its own height
+    # Not a stop for Tab or for a click: nothing would show that the area has the focus. The Page
+    # keys still reach it from whichever control in the tab has it.
+    area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
     # A scroll area never makes its widget narrower than the widget's minimum, and a wrapped label's
     # minimum is its longest word: one long word would push the right-hand buttons out of view.
     page.setMinimumWidth(1)

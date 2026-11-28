@@ -589,6 +589,16 @@ class NotchWindow(QWidget):
         else:
             super().keyPressEvent(event)
 
+    def focusNextPrevChild(self, forward):
+        # Tab, Shift+Tab and an arrow key on a button all end here. Qt scrolls a tab to the control
+        # that takes the focus only when the focus was already in that tab, not when it comes in from
+        # the tab bar or the header.
+        moved = super().focusNextPrevChild(forward)
+        area = self.view_expanded.tab_stack.currentWidget()
+        if moved and area.isAncestorOf(self.focusWidget()):
+            area.ensureWidgetVisible(self.focusWidget())
+        return moved
+
     def report_unhandled(self, exc_type, exc, traceback) -> None:
         """`sys.excepthook` while the app runs: log and tell the user instead of aborting."""
         log.error("Unhandled error in the notch", exc_info=(exc_type, exc, traceback))

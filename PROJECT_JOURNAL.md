@@ -55,13 +55,225 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 42 | 2026-11-27 | Documents checked; screen awareness written down (no code changed) | The three files agree with the code and the counts; a new feature in checklist §2.11, 13 open lines, 3 of them the owner's decisions | 867 | none (documents only) |
 | 43 | 2026-11-27 | Screen awareness: the three decisions taken (no code changed) | Key `Ctrl+Shift+K`; a look is a cue or context for advice; off until switched on, then automatic in meetings. Written down, not built | 867 | none (documents only) |
 | 44 | 2026-11-28 | New checkout set up (`alfred-main`) | A fresh environment, a proven baseline, rows 36 to 43 found committed, the open steps laid out as candidates | 867 | none (documents only) |
-| 45 | 2026-11-28 | Meeting end not retried at quit, step 2 of 2 (§4.3 low, scan finding F8, closed) | Two tests that take a quit while listening through the real window and `main()` with a failing store; no source file changed | 869 | not committed |
+| 45 | 2026-11-28 | Meeting end not retried at quit, step 2 of 2 (§4.3 low, scan finding F8, closed) | Two tests that take a quit while listening through the real window and `main()` with a failing store; no source file changed | 869 | in `cf2bab8` |
 | 46 | 2026-11-28 | Best-practice alignment, second round: step 1 of 10, the plan and the tools (no code changed) | Checklist §7: ten steps; the Context7 and Semgrep MCP servers found signed out, a working path proven for each | 869 | none (documents only) |
 | 47 | 2026-11-28 | Best-practice alignment, step 2 of 10: the Semgrep scan (no code changed) | 405 rules over the application code: no defect, one false positive, no secret; the scanner itself checked with seven seeded faults; `SEMGREP_SCAN_2026-11-28.md` | 869 | none (documents only) |
 | 48 | 2026-11-28 | Hourly routine: the suite and the Semgrep scan (asked by the owner; no code changed) | A routine in this chat every hour at :51; first run by hand: 869 passed, the scan at its baseline of one false positive | 869 | none (documents only) |
 | 49 | 2026-11-28 | Best-practice alignment, step 3 of 10: lint and type baseline (no code changed) | ruff and mypy find no defect; 87 standard findings read; a proposal for which rules to adopt; `LINT_TYPE_BASELINE_2026-11-28.md` | 869 | none (documents only) |
-| 50 | 2026-11-28 | Lint proposal accepted; step 1 of 7: the ruff settings (§4) | `[tool.ruff]` in `pyproject.toml`: standard and security rules at 110 columns; nothing fixed yet, 67 findings to clear | 869 | not committed |
+| 50 | 2026-11-28 | Lint proposal accepted; step 1 of 7: the ruff settings (§4) | `[tool.ruff]` in `pyproject.toml`: standard and security rules at 110 columns; nothing fixed yet, 67 findings to clear | 869 | `cf2bab8` |
 | 51 | 2026-11-28 | Best-practice alignment, step 4 of 10: the Groq calls (no code changed) | The default advice model was retired for ordinary keys in August; 12 findings, 2 new lines; `GROQ_CALLS_REVIEW_2026-11-28.md`. An agent started on a testing manual | 869 | none (documents only) |
+| 52 | 2026-11-28 | New checkout set up (`alfred-work`) | A fresh environment, a proven baseline, rows 44 to 51 found committed, a testing manual found committed with no record of a check, the candidates laid out | 869 | none (documents only) |
+| 53 | 2026-11-28 | Two agents, one task each; best-practice alignment, step 5 of 10: audio capture (no code changed) | The fix F12 names would catch one of three ways a microphone goes quiet; 15 findings, 2 new lines; `AUDIO_CAPTURE_REVIEW_2026-11-28.md` | 869 | none (documents only) |
+| 54 | 2026-11-28 | Tall panel, step 6 of 9 (§4.1 medium): the keyboard in a scrolled tab | The scroll areas are no longer invisible focus stops, and a control that takes the focus from the tab bar or the header is scrolled into view; four open questions listed as steps 6a to 6d | 913 | not committed |
+| 55 | 2026-11-28 | Tall panel, step 6d (§4.1 medium): the wheel over a dropdown | A scroll past a dropdown no longer changes its choice or the price; the tab scrolls | 942 | not committed |
+| 56 | 2026-11-28 | Best-practice alignment, step 7 of 10: security and privacy of the model calls (no code changed) | Nothing high; real context would sit in a folder git tracks, and zero retention is Groq's setting, not ALFRED's; 14 findings, 4 new lines; `LLM_SECURITY_PRIVACY_REVIEW_2026-11-28.md` | 942 | none (documents only) |
+
+## 2026-11-28 — Security and privacy of the model calls, read beside OWASP and Groq (checklist §7, step 7 of 10; backend agent; no code changed)
+
+The second agent of the second pair (the entry below has the frontend one). Step 7 was taken before step 6 because step 6 is about the window. A reading step: one report, no code.
+
+- **How.** `core/config.py`, `core/llm.py`, `core/stt.py`, `core/store.py`, `core/session.py`, `main.py`, `.env.example`, `.gitignore`, the sample context file and the places where model text reaches the screen were read beside OWASP's 2025 list for LLM applications (the list and each of the ten entries), OWASP's secrets and logging cheat sheets, Groq's "Your Data" page, the `groq-python` source, and the Python and SQLite documentation. Every log call and print was listed (26 and 2). File modes were measured on databases created inside the repo; two statements about `parse_advice` were checked with a fake client. Nothing was sent to Groq, no key was used or looked for, and the real per-user data folder was not looked at.
+- **Nothing high.** The model can do one thing here: put bounded plain text on its owner's screen. It calls no function, its text reaches no shell, path, HTML or SQL string, and its price is refused below the floor by code and becomes the target only on a click. Seven of the ten OWASP entries come out as followed, not applicable, or a line already open. The report rates by what could happen in a single-user desktop tool, not by the name of the category.
+- **The first finding that matters (L1): real numbers would go into a folder git tracks.** The default context folder is `context/` in the checkout. Its sample file says "Replace them with your agency's real services and prices". `.gitignore` protects `.env`, databases, audio and logs, and has no rule for context. So the first thing a real user does puts the negotiation floor into the next commit. §2.8 would add meeting summaries to the same folder. New line in §4: real context in the per-user data folder, the repo's file as the sample.
+- **The second (L2): zero retention is not ALFRED's to switch.** Two lines planned a switch in the app. Groq's page says it does not retain inference data by default, may log inputs and outputs for up to 30 days for reliability and abuse investigation, stores in the United States, and that Zero Data Retention is enabled in the console's Data Controls. No request parameter exists. Both lines are reworded: the Privacy tab says what Groq keeps and where the setting is.
+- **Followed (4).** Output handling (plain-text labels, bounded fields, `?` parameters); the key (environment or `.env` only, masked, removed from errors); file modes of new files; consent before capture.
+- **Lines already open, four with added text.** Logging (§2.1): no line carries the key, a transcript, a cue or a name, and one warning carries the floor. Summaries (§2.8): text from a call must not become instructions. Retention (§4): a delete needs `secure_delete` or `VACUUM`. `_string` (§4.2): control and direction-override characters are kept.
+- **Four new lines.** L1 above. The Groq SDK follows `GROQ_BASE_URL`, `GROQ_CUSTOM_HEADERS` and `GROQ_LOG` from the environment, so `base_url` should be passed explicitly (§4). `.env` is not checked for who can read it, and the window is handed the whole `Settings` (§4). A dollar figure inside the cue's text is not compared with the floor; only the `target` field is (§2.4).
+- **Measured.** A new folder is 0700, and a new database with its `-wal` and `-shm` 0600, at umask 022 and 000. An existing 0755 folder with a 0644 file keeps both, and the sidecars copy 0644 (F15, confirmed). A parent folder created on the way is 0755.
+- **The walkthrough's "Where the data goes"** agrees with the code in every row. Four precisions were added below its table.
+
+### Checked by the lead before this was written
+
+- `git status --short`: the report is the only new file from the agent; its scratch files are under `.pytest_cache/agent-backend/`, ignored.
+- Code locations sampled and found as stated: `_default_context_dir()` returns the repo's `context`; the sample file's sentence; no context rule in `.gitignore`; `Store.__init__` (0700 folder, 0600 file on posix); the one sentence of defence in the prompt; `Groq(...)` built with no `base_url`; the window keeping `settings`.
+- All twelve checklist lines the report maps to exist with the wording quoted.
+- Quotations checked at the source: `base_url = os.environ.get("GROQ_BASE_URL")` in the SDK's `_client.py`; on Groq's page "does not retain customer data for inference requests", "retained for up to 30 days", "Up to 30 days" for the two endpoints, and "located in the United States".
+- **Not checked a second time:** the OWASP quotations and the mode measurements (the probe script is in the scratch folder).
+- The suite was not rerun for this step: it changed no code, and 942 passed after the step below.
+
+### Status at the end of the session
+
+- **Code changed:** none by this step. New file: `LLM_SECURITY_PRIVACY_REVIEW_2026-11-28.md` (untracked). **Suite:** 942 passed.
+- **Checklist totals:** 219 done and 193 open, of 412 (four new open lines). §7 has steps 1 to 5 and 7 done; 6, 8, 9 and 10 are open.
+- **Nothing left running:** both agents have finished.
+- **Waiting for the owner:** tall panel step 5, steps 6a to 6c, step 7 of the tall panel; the model that replaces the retired default (G1). New, for the owner to do when a real key is used: switch on Zero Data Retention in the Groq console.
+- **Not verified:** see the report's own list; in short, no real call, nothing on Windows, and whether the GitHub repository is public.
+
+## 2026-11-28 — A scroll past a dropdown no longer changes the price (checklist §4.1 medium, step 6d; frontend agent)
+
+The owner wrote "continue". The pattern of the entries below was kept: two agents, one checklist line each, no shared file, the lead checks and writes the record. The frontend agent got step 6d, which the keyboard step had reported and nobody had reproduced. The backend agent got §7 step 7 (security and privacy of `core/`), not step 6, because step 6 is about the window and belongs to the frontend agent; its result gets its own entry.
+
+### Reproduced first
+
+A wheel event built in code, on a 330px screen with the tab scrolled to its middle, and on a laptop screen where the panel fits.
+
+| Dropdown | Focus | Panel | Before: the choice / the tab | After |
+| :--- | :--- | :--- | :--- | :--- |
+| All four | with or without | capped | Changed (second to third on wheel down, to first on wheel up) / did not scroll | Unchanged / scrolls |
+| All four | with or without | fits | Changed / nothing to scroll | Unchanged / nothing moves |
+
+For Timeline and Retainer every change also sent a new quote: six in the price test. So on a capped panel, scrolling down the Negotiation tab with the pointer in the wrong place changed the price range shown to the user.
+
+### Settled by the lead, easy to change
+
+The wheel never picks in a dropdown, whether it has the focus or not. The other common rule (the wheel picks only in a focused dropdown) still lets a scroll change a price after a click on Timeline. The keys still pick, and the open list still takes the wheel. Told to the owner as a choice made for them.
+
+### The fix (14 lines)
+
+- `ui/widgets.py`: `Dropdown(QComboBox)`, whose `wheelEvent` calls `event.ignore()`. Qt then offers the wheel to the parents, and the tab's scroll area takes it when there is something to scroll.
+- `ui/tabs.py`: `NegotiationTab._build_combo` and `DealsTab._build_combo` build a `Dropdown`.
+
+### Tests
+
+`tests/test_wheel_over_dropdown.py`, new: 4 functions, 29 tests. 25 failed before the fix (the choice was 2 or 0, not 1). The 4 that open the list passed before and after and are pins.
+
+- **A limit, written down.** PyQt6's `QTest` has no wheel, and Qt hands an event up to the parents only when it came from the system. The helper `turn()` sends the event to the widget and, while it is not accepted, to each parent in turn. "The tab scrolls" rests on that helper doing what Qt does with a real wheel.
+- **Which platform the tests stand for.** The offscreen platform uses Qt's Fusion style, and Fusion lets a dropdown take the wheel (`SH_ComboBox_AllowWheelScrolling` is 1, checked by the lead), as Windows does. The macOS style has it off. So this was most likely a Windows defect found on a Mac, and it has not been seen on either with a real wheel.
+
+### Checked by the lead before this was written
+
+- `git diff`: `ui/widgets.py` (the class and one import) and `ui/tabs.py` (three lines); `ui/notch.py` unchanged by this step; one new test file.
+- Full suite: **942 passed** in 11.8 seconds (913 + 29).
+- The fix taken out by hand (the wheel given back to `QComboBox`) and put back: 25 of the 29 fail.
+- The test file read: no skipped or expected-to-fail test, no fixed wait; the open list is closed in a `finally`.
+- The agent added one line to the repository memory page on its own (how to send a wheel in a test). It is correct and was left.
+
+### Found and not built
+
+One manual check, written into §3: a real wheel and a trackpad over each dropdown on Windows and on a Mac; and on Windows, whether the wheel gives a dropdown the focus (wheel over Timeline, then Down).
+
+### Status at the end of the session
+
+- **Code changed:** `ui/widgets.py`, `ui/tabs.py`; new `tests/test_wheel_over_dropdown.py`. Not committed. **Suite:** 942 passed.
+- **Checklist totals:** 219 done and 189 open, of 408 (one done line for the test file and one open manual check, both in §3).
+- **Running:** the backend agent (§7 step 7); its entry is the one above.
+- **Waiting for the owner:** tall panel step 5, steps 6a to 6c, step 7; the model that replaces the retired default (G1).
+- **Not verified:** a real wheel on any platform.
+
+## 2026-11-28 — The keyboard in a scrolled tab (checklist §4.1 medium, step 6 of 9; frontend agent)
+
+The second of the two agents the owner asked for (the entry below has how they were set up). Its one line: check what Tab, the arrows, Page, Home and End do in the scroll areas that step 2 put around the tabs, and that `Esc`, `Enter` and `Ctrl+K` still work from inside them. No test had pressed a key there.
+
+### Found first
+
+Real key events from `QTest`, on a patched 330px screen (capped) and a laptop screen (fits), over every control of the four tabs.
+
+| Key | Focus on | What happened | Verdict |
+| :--- | :--- | :--- | :--- |
+| Tab, Shift+Tab | the tab bar, the controls, the header | Reading order, but each scroll area was a stop of its own with nothing to show it; a click on a tab's text also gave it the focus; on a panel that fits as well | **Wrong, fixed** |
+| Tab from the tab bar or the header | a control below the visible part | The control took the focus and stayed out of view (Shift+Tab inside the tab already scrolled to it) | **Wrong, fixed** |
+| Up, Down | a button, a checkbox | The focus moves to the next or previous control, and the tab follows | Right |
+| Page Up, Page Down | any control but a dropdown | The tab scrolls one page | Right |
+| Arrows, Page, Home, End | a dropdown | The choice changes, the tab does not scroll | Right |
+| Home, End | a field | The cursor moves, the tab does not | Right |
+| `Esc`, `Return`/`Enter`, `Ctrl+K` | every control of a scrolled tab | Collapse, copy the cue, toggle; as shortcuts and through `keyPressEvent` | Right |
+
+### The two fixes (13 lines)
+
+- **No invisible stop.** `scrolling()` in `ui/widgets.py` sets `Qt.FocusPolicy.NoFocus` on the area. The Page keys still reach it, because a key a control does not use goes up to its parent.
+- **The focus is brought into view.** `NotchWindow.focusNextPrevChild` in `ui/notch.py` lets Qt move the focus, then calls `ensureWidgetVisible` on the open tab's area when the control that took it is inside that tab. Qt does this by itself only when the focus was already in the area.
+- **Trade-off, told to the owner.** With `NoFocus` the arrow keys no longer scroll a tab line by line (they did only while the area itself had the focus, which nothing showed). The Page keys and the wheel scroll. It is one line to change back.
+
+### Tests
+
+`tests/test_panel_keyboard.py`, new: 15 functions, 44 tests, using the helpers of `tests/test_panel_fits_screen.py`. The toggle shortcut is sent without a letter (`press_toggle`), because `QTest`'s own Ctrl+K carries the text "k", which a dropdown takes as a search. The agent wrote the tests first: 23 of the first 40 failed, with `QScrollArea` in the focus walk.
+
+### Checked by the lead before this was written
+
+- `git diff`: `ui/widgets.py` +3 and `ui/notch.py` +10, nothing else in `ui/`; one new test file; no change to `core/`, `tests/conftest.py`, `tests/fakes.py` or the three living files by the agent.
+- Full suite: **913 passed** in 12.0 seconds (869 + 44).
+- Each fix taken out by hand and put back: without `NoFocus` 27 of the 44 fail; without `ensureWidgetVisible` 6 fail. The same numbers the agent reported.
+- The test file read: no skipped or expected-to-fail test, no fixed wait.
+- **Not checked by the lead:** the four things below. They come from the agent's scratch scripts (`.pytest_cache/agent-frontend/`, ignored) and were not run again.
+
+### Found and not built (steps 6a to 6d of the finding)
+
+The brief said: a fix only if it is small and has no product choice in it.
+
+- **6a, the owner's call.** A tab opened by a button starts at its top (step 4), and on a 330px screen the focus then sits on a control below the visible part.
+- **6b, the owner's call.** Home and End do nothing in a tab outside a field; the Page keys do nothing from the header or the tab bar.
+- **6c, the owner's call.** Up and Down in a text field scroll the tab by 20px.
+- **6d, a defect to reproduce first.** The wheel over the Timeline dropdown changes the choice, and so the quote, instead of scrolling the tab.
+- Two notes went to §1.8 "Keyboard focus order": no focus mark is visible on buttons and checkboxes in an offscreen render (needs a real display), and Tab still stops on the "Live copilot" tab button after a tab is opened by a button.
+
+### Status at the end of the session
+
+- **Code changed:** `ui/widgets.py`, `ui/notch.py`; new `tests/test_panel_keyboard.py`. Not committed. **Suite:** 913 passed.
+- **Checklist totals:** 218 done and 188 open, of 406 (one new done line in §3 for the test file). The tall panel is at 6 of 9 steps, with 6a to 6d added.
+- **Waiting for the owner:** step 5 (a mark or a jump for a new cue), 6a to 6c, step 7 (the action row), and the model that replaces the retired default (G1).
+- **Nothing left running:** both agents have finished.
+- **Not verified:** the keys on a real display with a real keyboard; anything on Windows.
+
+## 2026-11-28 — Two agents, one task each; the backend one reads audio capture beside the documentation (checklist §7, step 5 of 10; no code changed)
+
+The owner wrote: "okay continue, make two agents, one for backend logic and all, and one for frontend and design and such, both should handle only one task each from the check list nothing more, if the task gets too long split it into smaller ones and add into todo and we will do them later keep the docs updated."
+
+### How the two were set up
+
+- **One line each, from the queues already open.** Backend: §7 step 5, the audio capture review, the next step of the line the owner said to work through. Frontend: tall panel step 6, the keyboard in the scroll areas.
+- **Why not tall panel step 5 for the frontend.** Step 5 (a new cue while the tab is scrolled down) ends in a choice between two behaviours a user would notice: jump back to the top, or show a mark. Advice can arrive with every 5-second chunk, and a test already pins that new text does not move a tab that is being read. That is the owner's to pick (lesson 166), so it was put to them with a recommendation (a mark, no jump) and step 6, which has no such choice in it, went to the agent.
+- **One tree, no shared file.** Both work in this checkout. The backend agent may write one report and nothing else; the frontend agent may edit `ui/` and its test file. Neither edits the three living files: the lead writes them after checking each result, so two writers never meet in one file and nothing is recorded unchecked (lesson 183). Each has its own scratch and temp folder under `.pytest_cache/`, and pytest runs through `.pytest_cache/run_limited.py` (rewritten here; a hard time limit, lesson 169).
+- **A size limit in the brief.** A fix is built only if it is small and has no product choice in it; anything else comes back as a proposed checklist step.
+
+### The audio review (backend agent)
+
+- **How.** `core/audio.py`, its caller `core/session.py`, the audio tests and the fake `sounddevice` module were read beside eight pages of the sounddevice documentation and its 0.5.6 source, PortAudio's v19 reference and its hot-plug notes, and Apple's page on capture authorization. No stream was opened and the real package was neither installed nor imported.
+- **The finding that matters (A1).** F12 says the code ignores `status`, sets no finished-callback and never looks at `stream.active`, and reads as if doing those three would notice a dead microphone. The documentation says what each reports: a callback that raised, and input overflows. For an unplugged device or a denied macOS permission neither library promises anything; PortAudio lists error reporting on disconnection as work not done. So the three together catch one case of three. The check that works in all three is ALFRED's own: the source notes when the callback last ran, and `read_chunk()` raises when no audio has arrived for longer than a chunk plus a margin. `Session.step()` already shows an exception from `read_chunk()` as the error state. F12 is reworded; nothing is built.
+- **What is followed (4).** `stop()` then `close()` is the documented order, and `abort()` has no advantage for an input-only stream. The stream settings (channels and dtype set, block size and latency left at the recommended defaults). Start and import failures end as `AudioUnavailable` with the stream closed. The callback allocates and takes a lock, which PortAudio forbids and a Python callback cannot avoid; it does no file, network, log or PortAudio call, and its body was timed in a scratch script at 0.1 to 0.2 microseconds for the median call and 15 at worst, against a callback period of 10 to 64 milliseconds.
+- **Lines already open, now with the facts (7).** Three had their text changed: dropped audio (§2.2) now also covers PortAudio's input overflow, which is the one status flag an input-only stream can get; devices (§2.2) now says the device list is frozen at import, which is at launch, so a headset connected later is not what Start Listening opens; and "a device that fails to close" (§4.2) is corrected, because `stop()` and `close()` default to `ignore_errors=True`, so with the real library not even the `error` event the line describes is sent.
+- **Two new lines.** A device that will not give 16 kHz cannot be opened, and no host settings can be passed, which WASAPI loopback will need (§2.2). Mute calls `audio.stop()` on the GUI thread, and nothing limits a stop that never returns (§2.5).
+- **Two notes for the triage.** `PortAudioError`'s code could tell why a device failed to open; the capture timestamp could feed the latency work (R5).
+
+### Checked by the lead before this was written
+
+- `git status --short`: the report is the only new file; no tracked file changed by the agent. Its scratch folder holds a timing script and a reference copy of the library's source, never imported, both ignored.
+- Every code location sampled is where the report says: `set_muted` calls `_stop_audio()` directly (`core/session.py`), `_stop_audio` sends `error` on an exception, `feed()` in `tests/fakes.py` passes `None` as the status, `_importable("sounddevice")` runs in `build_session`.
+- Every checklist line the report maps to exists with the wording quoted (§1.6, §2.2 two lines, §2.5, §4, §4.2 two lines, §4.3 F12).
+- Two quotations checked at the source: `stop(self, ignore_errors=True)` and `close(self, ignore_errors=True)` in the library's source, and "frozen when Pa_Initialize() is called" on PortAudio's wiki page.
+- **Trade-off recorded.** The other quotations were not fetched a second time. The report lists what it could not fetch (two sounddevice pages, the end of one PortAudio page) and says of each claim about a real device that it rests on documentation alone.
+
+### Status at the end of the session
+
+- **Code changed:** none by this step. New file: `AUDIO_CAPTURE_REVIEW_2026-11-28.md` (untracked). **Suite:** 869 passed at the setup; not rerun for a step that changed no code.
+- **Checklist totals:** 217 done and 188 open, of 405 (two new open lines). §7 at step 5 of 10.
+- **Running:** the frontend agent (tall panel step 6); its result gets its own entry after it is checked (the entry above).
+- **Waiting for the owner:** tall panel step 5 (a mark or a jump), the model that replaces the retired default (G1), step 7 (the action row).
+- **Not verified:** anything on a real device; see the report's own list.
+
+## 2026-11-28 — New checkout set up (`alfred-work`), candidates for the next item (no code changed)
+
+A setup session in a fresh checkout, `alfred-work` (origin `ashu-s1ngh/alfred`), with `main` at `cf2bab8` and a clean working tree. No code file was edited; the owner asked for the environment, a reading of the three living files and of the code, and three next steps.
+
+- **What `cf2bab8` contains.** Timeline rows 44 to 51, everything the `alfred-main` checkout left in its working tree (`git show --stat cf2bab8`: 9 files, 832 lines added, 21 removed): `pyproject.toml` (the ruff settings of row 50), `tests/test_store_failure_visible.py` (the two quit tests of row 45), four reports that are now tracked (`SEMGREP_SCAN_2026-11-28.md`, `LINT_TYPE_BASELINE_2026-11-28.md`, `GROQ_CALLS_REVIEW_2026-11-28.md`, `TESTING_MANUAL.md`) and the three living files. No file of `core/`, `ui/` or `main.py` changed in it. Rows 45 and 50 of the timeline said "not committed" and were corrected, Appendix A has the new commit, and the walkthrough's repository map no longer calls the reports untracked. The entries keep their wording, which was true when written.
+- **Read against the code.** The `[tool.ruff]` section is in `pyproject.toml` as row 50 says. `DEFAULT_LLM_MODEL` in `core/config.py` (line 23) is still `llama-3.3-70b-versatile`, so finding G1 of the Groq review is open, as §2.4 says. `_on_audio` in `core/audio.py` still takes `status` and never reads it, so F12 is open, as §4.3 says. 27 test files, 869 tests collected, as the legend says.
+- **Found: the testing manual has no record.** `TESTING_MANUAL.md` (265 lines, nine sections) is in the commit. Row 51 says only that an agent was started on it and that "its result is checked before it is reported, and gets its own entry". There is no such entry, the repository map did not list the file, and the checklist had no line for it. Nothing in the three files says anyone but its author read it against the code. It is now in the map, marked as not yet checked, and §5 has a counted open line for the check (problem 95, lesson 183). The check itself was not done here: a setup session changes nothing, and reading 265 lines of claims against the code is a step of its own.
+- **What did not travel with the commit.** `.pytest_cache/` is ignored, so this checkout has no `tools/semgrep-venv`, no `tools/lint-venv` and none of the scratch helpers (`mutate.py`, `render.py`, `run_limited.py`). The two reports hold the commands that reinstall the tools; the helpers are described in lesson 169 and in the walkthrough and are rewritten when first needed. The hourly routine of row 48 belongs to the chat of the `alfred-main` checkout and runs there; nothing is scheduled in this one (lesson 184).
+- **Dependency files.** `requirements.txt` (PyQt6 only) and `requirements-dev.txt` (adds pytest and pytest-qt) are unchanged. `pyproject.toml` lists the same packages, the optional `ai`, `audio`, `hotkeys` and `live` extras, the pytest settings and, new since the last setup, the ruff settings; ruff itself is not a dependency (lint step 7). No `setup.py`. `requirements-dev.txt` was installed; the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root with the walkthrough's recipe (`python3 -m venv`, `pip --isolated --no-cache-dir`, `TMPDIR` in a `.venv-tmp` folder inside the repo, deleted afterwards): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the same versions as the earlier checkouts. `git status` was clean before the document edits: `.venv/` and `.pytest_cache/` are ignored.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: **869 passed, 0 failed, 0 skipped**, offline, in 14.1 seconds (the first run in a new environment; lesson 167). This matches the last recorded count.
+- **No rule exception.** The install and the suite ran in the foreground, so no output file was written outside the repo and none was read.
+- **Checklist totals recounted.** `grep -c '^- \[ \]'` gave 185 open and `grep -c '^- \[x\]'` gave 216, which with the one indented line is the 217 the status line said. With the new line for the testing manual: 217 done and 186 open, of 403.
+- **Working rules restated by the owner.** The same four as in the earlier checkouts, unchanged: offline mocked tests and everything inside the repo root, the three living files, one small step per turn, next steps in their own section at the end of a reply.
+
+### Candidates for the next item
+
+No high finding is open. Three lines are part done, and a started piece of work is finished before a new one is ranked (lesson 148). Each file named was opened in this session before the line was written (lesson 112). The owner chooses; nothing is started before that.
+
+| Rank | Candidate | Where | Read today | Can it be done offline |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | The testing manual, checked and recorded | §5 (new line); `TESTING_MANUAL.md` | Committed, 265 lines; says it was written against the tree on top of `f9993e1` and that the suite, `main.py` and `ui/notch.py` were run. No entry records a check by anyone else. To do: `git status` clean of anything it left, its commands run, a sample of its claims per section read against the code, the faults corrected or listed, then its own journal row | Yes; it is reading and running the suite |
+| 2 | Best practices, step 5 of 10: audio capture beside the sounddevice and PortAudio documentation | §7; `core/audio.py` (`SoundDeviceAudioSource`) | `_on_audio` appends to a `bytearray`, slices chunks and puts them on a bounded queue from the backend's thread; it never reads `status`; `stop()` calls `stream.stop()` then `close()` in a `finally`; `start()` closes a stream that failed to start. No finished-callback, nothing reads `stream.active`. A reading step: no code changes, findings mapped to F12 and §2.2 | Yes; the documentation by web fetch, nothing recorded |
+| 3 | Lint, step 2 of 7: the 13 automatic fixes | §4 "Linting, formatting and type checking" | The settings are in `pyproject.toml`; ruff is not in this checkout and is installed first into `.pytest_cache/tools/lint-venv` (the baseline report has the commands). Then `ruff check --fix`, the diff read, the suite run | Yes, after one install from PyPI |
+
+**Waiting for the owner, not for a turn:** which model replaces the retired default (G1; Groq names `openai/gpt-oss-120b`, the cheaper one is `openai/gpt-oss-20b`), and whether the action row is pinned on a tall panel (step 7, asked and not answered). Neither is built until an option is named (lesson 166). Left for after the three above: tall panel steps 5 and 6, §7 steps 6 to 10, lint steps 3 to 7, and screen awareness (§2.11), which the owner said not to start yet.
+
+### Status at the end of the session
+
+- **Committed:** everything through timeline row 51, as `cf2bab8`.
+- **Not committed:** this entry and the matching edits in `TODO_CHECKLIST.md` (status line, one new line in §5) and `PROJECT_WALKTHROUGH_AND_LESSONS.md` (repository map, a line in the setup recipe, lessons 183 and 184).
+- **Checklist totals:** 217 done and 186 open, of 403 (one new open line).
+- **Not verified:** `TESTING_MANUAL.md` against the code; and, unchanged, nothing on Windows, on a real display, with a microphone or against Groq.
+- **Nothing left running:** every command ran in the foreground and has exited.
 
 ## 2026-11-28 — Three requests in one message: the lint settings, the Groq calls, and an agent for a testing manual
 
@@ -2280,6 +2492,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `f5174ee` | 2026-11-28 03:10 | 2026-11-27 13:40 | `686eb20` | Sync A.L.F.R.E.D. updates from alfred | The three privacy fixes and their follow-ups, the Save finding, both §4.1 medium findings and the model's price as a suggestion: `core/session.py`, `core/store.py`, `ui/bridge.py`, `ui/notch.py`, `ui/tabs.py`, `ui/widgets.py`, six new test files, the three living files; 817 tests |
 | `7cbd97c` | 2026-11-28 04:18 | 2026-11-27 14:48 | `f5174ee` | Sync A.L.F.R.E.D. updates from alfred-alt | Step 1 of the tall panel, the independent scan and its report, steps 1 and 2 of the levers finding: `ui/notch.py`, `ui/tabs.py`, `tests/test_panel_fits_screen.py`, `tests/test_new_meeting_clean.py`, `INDEPENDENT_BUG_SCAN_2026-11-27.md`, the three living files; 832 tests |
 | `f9993e1` | 2026-11-28 05:11 | 2026-11-27 15:41 | `7cbd97c` | Sync A.L.F.R.E.D. updates from alfred-dev | Tall panel steps 2 to 4, step 3 of the levers finding, step 1 of the meeting end at quit, the recommendations and screen awareness written down: `core/session.py`, `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/test_panel_fits_screen.py`, `tests/test_new_meeting_clean.py`, `tests/test_store_failure_visible.py`, the three living files; 867 tests |
+| `cf2bab8` | 2026-11-28 16:59 | 2026-11-28 03:29 | `f9993e1` | Sync A.L.F.R.E.D. updates from alfred-main | The quit tests of the meeting-end finding, the ruff settings, the Semgrep, lint and Groq reports and the testing manual: `pyproject.toml`, `tests/test_store_failure_visible.py`, `SEMGREP_SCAN_2026-11-28.md`, `LINT_TYPE_BASELINE_2026-11-28.md`, `GROQ_CALLS_REVIEW_2026-11-28.md`, `TESTING_MANUAL.md`, the three living files; no file of `core/`, `ui/` or `main.py`; 869 tests |
 
 Things a reader of `git log` should know:
 
@@ -2292,6 +2505,7 @@ Things a reader of `git log` should know:
 - **Timeline rows 24 to 29 are committed as `f5174ee`** (checked 2026-11-27 in the `alfred-alt` checkout; their entries still end with "not committed", which was true when they were written).
 - **Timeline rows 31 to 34 are committed as `7cbd97c`** (checked 2026-11-27 in the `alfred-dev` checkout; the same holds for their entries).
 - **Timeline rows 36 to 43 are committed as `f9993e1`** (checked 2026-11-28 in the `alfred-main` checkout; the same holds for their entries).
+- **Timeline rows 44 to 51 are committed as `cf2bab8`** (checked 2026-11-28 in the `alfred-work` checkout; the same holds for their entries). `TESTING_MANUAL.md` came in with that commit and has no entry of its own (problem 95).
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -2398,6 +2612,12 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 88 | A scrolled tab kept its place, so a panel reopened, a tab switched to or a new meeting could show the bottom of the tab with Start/Stop Listening and the cue out of view (tall panel, step 4 of 9) | A scroll area keeps its position until told otherwise, and nothing told it | `ExpandedView.scroll_to_top()` on opening, on a tab switch and in `_start_clean` | 5 tests in `test_panel_fits_screen.py`, 3 failed first; four changes back fail 1, 1, 1 and 2 |
 | 89 | No test took a quit the way the app does when the meeting's end fails (F8, step 2 of 2) | Step 1's test called the session's two stops itself; the window's `closeEvent` and `main()`'s `finally` were tested only with a store that works | Two tests through the real window and `main()` with an end that fails once and twice; no source change | Four changes back fail 3, 4, 2 and 2 in the file |
 | 94 | The default advice model had been retired for ordinary keys three months earlier, and nothing showed it (found 2026-11-28, not yet fixed) | `DEFAULT_LLM_MODEL` names `llama-3.3-70b-versatile`, shut down on 2026-08-16 for free and developer-tier keys; every test uses a fake client, and no real call has ever been made | Found by reading Groq's deprecation and models pages (§7 step 4, G1). The fix is its own step: the default, `.env.example`, the tests and documents that name it | None yet; a check against Groq's model list needs a key |
+| 96 | The fix written into finding F12 would have caught one of the three ways a microphone goes quiet (found by the audio review, step 5) | The scan named what the code does not read (`status`, a finished-callback, `stream.active`) and the line took that as the fix; nobody had read what those three are documented to report | Not fixed; the line is reworded to a check of ALFRED's own (no audio for longer than a chunk plus a margin). Proof is the documentation quoted in the report; no device was used |
+| 97 | Each tab's scroll area took the keyboard focus from Tab and from a click on the tab's text, with nothing on screen to show where the focus was (since the tab was put in a scroll area, row 36) | `QScrollArea` accepts focus by default, and no test had pressed a key inside one | `scrolling()` sets `NoFocus`; `test_no_part_of_a_scroll_area_is_a_focus_stop` and `test_tab_goes_through_the_controls_of_the_open_tab_in_reading_order` (27 tests fail without the line) |
+| 98 | On a capped panel a control that got the focus by Tab from the tab bar or the header stayed out of view | Qt scrolls a scroll area to the focused child only when the focus was already inside that area | `NotchWindow.focusNextPrevChild` calls `ensureWidgetVisible`; `test_the_focus_coming_into_a_tab_from_the_tab_bar_or_the_header_is_scrolled_to` (6 tests fail without the call) |
+| 99 | The wheel with the pointer over a dropdown changed its choice, and for Timeline and Retainer the price, and the tab did not scroll (found by the keyboard step, reproduced in step 6d) | A stock `QComboBox` takes the wheel wherever the style allows it (Fusion and Windows do, macOS does not); once the tabs scrolled, a scroll gesture carried the dropdowns under the pointer | `Dropdown` in `ui/widgets.py` ignores the wheel; `test_a_scroll_past_the_timeline_and_the_retainer_leaves_the_price` and 24 more fail without it |
+| 100 | The agency's real prices and floor would be committed with the code (found by the security review, step 7) | The default context folder is `context/` in the checkout, its sample file says to replace the numbers with real ones, and `.gitignore` covers `.env`, databases, audio and logs but not context | Not fixed; a new line in §4 (real context in the per-user data folder, the repo's file as the sample). No real number is in the tree today |
+| 101 | Two checklist lines planned a zero-retention switch that cannot be built (found by the security review, step 7) | The Manual lists the switch, and the lines were copied from it without reading Groq's data page: retention is set in the Groq console, and no request parameter exists | Both lines reworded (§1.6, §4): the Privacy tab says what Groq keeps and where the setting is |
 
 ### Problems with tools and process
 
@@ -2422,6 +2642,7 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 91 | The Context7 and Semgrep MCP servers could not be used from Ink | Both are signed out, and Ink reports "error sending request" for both (problem 42 again for Context7); the servers themselves answer (405 and 401) | A second path proven for each: Context7's HTTP API without a key, Semgrep's command-line tool from PyPI. The owner was told both are signed out |
 | 92 | The three rule sets planned for the Semgrep scan could not find string-built SQL, and its default run skipped `tests/` | Rule sets overlap less than their names suggest; Semgrep's default ignore list leaves out test folders | Found by scanning a file of seeded faults and by comparing the scanned list with `git ls-files`. Five wider rule sets added; the tests scanned as a copy |
 | 93 | A count in a draft report was the tool's printed total, not what it meant: "33 type errors in the tests" | mypy follows imports and prints the application's 30 errors again when the tests are checked; the tests have 3 | Filtered the output by path before counting; the report and the "findings read" total corrected before it was finished |
+| 95 | `TESTING_MANUAL.md` was committed with no record that anyone had checked it (found at the `alfred-work` setup) | An agent wrote it in the background; the session that started it ended, and was committed, before the check and the entry that row 51 promised | Found by comparing `git show --stat cf2bab8` with the timeline: one file had no row. Listed in the repository map as not yet checked, and a counted open line in checklist §5; the check is its own step |
 
 ## Appendix C — How the suite grew
 
@@ -2468,5 +2689,7 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | The opening bounce stays on the screen | 862 | 12 | none (`test_panel_fits_screen.py`: 24 to 36) |
 | A tab always opens at its top | 867 | 5 | none (`test_panel_fits_screen.py`: 36 to 41) |
 | A quit while listening, through the window and `main()` | 869 | 2 | none (`test_store_failure_visible.py`: 9 to 11) |
+| The keyboard in a scrolled tab | 913 | 44 | `test_panel_keyboard.py` |
+| The wheel over a dropdown | 942 | 29 | `test_wheel_over_dropdown.py` |
 
-The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.
+The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). The 913 tests of the `alfred-work` checkout took 12.0 seconds (14.1 for the first run of 869 in its new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.

@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QLineEdit, QProgr
 from core import quoter
 from ui.formatting import clock, money, money_short, parse_money
 from ui.theme import set_property
-from ui.widgets import ClickGuard, button, card, label, row, set_checked_silently
+from ui.widgets import ClickGuard, Dropdown, button, card, label, row, set_checked_silently
 
 MAX_INPUT_CHARS = 120
 MAX_TRANSCRIPT_CHARS = 600
@@ -299,7 +299,7 @@ class NegotiationTab(QWidget):
         return frame
 
     def _build_combo(self, name, options):
-        combo = QComboBox()
+        combo = Dropdown()
         combo.setObjectName(name)
         for option in options:
             combo.addItem(option, option)
@@ -435,7 +435,7 @@ class DealsTab(QWidget):
         return field
 
     def _build_combo(self, name, options):
-        combo = QComboBox()
+        combo = Dropdown()
         combo.setObjectName(name)
         combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         combo.setMinimumContentsLength(10)
