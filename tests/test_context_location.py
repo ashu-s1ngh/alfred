@@ -10,9 +10,16 @@ import pytest
 
 import core.config as config
 from core.config import default_data_dir, load_settings
-from core.llm import build_system_prompt, load_context
+from core.llm import ContextError, build_system_prompt, load_context
 from core.session import build_session
-from tests.fakes import REPO_ROOT, SECRET, FakeGroqClient, fake_groq_module, fake_sounddevice_module
+from tests.fakes import (
+    REPO_ROOT,
+    SECRET,
+    FakeGroqClient,
+    FakeStore,
+    fake_groq_module,
+    fake_sounddevice_module,
+)
 
 SAMPLE = REPO_ROOT / "context"
 SAMPLE_TEXT = (SAMPLE / "context.md").read_text(encoding="utf-8")
@@ -111,10 +118,151 @@ def test_the_environment_variable_still_wins_and_never_falls_back_to_the_sample(
     assert "(no context files found)" in build_system_prompt(settings.context_dir)
 
 
+def from_the_environment(value, tmp_path):
+    return load_settings(env={"ALFRED_CONTEXT_DIR": value})
+
+
+def from_the_env_file(value, tmp_path):
+    (tmp_path / ".env").write_text(f"ALFRED_CONTEXT_DIR={value}\n", encoding="utf-8")
+    return load_settings(env={"ALFRED_CONTEXT_DIR": " "}, env_file=tmp_path / ".env")
+
+
+@pytest.mark.parametrize("load", [from_the_environment, from_the_env_file])
+@pytest.mark.parametrize("value, named", [("mine", True), (str(SAMPLE), True), ("", False), ("  ", False)],
+                         ids=["a folder", "the sample", "nothing", "blanks"])
+def test_settings_record_whether_the_variable_named_the_folder(tmp_path, load, value, named):
+    settings = load(value, tmp_path)
+    assert settings.context_dir_from_variable is named
+    assert f"context_dir_from_variable={named}" in repr(settings)
+    assert settings.context_is_sample is (value != "mine")  # which folder is read is as it was
+
+
+def test_settings_built_by_hand_say_the_variable_did_not_name_the_folder(tmp_path):
+    assert config.Settings().context_dir_from_variable is False
+    assert config.Settings(context_dir=tmp_path / "mine").context_dir_from_variable is False
+
+
 @pytest.mark.parametrize("written", [str(SAMPLE), os.path.join(str(SAMPLE), "..", "context")],
                          ids=["as it is", "by another spelling"])
 def test_settings_say_so_when_the_folder_in_use_is_the_repository_sample(written):
     assert load_settings(env={"ALFRED_CONTEXT_DIR": written}).context_is_sample is True
+
+
+# --- a per-user folder that is there and cannot be read: never the sample in its place ------
+
+@pytest.fixture
+def lock():
+    """Takes every permission from a path for one test. Skips where that stops nobody (Windows, root)."""
+    locked = []
+
+    def take(path):
+        locked.append((path, path.stat().st_mode))
+        path.chmod(0)
+        if os.access(path, os.R_OK):
+            pytest.skip("this process can read it anyway")
+
+    yield take
+    for path, mode in reversed(locked):
+        path.chmod(mode)  # so pytest can clean up
+
+
+def the_folder():
+    return per_user()
+
+
+def the_data_folder_above_it():
+    return default_data_dir()
+
+
+def one_file_of_two():
+    return per_user() / "pricing.md"
+
+
+def two_real_files():
+    write_real("agency.md")
+    write_real("pricing.md")
+
+
+def live(monkeypatch):
+    monkeypatch.setitem(sys.modules, "groq", fake_groq_module(FakeGroqClient()))
+    monkeypatch.setitem(sys.modules, "sounddevice", fake_sounddevice_module())
+    return load_settings(env={"GROQ_API_KEY": SECRET})
+
+
+@pytest.mark.parametrize("locked", [the_folder, the_data_folder_above_it, one_file_of_two])
+def test_a_per_user_folder_that_cannot_be_read_is_the_one_in_use_and_not_the_sample(lock, locked):
+    two_real_files()
+    lock(locked())
+    settings = load_settings(env={})
+    assert settings.context_dir == per_user() and settings.context_is_sample is False
+    assert settings.context_dir_from_variable is False
+    assert config.Settings().context_dir == per_user()  # built without load_settings(): the same choice
+
+
+@pytest.mark.parametrize("locked, file_named, reason", [
+    (the_folder, None, "the context folder cannot be read"),
+    (the_data_folder_above_it, None, "the context folder cannot be read"),
+    (one_file_of_two, "pricing.md", "Permission denied"),
+])
+def test_a_live_session_is_then_refused_and_does_not_run_on_the_sample(fake_store, monkeypatch, lock, locked,
+                                                                       file_named, reason):
+    two_real_files()
+    lock(locked())
+    with pytest.raises(ContextError) as caught:
+        build_session(live(monkeypatch), fake_store)
+    assert (caught.value.filename, caught.value.strerror) == (file_named, reason)
+
+
+def the_system_will_not_list(folder, monkeypatch):
+    """What permissions cannot show everywhere: listing is refused, and glob() then shows nothing."""
+    real_scandir, real_glob = os.scandir, Path.glob
+
+    def scandir(path="."):
+        if Path(os.fsdecode(path)) == folder:
+            raise PermissionError(1, "Operation not permitted")
+        return real_scandir(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+    monkeypatch.setattr(Path, "glob", lambda self, *args, **kwargs: (
+        iter(()) if self == folder else real_glob(self, *args, **kwargs)))
+
+
+def test_a_per_user_folder_the_system_will_not_list_is_in_use_and_the_window_says_so_in_red(make_notch,
+                                                                                           monkeypatch):
+    write_real()
+    the_system_will_not_list(per_user(), monkeypatch)
+    settings = load_settings(env={})
+    assert settings.context_dir == per_user() and settings.context_is_sample is False
+    privacy = make_notch(settings=settings).privacy
+    said = (privacy.context_status.text() + " " + privacy.context_where.text()).replace("\u200b", "")
+    assert privacy.context_status.property("signal") == "red"
+    assert "could not be read" in said and str(per_user()) in said and "Sample" not in said
+    with pytest.raises(ContextError, match="the context folder cannot be read"):
+        build_session(live(monkeypatch), FakeStore())
+
+
+@pytest.mark.parametrize("locked, warnings", [(the_folder, 0), (the_data_folder_above_it, 1)])
+def test_today_start_up_changes_nothing_there_and_warns_only_when_it_cannot_get_to_the_folder(
+        lock, caplog, locked, warnings):
+    two_real_files()
+    lock(locked())
+    config.ensure_context_dir(load_settings(env={}))
+    assert len([r for r in caplog.records if r.name == "core.config"]) == warnings
+    assert locked().stat().st_mode & 0o777 == 0  # not opened up again
+
+
+def test_with_the_variable_set_the_per_user_folder_is_not_looked_at(monkeypatch, tmp_path):
+    write_real()
+
+    def looked(*args, **kwargs):
+        raise AssertionError("the disk was looked at")
+
+    with monkeypatch.context() as patch:  # undone before pytest reports, which reads the disk itself
+        for name in ("glob", "iterdir", "is_dir", "is_file", "exists", "stat", "open"):
+            patch.setattr(Path, name, looked)
+        patch.setattr(os, "scandir", looked)
+        settings = load_settings(env={"ALFRED_CONTEXT_DIR": str(tmp_path / "mine")})
+    assert settings.context_dir == tmp_path / "mine"
 
 
 # --- the three platforms, and what the sample file says about them --------------------------

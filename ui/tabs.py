@@ -4,7 +4,8 @@ from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QLineEdit, QProgressBar, QVBoxLayout, QWidget
 
 from core import quoter
-from ui.formatting import clock, money, money_short, parse_money
+from core.llm import CONTEXT_EMPTY, CONTEXT_MISSING, CONTEXT_UNREADABLE
+from ui.formatting import clock, money, money_short, parse_money, wrappable
 from ui.theme import set_property
 from ui.widgets import ClickGuard, Dropdown, button, card, label, row, set_checked_silently
 
@@ -478,6 +479,13 @@ class PrivacyTab(QWidget):
                   "Groq for transcription and advice. Transcripts, quotes and deals are stored only on "
                   "this computer.")
 
+    # Why the context folder gave the model nothing. Past tense: it is looked at once, at start-up.
+    CONTEXT_PROBLEMS = {
+        CONTEXT_MISSING: "This folder was not found when ALFRED was opened:",
+        CONTEXT_EMPTY: "This folder had no .md file when ALFRED was opened:",
+        CONTEXT_UNREADABLE: "This folder, or a file in it, could not be read when ALFRED was opened:",
+    }
+
     def __init__(self):
         super().__init__()
         layout = _page_layout(self, spacing=10)
@@ -487,6 +495,7 @@ class PrivacyTab(QWidget):
         heading.addWidget(label("Your audio, your visibility, your pace.", "muted"))
         layout.addLayout(heading)
         layout.addWidget(self._build_audio_card())
+        layout.addWidget(self._build_context_card())
         layout.addWidget(self._build_share_card())
         self.back_btn = button("Back to meeting", "BackToMeetingBtn")
         layout.addWidget(self.back_btn)
@@ -502,6 +511,16 @@ class PrivacyTab(QWidget):
         layout.addWidget(self.mute_btn)
         layout.addWidget(label(self.DISCLOSURE, "muted", name="PrivacyDisclosure", wrap=True))
         return frame
+
+    def _build_context_card(self):
+        self.context_card, layout = card("inset", spacing=8)
+        self.context_status = label(role="status", wrap=True)
+        self.context_where = label(role="muted", wrap=True)
+        layout.addWidget(label("CONTEXT FILES", "caption"))
+        layout.addWidget(self.context_status)
+        layout.addWidget(self.context_where)
+        self.context_card.hide()  # until show_context(): with no settings no folder is read
+        return self.context_card
 
     def _build_share_card(self):
         frame, layout = card("inset", spacing=8)
@@ -519,6 +538,32 @@ class PrivacyTab(QWidget):
         set_checked_silently(self.share_toggle, state == "hidden")
         self.share_status.setText(self.SHARE_TEXT[state])
         set_property(self.share_status, "state", state)
+
+    def show_context(self, folder, is_sample: bool, from_variable: bool, real_folder=None, problem=None):
+        """`folder` is the one that is read, and `from_variable` says that ALFRED_CONTEXT_DIR named it.
+        `real_folder` is the per-user one, for the owner's own file: None where a file put there would
+        not be read, and on an account with no home folder. `problem` is `core.llm.context_problem`'s
+        answer for `folder`: the model has nothing, which is said before anything else."""
+        restart = "ALFRED reads it the next time it is opened."  # the folder is chosen once, at start-up
+        named = wrappable(folder) + ("\nSet by ALFRED_CONTEXT_DIR." if from_variable else "")
+        if problem:
+            status = "ALFRED has no context to advise from."
+            where = f"{self.CONTEXT_PROBLEMS[problem]}\n{named}"
+        elif not is_sample:
+            status = "Your context is read from:"
+            where = named
+        else:
+            status = "Sample services and prices are in use."
+            if from_variable:  # the variable overrides the per-user folder: a file there is not read
+                where = f"Set by ALFRED_CONTEXT_DIR. Point it at the folder with your own .md file. {restart}"
+            elif real_folder is None:
+                where = f"Set ALFRED_CONTEXT_DIR to the folder with your own .md file. {restart}"
+            else:
+                where = f"Put your own .md file in:\n{wrappable(real_folder)}\n{restart}"
+        self.context_status.setText(status)
+        set_property(self.context_status, "signal", "red" if problem else "amber" if is_sample else "neutral")
+        self.context_where.setText(where)
+        self.context_card.show()
 
     def show_muted(self, muted: bool):
         set_checked_silently(self.mute_btn, muted)

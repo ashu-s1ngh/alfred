@@ -1,18 +1,29 @@
 """main.py: wiring of settings -> store -> session -> UI, with the UI replaced by a stub."""
 
 import inspect
+import os
 import sqlite3
+import sys
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 
+import core.config
 import core.session
 import core.store
 import main as main_module
 import ui.notch
 from core.session import Session
 from core.store import SCHEMA_VERSION, Store
-from tests.fakes import APP_PREAMBLE, SECRET, run_python
+from tests.fakes import (
+    APP_PREAMBLE,
+    SECRET,
+    FakeGroqClient,
+    fake_groq_module,
+    fake_sounddevice_module,
+    run_python,
+)
 
 
 class RunAppStub:
@@ -148,6 +159,139 @@ def test_main_with_a_key_but_no_packages_still_starts(wiring, monkeypatch, capsy
     assert getattr(call["session"], "audio", None) is None
     captured = capsys.readouterr()
     assert SECRET not in captured.out + captured.err + caplog.text
+
+
+BOTH_PATHS = ("ALFRED_DB_PATH", "ALFRED_CONTEXT_DIR")
+
+
+@pytest.mark.parametrize("unset", [BOTH_PATHS[:1], BOTH_PATHS[1:], BOTH_PATHS], ids=" and ".join)
+def test_with_no_home_folder_main_ends_with_one_line_naming_the_variables_to_set(wiring, monkeypatch,
+                                                                                 capsys, unset):
+    def no_home(cls):
+        raise RuntimeError("Could not determine home directory.")
+
+    for name in unset:
+        monkeypatch.delenv(name)
+    monkeypatch.setattr(Path, "home", classmethod(no_home))
+    assert main_module.main([]) == 2  # not a traceback
+    captured = capsys.readouterr()
+    assert captured.err.splitlines() == [
+        "ALFRED: invalid configuration: no home folder was found: set " + " and ".join(unset)]
+    assert captured.out == "" and wiring.calls == [] and not wiring.db.parent.exists()
+
+
+# --- the context files of a live start ------------------------------------------------------
+
+def live(monkeypatch):
+    """A key and stand-ins for the optional packages: build_session() then reads the context."""
+    monkeypatch.setenv("GROQ_API_KEY", SECRET)
+    monkeypatch.setitem(sys.modules, "groq", fake_groq_module(FakeGroqClient()))
+    monkeypatch.setitem(sys.modules, "sounddevice", fake_sounddevice_module())
+
+
+@pytest.fixture
+def locked_file(monkeypatch, tmp_path):
+    """The context folder with agency.md, and pricing.md that the system will not open."""
+    (tmp_path / "context").mkdir()
+    for name in ("agency.md", "pricing.md"):
+        (tmp_path / "context" / name).write_text("Agency floor is 31000 dollars.", encoding="utf-8")
+    real_open = Path.open
+
+    def refusing_open(self, *args, **kwargs):
+        if self.name == "pricing.md":
+            raise PermissionError(13, "Permission denied")
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", refusing_open)
+
+
+def test_a_context_file_that_cannot_be_read_refuses_a_live_start_with_one_line(wiring, locked_file,
+                                                                               monkeypatch, capsys):
+    live(monkeypatch)
+    assert main_module.main([]) == 2  # not a traceback, and not a start on half the context
+    captured = capsys.readouterr()
+    assert captured.err.splitlines() == [
+        "ALFRED: cannot read the context file pricing.md (Permission denied)"]
+    assert captured.out == "" and wiring.calls == [] and wiring.stopped == []  # no window, no session
+    assert len(wiring.closed) == 1  # the store
+
+
+@pytest.mark.parametrize("without", ["a key", "the optional packages"])
+def test_the_idle_app_never_reads_the_context_and_still_starts(wiring, locked_file, monkeypatch, capsys,
+                                                               without):
+    if without == "the optional packages":
+        monkeypatch.setenv("GROQ_API_KEY", SECRET)
+    assert main_module.main([]) == 0
+    assert len(wiring.calls) == 1 and capsys.readouterr().err == ""
+
+
+def test_another_os_error_from_building_the_session_is_not_called_a_context_file(wiring, monkeypatch):
+    def broken(settings, store):
+        raise PermissionError(13, "Permission denied", "pricing.md")
+
+    monkeypatch.setattr(core.session, "build_session", broken)
+    with pytest.raises(PermissionError):
+        main_module.main([])
+    assert wiring.calls == [] and len(wiring.closed) == 1
+
+
+def no_folder(folder, monkeypatch):
+    pass
+
+
+def an_empty_folder(folder, monkeypatch):
+    folder.mkdir()
+
+
+def a_folder_the_system_will_not_list(folder, monkeypatch):
+    """As macOS answers for a folder the app has no permission for; glob() then shows nothing."""
+    folder.mkdir()
+    (folder / "pricing.md").write_text("Agency floor is 31000 dollars.", encoding="utf-8")
+    real_scandir, real_glob = os.scandir, Path.glob
+
+    def scandir(path="."):
+        if Path(os.fsdecode(path)) == folder:
+            raise PermissionError(1, "Operation not permitted")
+        return real_scandir(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+    monkeypatch.setattr(Path, "glob", lambda self, *args, **kwargs: (
+        iter(()) if self == folder else real_glob(self, *args, **kwargs)))
+
+
+@pytest.mark.parametrize("named_by_the_variable", [True, False], ids=["variable", "no variable"])
+@pytest.mark.parametrize("arrange, line", [
+    (no_folder, "ALFRED: the context folder was not found"),
+    (an_empty_folder, "ALFRED: the context folder has no .md file"),
+    (a_folder_the_system_will_not_list, "ALFRED: the context folder cannot be read"),
+], ids=["missing", "empty", "unreadable"])
+def test_a_live_start_is_refused_with_one_line_when_the_context_folder_gives_no_file(
+        wiring, monkeypatch, tmp_path, capsys, arrange, line, named_by_the_variable):
+    folder = tmp_path / "context"  # the folder ALFRED_CONTEXT_DIR names in `wiring`
+    arrange(folder, monkeypatch)
+    was_there = folder.exists()
+    if not named_by_the_variable:  # then the folder in use is the sample, and here the sample is this one
+        monkeypatch.delenv("ALFRED_CONTEXT_DIR")
+        monkeypatch.setattr(core.config, "SAMPLE_CONTEXT_DIR", folder)
+    live(monkeypatch)
+    assert main_module.main([]) == 2  # was 0, on a prompt that said "(no context files found)"
+    captured = capsys.readouterr()
+    hint = "; check ALFRED_CONTEXT_DIR" if named_by_the_variable else ""
+    assert captured.err.splitlines() == [line + hint]
+    assert captured.out == "" and wiring.calls == [] and wiring.stopped == []  # no window, no session
+    assert len(wiring.closed) == 1 and folder.exists() is was_there  # the store closed, nothing made
+
+
+def test_a_per_user_folder_that_cannot_be_listed_refuses_a_live_start_and_names_no_variable(
+        wiring, monkeypatch, capsys):
+    monkeypatch.delenv("ALFRED_CONTEXT_DIR")
+    folder = core.config.default_context_dir()
+    folder.parent.mkdir(parents=True)
+    a_folder_the_system_will_not_list(folder, monkeypatch)  # with the owner's file in it
+    live(monkeypatch)
+    assert main_module.main([]) == 2  # was 0: a live session on the sample's prices
+    assert capsys.readouterr().err.splitlines() == ["ALFRED: the context folder cannot be read"]
+    assert wiring.calls == [] and len(wiring.closed) == 1
 
 
 def test_main_reads_the_database_path_from_an_env_file(wiring, monkeypatch, tmp_path):

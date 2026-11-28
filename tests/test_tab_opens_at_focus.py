@@ -4,6 +4,10 @@ last, or the first. On a panel that ends at the bottom of the screen the tab is 
 when it lies out of view, unless the mouse pressed the button: its user is not looking for the focus.
 In every other case a tab opens at its top.
 
+The tab bar opens tabs too, and there the focus stays where it was when a click gives a button none, as
+on a Mac: in the old tab, from where Qt hands it to a control of the new one. The mouse still opens the
+tab at its top, also when the tab is the open one already.
+
 The same holds for the panel collapsed to the pill and opened again, where the focus goes back to the
 control that had it: opened from the keyboard of the active window the tab is scrolled to that control,
 opened in any other way it starts at its top."""
@@ -63,6 +67,22 @@ def mouse_to(window, button):
 
 def at_top(area) -> bool:
     return area.verticalScrollBar().value() == 0 and area.widget().pos() == QPoint(0, 0)
+
+
+def like_a_mac(*buttons):
+    """A click gives these buttons no focus, as on a Mac. Offscreen Qt gives it, as Windows does."""
+    for button in buttons:
+        button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+
+
+def far_below(window, qapp, monkeypatch):
+    """The Negotiation tab on a short screen with the focus on its last control, far below its top;
+    returns that control, the area of the tab and its bar."""
+    area = open_on(window, qapp, monkeypatch, SHORT, TAB_NEGOTIATION)
+    control = window.negotiation.copy_quote_btn
+    tab_to(window, control)
+    assert in_view(area, control) and not at_top(area)
+    return control, area, area.verticalScrollBar()
 
 
 class Releases(QObject):
@@ -170,6 +190,102 @@ def test_a_tab_opens_at_its_top_when_the_focus_stays_outside_it(window, qapp, mo
     area = shown_area(window)
     assert window.current_tab() == TAB_NEGOTIATION and not area.isAncestorOf(window.focusWidget())
     assert at_top(area)
+
+
+# ---- the tab bar, where a click may leave the focus in a tab
+
+@pytest.mark.parametrize("opened_from", ["another tab", "the tab itself"])
+def test_a_click_on_the_tab_bar_that_leaves_the_focus_in_a_tab_opens_the_tab_at_its_top(
+        window, qapp, monkeypatch, opened_from):
+    control, area, bar = far_below(window, qapp, monkeypatch)
+    tabs = window.view_expanded.tab_buttons
+    like_a_mac(*tabs)
+    if opened_from == "another tab":
+        QTest.mouseClick(tabs[TAB_COPILOT], LEFT)
+        settle(window, qapp)
+        assert window.current_tab() == TAB_COPILOT and window.focusWidget() is window.copilot.listen_btn
+    QTest.mouseClick(tabs[TAB_NEGOTIATION], LEFT)
+    settle(window, qapp)
+    assert window.current_tab() == TAB_NEGOTIATION and window.focusWidget() is control
+    assert bar.value() == 0 and at_top(area) and not in_view(area, control)
+
+
+@pytest.mark.parametrize("how", ["click() in code", "Space on it"])
+def test_a_tab_button_pressed_without_the_mouse_still_scrolls_the_tab_to_the_focus(window, qapp, monkeypatch,
+                                                                                   how):
+    control, area, _ = far_below(window, qapp, monkeypatch)
+    tabs = window.view_expanded.tab_buttons
+    window.show_tab(TAB_COPILOT)
+    settle(window, qapp)
+    assert window.focusWidget() is window.copilot.listen_btn
+    if how == "click() in code":
+        tabs[TAB_NEGOTIATION].click()
+    else:  # the focus is on the tab button and stays there: nothing in the tab to scroll to
+        focus(window, tabs[TAB_NEGOTIATION])
+        press(window, Qt.Key.Key_Space)
+    settle(window, qapp)
+    assert window.current_tab() == TAB_NEGOTIATION
+    if how == "click() in code":
+        assert window.focusWidget() is control and in_view(area, control) and not at_top(area)
+    else:
+        assert window.focusWidget() is tabs[TAB_NEGOTIATION] and at_top(area)
+
+
+def test_a_tab_button_let_go_of_beside_it_opens_nothing_and_the_tab_keeps_its_place(window, qapp,
+                                                                                    monkeypatch):
+    control, area, bar = far_below(window, qapp, monkeypatch)
+    tabs, place = window.view_expanded.tab_buttons, bar.value()
+    like_a_mac(*tabs)
+    for button in (tabs[TAB_DEALS], tabs[TAB_NEGOTIATION]):
+        QTest.mousePress(button, LEFT)
+        QTest.mouseRelease(button, LEFT, pos=QPoint(-1, -1))
+        QTest.mouseClick(button, Qt.MouseButton.RightButton)
+        settle(window, qapp)
+        assert window.current_tab() == TAB_NEGOTIATION and window.focusWidget() is control
+        assert bar.value() == place > 0
+
+
+def test_a_click_on_a_tab_button_reaches_it_once_and_its_parent_never(window, qapp, monkeypatch):
+    open_on(window, qapp, monkeypatch, SHORT)
+    view = window.view_expanded
+    button, opened = view.tab_buttons[TAB_DEALS], []
+    view.tab_group.idClicked.connect(opened.append)
+    beside = Releases(button.parentWidget())
+    QTest.mouseClick(button, Qt.MouseButton.RightButton)
+    assert beside.count == 1 and opened == []
+    QTest.mouseClick(button, LEFT)
+    assert beside.count == 1 and opened == [TAB_DEALS] and window.current_tab() == TAB_DEALS
+
+
+def test_a_click_on_a_button_that_is_disabled_opens_nothing_and_the_tab_keeps_its_place(window, qapp,
+                                                                                       monkeypatch):
+    control, area, bar = far_below(window, qapp, monkeypatch)
+    place = bar.value()
+    for button in (window.negotiation.log_deal_btn, window.view_expanded.tab_buttons[TAB_DEALS]):
+        button.setEnabled(False)
+        QTest.mouseClick(button, LEFT)
+        settle(window, qapp)
+        assert window.current_tab() == TAB_NEGOTIATION and bar.value() == place > 0
+
+
+def test_every_button_that_opens_a_tab_is_watched_and_a_later_filter_still_sees_the_release(window, qapp,
+                                                                                           monkeypatch):
+    """Qt asks the filters of one object in reverse order of installation, and the window's filter delivers
+    the release itself: one put on the button later sees it, one from before (a ClickGuard is put on in
+    the tab's constructor) would see the press only. No button that opens a tab has one from before."""
+    open_on(window, qapp, monkeypatch, SHORT)
+    view = window.view_expanded
+    openers = [window.findChild(QPushButton, name) for name in OPENERS] + view.tab_buttons
+    assert len(openers) == 8 and not any(hasattr(button, "click_guard") for button in openers)
+    assert hasattr(window.copilot.save_deal_btn, "click_guard")  # how one is told
+    later = Releases(view.tab_buttons[TAB_DEALS])
+    QTest.mouseClick(view.tab_buttons[TAB_DEALS], LEFT)
+    assert later.count == 1 and window.current_tab() == TAB_DEALS
+    before = Releases(view.tab_buttons[TAB_PRIVACY])
+    view.tab_buttons[TAB_PRIVACY].removeEventFilter(window)
+    view.tab_buttons[TAB_PRIVACY].installEventFilter(window)  # now the window's is the later of the two
+    QTest.mouseClick(view.tab_buttons[TAB_PRIVACY], LEFT)
+    assert before.count == 0 and window.current_tab() == TAB_PRIVACY
 
 
 def test_a_release_of_the_mouse_reaches_the_button_once_and_its_parent_only_when_not_taken(window, qapp,

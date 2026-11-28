@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import core.config as config
 from core.config import Settings, default_data_dir, load_settings, read_env_file
 from tests.fakes import REPO_ROOT, SECRET
 
@@ -392,3 +393,46 @@ def test_default_db_path_follows_the_platform(monkeypatch, tmp_path, platform):
     settings = load_settings(env={})
     assert settings.db_path == default_data_dir() / "alfred.db"
     assert tmp_path in settings.db_path.parents
+
+
+# --- an account with no home folder -------------------------------------------------------
+
+BOTH_PATHS = ("ALFRED_DB_PATH", "ALFRED_CONTEXT_DIR")
+
+
+def no_home(cls):
+    raise RuntimeError("Could not determine home directory.")
+
+
+@pytest.mark.parametrize("unset", [BOTH_PATHS[:1], BOTH_PATHS[1:], BOTH_PATHS], ids=" and ".join)
+def test_with_no_home_folder_the_error_names_the_path_variables_that_are_not_set(monkeypatch, unset):
+    monkeypatch.setattr(Path, "home", classmethod(no_home))
+    env = {name: value for name, value in ALL_OVERRIDES.items() if name not in unset}
+    with pytest.raises(ValueError) as caught:
+        load_settings(env=env)
+    assert str(caught.value) == "no home folder was found: set " + " and ".join(unset)  # no path, no value
+
+
+def test_with_no_home_folder_and_both_path_variables_set_the_settings_load(monkeypatch):
+    monkeypatch.setattr(Path, "home", classmethod(no_home))
+    assert load_settings(env=ALL_OVERRIDES).context_dir == Path("/data/alfred/context")
+
+
+def test_on_windows_the_application_data_variable_is_enough_without_a_home_folder(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(Path, "home", classmethod(no_home))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+    assert load_settings(env={}).db_path == tmp_path / "Roaming" / "ALFRED" / "alfred.db"
+    monkeypatch.delenv("APPDATA")
+    with pytest.raises(ValueError, match="set ALFRED_DB_PATH and ALFRED_CONTEXT_DIR"):
+        load_settings(env={})
+
+
+@pytest.mark.parametrize("default", ["_default_db_path", "_context_dir_in_use"])
+def test_a_runtime_error_that_is_not_a_missing_home_folder_is_not_relabelled(monkeypatch, default):
+    def broken():
+        raise RuntimeError("something else")
+
+    monkeypatch.setattr(config, default, broken)
+    with pytest.raises(RuntimeError, match="something else"):
+        load_settings(env={})

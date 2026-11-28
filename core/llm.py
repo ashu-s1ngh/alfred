@@ -10,6 +10,8 @@ from typing import Any, Protocol
 
 REQUEST_TIMEOUT_SECONDS = 30.0
 MAX_CONTEXT_FILE_CHARS = 64_000
+# What `context_problem` answers when a context folder would give the model nothing.
+CONTEXT_MISSING, CONTEXT_EMPTY, CONTEXT_UNREADABLE = "missing", "empty", "unreadable"
 
 # Limits on model output before it reaches the UI or the database.
 MAX_CUE_CHARS = 400
@@ -49,13 +51,58 @@ class Advice:
     sources: tuple[str, ...] = ()
 
 
-def load_context(context_dir: str | os.PathLike) -> dict[str, str]:
-    """{filename: text} for every *.md file in the folder, sorted by name."""
-    folder = Path(context_dir)
+def _context_files(folder: Path) -> list[Path]:
+    """The *.md files by name. One listing, so `context_problem` and `load_context` cannot disagree."""
     if not folder.is_dir():
-        return {}
-    files = sorted(p for p in folder.glob("*.md") if p.is_file())
-    return {p.name: _read_capped(p) for p in files}
+        return []
+    return sorted(p for p in folder.glob("*.md") if p.is_file())
+
+
+class ContextError(OSError):
+    """The model cannot be given the whole context, and `strerror` says why.
+
+    `filename` is the name alone of a file that could not be read, or None when the folder gives no file.
+
+    An OSError, so a caller that guards one is still guarded.
+    """
+
+
+def load_context(context_dir: str | os.PathLike) -> dict[str, str]:
+    """{filename: text} for every *.md file in the folder, sorted by name.
+
+    All of them or ContextError: advice on part of the context could miss the prices or the floor.
+    """
+    context = {}
+    for path in _context_files(Path(context_dir)):
+        try:
+            context[path.name] = _read_capped(path)
+        except OSError as exc:
+            raise ContextError(exc.errno, exc.strerror or type(exc).__name__, path.name) from None
+    return context
+
+
+def context_problem(context_dir: str | os.PathLike) -> str | None:
+    """Why `load_context` would give the model nothing, or None when it gives at least one file.
+
+    Never raises and changes nothing. Files are opened only to see that they can be read.
+    """
+    folder = Path(context_dir)
+    try:
+        files = _context_files(folder)
+        for path in files:
+            with path.open("rb") as handle:
+                handle.read(1)
+    except OSError:
+        return CONTEXT_UNREADABLE
+    if files:
+        return None
+    try:
+        with os.scandir(folder):  # glob() shows a folder that cannot be listed as an empty one
+            return CONTEXT_EMPTY
+    except (FileNotFoundError, NotADirectoryError, ValueError):  # ValueError: a name no path can have
+        return CONTEXT_MISSING
+    except OSError:
+        return CONTEXT_UNREADABLE
 
 
 def _read_capped(path: Path) -> str:

@@ -16,6 +16,8 @@ from PyQt6.QtWidgets import (
 )
 
 from core import quoter
+from core.config import default_context_dir
+from core.llm import context_problem
 from ui import theme
 from ui.bridge import SessionBridge
 from ui.formatting import money, money_short
@@ -125,6 +127,14 @@ class NotchWindow(QWidget):
         self._connect_keys()
         self.view_expanded.show_db_state(store is not None)
         self.deals.set_value(self.negotiation.negotiation.current)
+        if settings is not None:
+            sample, from_variable = settings.context_is_sample, settings.context_dir_from_variable
+            try:  # asked for only where it is shown: the place for the real file, which a start would read
+                real_folder = default_context_dir() if sample and not from_variable else None
+            except RuntimeError:  # no home folder: both paths came from variables, and the app runs
+                real_folder = None
+            self.privacy.show_context(settings.context_dir, sample, from_variable, real_folder,
+                                      context_problem(settings.context_dir))
         if session is not None:
             self._attach_session()
         else:
@@ -157,7 +167,7 @@ class NotchWindow(QWidget):
         self.privacy.mute_btn.toggled.connect(self.set_muted)
         self.privacy.back_btn.clicked.connect(self.back_to_meeting)
         for opener in (self.copilot.open_matrix_btn, self.copilot.estimate_btn, self.negotiation.log_deal_btn,
-                       self.privacy.back_btn):
+                       self.privacy.back_btn, *view.tab_buttons):
             opener.installEventFilter(self)
 
     def _connect_keys(self):
@@ -243,14 +253,26 @@ class NotchWindow(QWidget):
         self.anim.start()
 
     def reposition(self) -> None:
-        """Snap to where the current primary screen puts the notch; a screen change is not a gesture to animate."""
+        """Snap to where the current primary screen puts the notch; a screen change is not a gesture to animate.
+
+        A shorter screen takes its room from the open tab, as a toast does and through no act of the
+        user: the control with the focus is kept in view, unless it was out of view already."""
         if self._shut_down:
             return
+        if self.anim.state() == QPropertyAnimation.State.Running:
+            # Played out first: an opening from the keyboard has put the tab right for the size it ends at.
+            self.anim.setCurrentTime(self.anim.duration())
+        in_view = self._focus_in_view()
         target = self._target_rect(self.current_state)
         self._fit_view(target)
-        if self.anim.state() == QPropertyAnimation.State.Running or target != self.geometry():
-            self.anim.stop()
+        if target != self.geometry():
             self.setGeometry(target)
+            if in_view:
+                self._scroll_to_focus()
+
+    def _focus_in_view(self) -> bool:
+        control = self.focusWidget()
+        return control is not None and control.visibleRegion().boundingRect() == control.rect()
 
     def _watch_screens(self):
         # Every screen is watched and every signal recomputes from the current primary, so there is no
@@ -469,8 +491,7 @@ class NotchWindow(QWidget):
         # Where the panel cannot grow, the toast takes its room from the open tab. The control with
         # the focus, often the button that caused the toast, is kept in view, unless it was out of
         # view already: the user had scrolled away from it.
-        control = self.focusWidget()
-        in_view = control is not None and control.visibleRegion().boundingRect() == control.rect()
+        in_view = self._focus_in_view()
         self.view_expanded.toast.setText(message)
         self.view_expanded.toast.show()
         self.view_expanded.refresh_size()
@@ -619,14 +640,15 @@ class NotchWindow(QWidget):
             super().keyPressEvent(event)
 
     def eventFilter(self, watched, event):
-        # On the buttons that open a tab. A button does not say what pressed it, so the release of the
-        # mouse is delivered from here: a tab opened with the mouse opens at its top wherever the focus
-        # went, since nobody is looking for the focus then.
+        # On the buttons that open a tab, the tab bar's too. A button does not say what pressed it, so
+        # the release of the mouse is delivered from here: a tab opened with the mouse opens at its top
+        # wherever the focus went, since nobody is looking for the focus then.
         if event.type() != QEvent.Type.MouseButtonRelease:
             return super().eventFilter(watched, event)
-        tab = self.current_tab()
         watched.event(event)
-        if self.current_tab() != tab:
+        # A button accepts the release that clicks it and no other, but a disabled one is not asked. A
+        # click on the open tab's own button counts: without the focus on it (a Mac) it would scroll too.
+        if event.isAccepted() and watched.isEnabled():
             self.view_expanded.scroll_to_top()
         return True
 

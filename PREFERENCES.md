@@ -1,0 +1,89 @@
+# ALFRED — the owner's preferences and rules
+
+Every preference and rule the owner has given for this project, in one place, each with the day it was said. It is the file to read before doing anything here. Where the owner's words left room, the line says how they are read. Product decisions (what ALFRED does) are listed in section 8 and live in `TODO_CHECKLIST.md`, "Standing project decisions".
+
+Created 2026-11-28 at the owner's request ("make a prefrences.md it should have all the prefrences and rules i told you"). New rules are added here with their date; a rule the owner changes is corrected in place, with the date of the change.
+
+## 1. The four working rules
+
+Given at the start of every checkout, last on 2026-11-28 for `alfred-base`, in these words:
+
+1. "Always write concise, offline tests (using `pytest` or the repo's test runner) with mocked external network, API, and hardware/I/O calls. Keep `.venv` and `TMPDIR` strictly inside this repo root without reading or creating files outside it, and keep replies concise without offering unsolicited future actions."
+2. "Keep `TODO_CHECKLIST.md`, `PROJECT_JOURNAL.md`, and `PROJECT_WALKTHROUGH_AND_LESSONS.md` continuously updated in detail—capturing architectural decisions, trade-offs, debugging steps, and lessons learned so anyone reading them can follow the complete project lifecycle and the builder's learning journey." If one is missing, create it.
+3. "Never attempt a large or multi-part task in a single turn. Break complex work into small, atomic subtasks, log them in `TODO_CHECKLIST.md`, and complete only the immediate scoped step while leaving the remaining subtasks for later turns."
+4. "Whenever you promise or mention any next task or follow-up step, always place it inside its own clearly named section at the very end of your response so it is never missed."
+
+## 2. Tests
+
+- Concise, offline, pytest. Every network, API, audio, hardware and OS-specific call is mocked, so the suite needs no API key, microphone or login (2026-11-26).
+- The full suite runs after every code change (2026-11-26).
+- A fix is proven, not claimed: its tests are written and seen failing first, then each piece of the fix is taken out to show that a named test fails, and the counts go in the journal (the project's working rule since 2026-11-27).
+
+## 3. Inside the repo, and nowhere else
+
+- `.venv`, `TMPDIR`, pip's temp files and every tool's files stay inside the repo root (2026-11-26, restated at each setup).
+- Nothing outside the repo root is read or created. **How it is read:** this covers listing and looking as much as writing, also "just to confirm"; a scratch home inside the repo is the proof. Agents are told the same (made explicit 2026-11-28 after one agent looked once).
+- A setup turn edits no source code and ends with a three-bullet next-steps list only (each setup).
+
+## 4. Replies
+
+- Concise: short explanations, under five bullets (2026-11-26).
+- No unsolicited offers of future actions (2026-11-26).
+- Any next task or follow-up goes in its own clearly named section at the very end of the reply, never mixed into the body (2026-11-27).
+- For agent rounds: say which task goes to which agent, at the start of the round and in the closing section (2026-11-28: "keep telling me which tasks are going to be assigned just like u did now"). The owner may then assign by step number.
+
+## 5. Size of the work
+
+- Never a large or multi-part task in one turn. Split it into small steps on `TODO_CHECKLIST.md`, do only the immediate one, leave the rest for later turns (2026-11-27, restated at each setup).
+- A task that turns out too long is split into smaller ones, added to the checklist, and done one at a time (2026-11-28).
+
+## 6. The three living documents
+
+- `TODO_CHECKLIST.md`, `PROJECT_JOURNAL.md` and `PROJECT_WALKTHROUGH_AND_LESSONS.md` at the repo root are kept up to date in detail with every change: decisions, trade-offs, debugging steps, lessons (2026-11-26; "keep the docs updated" said again on 2026-11-28 with each "continue").
+- **History is never changed or contaminated** (2026-11-28, stated as a standing rule). **How it is read:** no rewriting of git history (no amend, rebase, reset, force-push or squash of existing commits); journals and logs are append-only, so earlier rows and entries keep their wording and a later fact is added in a new line; no scratch files, stray commits or unrelated changes mixed in. The owner did not say which history was meant; this reading was told to them.
+
+## 7. Commits, agents, lookups, background work
+
+- **Commits are the owner's.** Work stays in the working tree; nothing is committed or pushed unless the owner asks, and no reply or plan is built around committing (2026-11-27).
+- **Agents: exactly two, never more.** One for the frontend and one for the backend, each with a role, each on one task at a time. The same two are reused for every later round; a new pair is never started (2026-11-28, said several times and as a standing rule). Agents work under all the rules in this file, never edit the three living documents, never commit, never start agents; the lead checks their work before it is recorded.
+- **Nothing about AI models or benchmarks is looked up online, ever**, by the lead or by an agent: no web search, web pages, docs sites or MCP lookups for them. The repo's own reports are used, and model choices are the owner's (2026-11-28).
+- **Nothing is left running in the background** after a turn: no tasks, monitors, routines or agents. The two agents get more work only when the owner says so ("continue") (2026-11-28).
+- **Decisions:** open questions are put to the owner in one table, each with its meaning in plain words, the options and the lead's pick; not one at a time (learned 2026-11-28, when "go with ur recommendations" answered such a table at once). A bare "okay go on" after a question with options is not a choice.
+- **Parked until the owner brings it up:** anything that needs their credentials (a real Groq key), real hardware (a microphone, a real display, Windows) or personal details (name and year for the licence). Not to be asked again.
+
+## 8. Product decisions the owner has made
+
+Full text and build state: `TODO_CHECKLIST.md`, "Standing project decisions".
+
+- **Data:** local-first, SQLite through `core/store.py` (2026-11-26).
+- **Platforms:** macOS and Windows; Windows-only APIs behind a platform check, with fallbacks (2026-11-26).
+- **Look:** the mockup's palette and theme; it wins over the design text where they disagree (2026-11-26).
+- **Consent:** audio capture starts only from an explicit Start Listening button, never at launch (2026-11-26).
+- **Screen shares:** the notch is hidden from screen shares by default on Windows (2026-11-26). Screen-share popups stay rated Medium and the two-price quote summary Low ("leave it", 2026-11-27).
+- **Licence:** PyQt6 is kept and ALFRED is distributed under the GPL, version 3 only (2026-11-26, confirmed 2026-11-28).
+- **Fonts:** system fonts, Inter and SF Pro preferred; nothing bundled or downloaded (2026-11-26).
+- **Pricing:** the code never invents a price, service or rate. The model may suggest a price; it is shown as a labelled suggestion at or above the floor and becomes the target only by the owner's click (2026-11-26, revised 2026-11-27).
+- **Toggle hotkey:** `Ctrl+K`, `⌘K` on macOS; no `Alt+Space` (2026-11-26).
+- **Audio:** microphone only for now; system audio stays open and is not to be started (2026-11-26).
+- **Meeting titles:** a timestamped title, with an optional field the user can edit (2026-11-26).
+- **Button labels:** a literal `&` in a button or checkbox label is written `&&` (2026-11-26).
+- **Screen awareness:** decided, off until switched on, and not to be implemented yet (2026-11-27).
+- **Lint:** ruff's standard rules plus the security rules at 110 columns, no formatter, mypy standard on `core/` only (2026-11-28).
+- **The wheel** never changes a dropdown in the tabs; **a tab always opens at its top** when opened with the mouse (2026-11-28).
+
+The ten decisions of 2026-11-28 ("go with ur recommendations"). They were recorded in the `alfred-next` checkout, whose work is not in `main` yet, so they are repeated here from the lead's notes:
+
+1. Default model `openai/gpt-oss-120b`.
+2. Licence `GPL-3.0-only`.
+3. The unmaintained `keyboard` package is replaced by the Windows `RegisterHotKey` call.
+4. Screen-reader announcements are not a goal for now; the cheap parts (names, titles, focus) are done.
+5. The notch does not take the keyboard when it opens.
+6. The panel's shadow is shown.
+7. Only the faintest text is lightened to a 4.5:1 contrast; borders stay the mockup's.
+8. A new cue on a scrolled tab is shown by a mark, not by a jump.
+9. The action row is pinned on a capped panel.
+10. On a tall panel a tab is scrolled to the focused control; the two alternatives are left as they are.
+
+Not decided: the rounding policy at 125% and 150% scaling (needs a real Windows display).
+
+Decided in this checkout on 2026-11-28, by the lead's pick with the owner's go-ahead: a live call never starts without the whole context (an unreadable context file, or a context folder with no file at all, refuses the start with one line and exit code 2).

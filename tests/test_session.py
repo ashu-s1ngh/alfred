@@ -8,7 +8,7 @@ import pytest
 import core.session as session_module
 from core.audio import AudioChunk, FakeAudioSource
 from core.config import load_settings
-from core.llm import Advice, FakeAdvisor
+from core.llm import Advice, ContextError, FakeAdvisor
 from core.session import EVENTS, Session, build_session
 from core.stt import FakeTranscriber
 from tests.fakes import (
@@ -500,9 +500,28 @@ def test_build_session_with_key_and_packages_opens_nothing_until_started(store, 
     sounddevice = fake_sounddevice_module()
     monkeypatch.setitem(sys.modules, "groq", groq)
     monkeypatch.setitem(sys.modules, "sounddevice", sounddevice)
+    (tmp_path / "context").mkdir()
+    (tmp_path / "context" / "pricing.md").write_text("Agency floor is 31000 dollars.", encoding="utf-8")
     session = build_session(settings_for(tmp_path, GROQ_API_KEY=SECRET), store)
     assert isinstance(session, Session)
     assert session.state == "idle" and session.meeting_id is None
     assert sounddevice.streams == []
     assert store.list_meetings() == []
     assert SECRET not in repr(session)
+
+
+@pytest.mark.parametrize("make, reason", [
+    (lambda folder: None, "the context folder was not found"),
+    (lambda folder: folder.mkdir(), "the context folder has no .md file"),
+], ids=["missing", "empty"])
+def test_build_session_refuses_a_live_session_when_the_context_folder_gives_no_file(
+        store, tmp_path, monkeypatch, make, reason):
+    sounddevice = fake_sounddevice_module()
+    monkeypatch.setitem(sys.modules, "groq", fake_groq_module(FakeGroqClient()))
+    monkeypatch.setitem(sys.modules, "sounddevice", sounddevice)
+    make(tmp_path / "context")
+    with pytest.raises(ContextError) as caught:
+        build_session(settings_for(tmp_path, GROQ_API_KEY=SECRET), store)
+    assert (caught.value.filename, caught.value.strerror) == (None, reason)  # no file to name, and no path
+    assert str(tmp_path) not in str(caught.value) and sounddevice.streams == []
+    assert isinstance(build_session(settings_for(tmp_path), store), Session)  # the idle one does not look

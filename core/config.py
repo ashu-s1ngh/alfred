@@ -15,6 +15,8 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Mapping
 
+from core.llm import CONTEXT_EMPTY, CONTEXT_MISSING, context_problem
+
 log = logging.getLogger(__name__)
 
 APP_NAME = "ALFRED"
@@ -73,12 +75,12 @@ def _context_dir_in_use() -> Path:
     """The per-user folder as soon as it holds a *.md file, and the sample until then.
 
     One folder or the other, never both: a prompt with sample prices beside real ones would
-    give the model two floors. The test of "holds a file" is the one `core.llm.load_context` uses.
+    give the model two floors. `core.llm.context_problem` says whether it holds a file, as it does
+    for the loader. A folder that cannot be read stays the one in use: the sample stands in for a
+    folder that is not there or has no file, never for the owner's file that could not be reached.
     """
     folder = default_context_dir()
-    if any(path.is_file() for path in folder.glob("*.md")):
-        return folder
-    return SAMPLE_CONTEXT_DIR
+    return SAMPLE_CONTEXT_DIR if context_problem(folder) in (CONTEXT_MISSING, CONTEXT_EMPTY) else folder
 
 
 @dataclass(frozen=True, repr=False)
@@ -90,6 +92,7 @@ class Settings:
     llm_model: str = DEFAULT_LLM_MODEL
     chunk_seconds: float = DEFAULT_CHUNK_SECONDS
     hide_from_screen_share: bool = True
+    context_dir_from_variable: bool = False  # ALFRED_CONTEXT_DIR named the folder: the owner chose it
 
     def __repr__(self) -> str:
         parts = []
@@ -108,6 +111,23 @@ class Settings:
     def context_is_sample(self) -> bool:
         """The folder in use is the repository's sample, however it came to be chosen."""
         return self.context_dir.resolve() == SAMPLE_CONTEXT_DIR.resolve()
+
+
+def ensure_context_dir(settings: Settings) -> None:
+    """Create the per-user context folder for the owner only, unless ALFRED_CONTEXT_DIR named a folder.
+
+    An existing folder is left as it is. Failure is one warning, and the app runs on what it has.
+    """
+    if settings.context_dir_from_variable:
+        return  # before the home folder is asked for: an account without one starts with no warning
+    try:
+        folder = default_context_dir()
+        # Two calls: mkdir(parents=True) gives the mode to the last folder only.
+        folder.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        folder.mkdir(mode=0o700, exist_ok=True)
+    except (OSError, RuntimeError) as exc:  # RuntimeError: Path.home() finds no home folder
+        reason = getattr(exc, "strerror", None) or type(exc).__name__
+        log.warning("The per-user context folder could not be created (%s)", reason)
 
 
 def read_env_file(path: str | os.PathLike) -> dict[str, str]:
@@ -174,8 +194,10 @@ def load_settings(
     """Build Settings. Real environment values win over the env file.
 
     A blank value counts as unset. Invalid values raise ValueError naming the
-    variable. Reads `env_file`, and with ALFRED_CONTEXT_DIR unset looks whether the
-    per-user context folder holds a *.md file. Reads nothing else on disk and creates nothing.
+    variable, and so does an account with no home folder for each path variable left unset.
+    Reads `env_file`, and with ALFRED_CONTEXT_DIR unset lists the per-user context folder and
+    opens each *.md file in it, for one byte, to see that it can be read. Reads nothing else on
+    disk and creates nothing.
 
     A relative ALFRED_DB_PATH or ALFRED_CONTEXT_DIR written in the env file is
     taken relative to that file's folder, so it means the same wherever the app
@@ -212,10 +234,18 @@ def load_settings(
 
     db_path = path("ALFRED_DB_PATH")
     context_dir = path("ALFRED_CONTEXT_DIR")
+    unset = [name for name, value in (("ALFRED_DB_PATH", db_path), ("ALFRED_CONTEXT_DIR", context_dir))
+             if value is None]
+    if unset:
+        try:
+            default_data_dir()  # the one place the defaults below ask for the home folder
+        except RuntimeError:
+            raise ValueError(f"no home folder was found: set {' and '.join(unset)}") from None
     return Settings(
         groq_api_key=_api_key(get("GROQ_API_KEY")),
         db_path=db_path if db_path is not None else _default_db_path(),
         context_dir=context_dir if context_dir is not None else _context_dir_in_use(),
+        context_dir_from_variable=context_dir is not None,
         stt_model=_model("ALFRED_STT_MODEL", get("ALFRED_STT_MODEL"), DEFAULT_STT_MODEL),
         llm_model=_model("ALFRED_LLM_MODEL", get("ALFRED_LLM_MODEL"), DEFAULT_LLM_MODEL),
         chunk_seconds=_chunk_seconds(get("ALFRED_CHUNK_SECONDS")),

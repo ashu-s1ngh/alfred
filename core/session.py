@@ -9,7 +9,16 @@ from collections.abc import Callable
 from typing import Any
 
 from core.audio import AudioChunk, AudioSource, SoundDeviceAudioSource
-from core.llm import Advisor, GroqAdvisor, build_system_prompt
+from core.llm import (
+    CONTEXT_EMPTY,
+    CONTEXT_MISSING,
+    CONTEXT_UNREADABLE,
+    Advisor,
+    ContextError,
+    GroqAdvisor,
+    build_system_prompt,
+    context_problem,
+)
 from core.stt import GroqTranscriber, Transcriber
 
 # "recovered" has no arguments: a call has worked again after one that failed. It is the only
@@ -328,16 +337,33 @@ class Session:
                     self._emit("error", exc)
 
 
+# Why a live session is refused, for each answer of `context_problem`. No path: it holds the account's name.
+_NO_CONTEXT = {
+    CONTEXT_MISSING: "the context folder was not found",
+    CONTEXT_EMPTY: "the context folder has no .md file",
+    CONTEXT_UNREADABLE: "the context folder cannot be read",
+}
+
+
 def build_session(settings: Any, store: Any) -> Session:
-    """A live session when a Groq key and the optional packages are present, else an idle one."""
+    """A live session when a Groq key and the optional packages are present, else an idle one.
+
+    A live one is refused with ContextError unless the context folder gives the model every file
+    it holds, and at least one. The idle one does not look at the folder.
+    """
     key = settings.groq_api_key
     if not key or not (_importable("groq") and _importable("sounddevice")):
         return Session(store)
+    # The loader first: a file that cannot be read is named, where the folder's problem would hide it.
+    prompt = build_system_prompt(settings.context_dir)
+    problem = context_problem(settings.context_dir)
+    if problem is not None:
+        raise ContextError(None, _NO_CONTEXT[problem])  # no file name: the folder gives no file
     return Session(
         store,
         audio=SoundDeviceAudioSource(chunk_seconds=settings.chunk_seconds),
         transcriber=GroqTranscriber(key, settings.stt_model),
-        advisor=GroqAdvisor(key, settings.llm_model, build_system_prompt(settings.context_dir)),
+        advisor=GroqAdvisor(key, settings.llm_model, prompt),
     )
 
 

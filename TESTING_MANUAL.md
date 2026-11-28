@@ -2,6 +2,8 @@
 
 Written 2026-11-28 against the working tree on top of commit `f9993e1`. It tells a developer who has never seen the code how to test every feature of ALFRED, which checks are already automated, which could be automated and are not, and which need a person.
 
+Amended 2026-11-28 (the definition of APP under Conventions, and sections 1.4, 1.6 and 1.7). Since that day ALFRED reads the owner's context from a per-user folder and `main.py` makes that folder at start-up, so the APP command as first written made a folder in the tester's home, against this manual's own rule. Every command here that starts `main.py` for testing now also sets `ALFRED_CONTEXT_DIR`, and section 1.6 says where real context goes. Nothing else was revisited: the commit, the counts and everything outside those places are as first written. Amended again 2026-11-28 (section 1.5): the rehearsal script's settings now name its database and the sample context, because `load_settings(env={})` looked for `*.md` files in the real per-user context folder and stopped on an account with no home folder; the two sentences on the Privacy tab's card and the last sentence of that section are new.
+
 **How this manual was made, and what that means for you.** Every file in `core/`, `ui/` and `main.py` was read in full, with `tests/conftest.py`, `tests/fakes.py` and the test files. Every command, setting name, label, limit and number below comes from the code or from something that was run while writing. What was run: the full suite (869 passed in 10.5 s), `main.py` and `ui/notch.py` on Qt's offscreen platform, and throwaway probe scripts against the real window, store and session. Nothing was run on a real display, with a real microphone, against Groq, or on Windows. Where a statement rests on reading only, or could not be checked, it says so at that place with the words **not verified**.
 
 Environment the checks ran in: macOS, Python 3.15.2, PyQt6 6.12.1 (Qt 6.12.0), pytest 9.2.0, pytest-qt 4.5.0, SQLite 3.54.1.
@@ -38,7 +40,7 @@ The "Needs" column of a manual case says what it takes:
 | W | A Windows machine. |
 | H | Extra hardware or a second program: a second monitor, a trackpad, a meeting app that shares the screen. |
 
-Short names for the three ways to start ALFRED, defined in section 1.4 and 1.5: **APP** (`main.py` with its database inside the repo), **PREVIEW** (`ui/notch.py`, the window alone) and **REHEARSAL** (the scripted call).
+Short names for the three ways to start ALFRED, defined in section 1.4 and 1.5: **APP** (`main.py` with its database inside the repo and the repository's sample context named), **PREVIEW** (`ui/notch.py`, the window alone) and **REHEARSAL** (the scripted call).
 
 ---
 
@@ -108,23 +110,42 @@ A test run on a real display platform has never been tried and is **not verified
 
 ### 1.4 Start the app for a manual session
 
-The default database is `alfred.db` in the per-user data folder (`~/Library/Application Support/ALFRED` on macOS, `%APPDATA%\ALFRED` on Windows, `~/.local/share/alfred` elsewhere), which is outside the repo. For testing, always name a database inside the repo:
+The default database is `alfred.db` in the per-user data folder (`~/Library/Application Support/ALFRED` on macOS, `%APPDATA%\ALFRED` on Windows, `~/.local/share/alfred` elsewhere), which is outside the repo. For testing, always name a database inside the repo.
+
+Since 2026-11-28 a start of `main.py` also makes the per-user context folder, `context` inside that data folder, as the place for the owner's real context files; it and the data folder above it are made for the owner only (mode 0700). That is outside the repo too. When `ALFRED_CONTEXT_DIR` is set, start-up makes no folder at all, whatever the variable names. So for testing always set it as well: `$PWD/context` is the repository's sample (demo services and prices), which is also what a start with no real context file reads.
 
 | Name | Command | What you get |
 | :--- | :--- | :--- |
-| **APP** | `mkdir -p .pytest_cache/manual-scratch` then `ALFRED_DB_PATH="$PWD/.pytest_cache/manual-scratch/alfred.db" .venv/bin/python main.py` | The real application. Reads `.env` beside `main.py` if there is one, opens the database, shows the pill. Without a key and the optional packages it is idle: every tab works, Start Listening is disabled. |
+| **APP** | `mkdir -p .pytest_cache/manual-scratch` then `ALFRED_DB_PATH="$PWD/.pytest_cache/manual-scratch/alfred.db" ALFRED_CONTEXT_DIR="$PWD/context" .venv/bin/python main.py` | The real application. Reads `.env` beside `main.py` if there is one, opens the database, makes no folder, shows the pill. Without a key and the optional packages it is idle: every tab works, Start Listening is disabled. |
 | **PREVIEW** | `.venv/bin/python ui/notch.py` | The window alone: no database, no session, the mockup's sample text, badge `● Demo`, "Deals DB Offline". Touches no disk. |
 | **APP, offscreen** | Put `QT_QPA_PLATFORM=offscreen` in front of the APP command | The same process with no window on screen; for the terminal-only cases (start-up errors, exit codes, signals). |
 
 To stop it: press Ctrl+C in the terminal that started it. The window has no quit control of its own (open item, `TODO_CHECKLIST.md` §1.1). From another terminal, or for a background start, keep the process id and send the same signal:
 
 ```
-QT_QPA_PLATFORM=offscreen ALFRED_DB_PATH="$PWD/.pytest_cache/manual-scratch/alfred.db" .venv/bin/python main.py &
+QT_QPA_PLATFORM=offscreen ALFRED_DB_PATH="$PWD/.pytest_cache/manual-scratch/alfred.db" \
+  ALFRED_CONTEXT_DIR="$PWD/context" .venv/bin/python main.py &
 pid=$!
 sleep 3; kill -INT $pid; wait $pid; echo "exit=$?"      # expect exit=0
 ```
 
-This was run: exit code 0, a 32,768-byte `alfred.db` with mode `-rw-------`, schema version 2, WAL mode, no meeting row. Do not rely on `pkill -f 'python main.py'`; the venv interpreter can show under another process name.
+This was run, and run again on 2026-11-28 with the context variable: exit code 0, a 32,768-byte `alfred.db` with mode `-rw-------`, schema version 2, WAL mode, no meeting row. Do not rely on `pkill -f 'python main.py'`; the venv interpreter can show under another process name.
+
+**What a start creates (T).** The second start below leaves the context variable out on purpose, so both are given a scratch home inside the repo. Keep the `HOME=` part: without it the second start makes the folder in your own home.
+
+```
+home="$PWD/.pytest_cache/manual-scratch/home"; db="$PWD/.pytest_cache/manual-scratch/alfred.db"
+mkdir -p "$home"
+HOME="$home" QT_QPA_PLATFORM=offscreen ALFRED_DB_PATH="$db" ALFRED_CONTEXT_DIR="$PWD/context" .venv/bin/python main.py &
+pid=$!; sleep 3; kill -INT $pid; wait $pid; echo "exit=$?"
+find "$home" -type d -exec ls -ld {} \;      # expect one line: the scratch home itself
+HOME="$home" QT_QPA_PLATFORM=offscreen ALFRED_DB_PATH="$db" .venv/bin/python main.py &
+pid=$!; sleep 3; kill -INT $pid; wait $pid; echo "exit=$?"
+find "$home" -type d -exec ls -ld {} \;      # expect drwx------ on ALFRED and on ALFRED/context
+rm -rf "$home"
+```
+
+This was run on 2026-11-28 on macOS. With the variable: exit code 0 and nothing under the scratch home. Without it: exit code 0, and `Library/Application Support/ALFRED` and `ALFRED/context` both `drwx------`; `Library` and `Library/Application Support` were made on the way with the default mode, only because the scratch home was empty.
 
 **Reading the database afterwards.** No `sqlite3` command-line tool is assumed. This one-liner was run:
 
@@ -204,16 +225,22 @@ class Script:
 
 
 script = Script()
-with Store(Path(".pytest_cache/manual-scratch/rehearsal.db")) as store:
+db = Path(".pytest_cache/manual-scratch/rehearsal.db")
+# Both paths are named, so nothing is looked up in the home folder; `context` is the repository's sample.
+# `env` stands in for the real environment and no `.env` is read: a key of yours cannot get in.
+settings = load_settings(env={"ALFRED_DB_PATH": str(db), "ALFRED_CONTEXT_DIR": "context"})
+with Store(db) as store:
     session = Session(store, audio=Mic(), transcriber=script, advisor=script)
     try:
-        code = run_app(store=store, session=session, settings=load_settings(env={}))
+        code = run_app(store=store, session=session, settings=settings)
     finally:
         session.stop()
 sys.exit(code)
 ```
 
 **REHEARSAL** = `.venv/bin/python .pytest_cache/manual-scratch/rehearsal.py`. Quit with Ctrl+C, as for APP.
+
+During a rehearsal the Privacy tab's `CONTEXT FILES` card says that the sample is in use and that `ALFRED_CONTEXT_DIR` set it, and names no folder. That is the script's doing and not a defect: it names the repository's sample itself so that nothing in your home folder is looked at, and the scripted "model" is sent no context at all.
 
 What it plays once you press Start Listening, one step every `REHEARSAL_PACE` seconds (4 by default):
 
@@ -229,7 +256,7 @@ What it plays once you press Start Listening, one step every `REHEARSAL_PACE` se
 
 The step counter is not reset by Stop, so a second meeting continues the script where the first stopped. Restart the script to start over. `REHEARSAL_MIC_FAILS=1` in front of the command makes the microphone fail to open.
 
-This script was run on the offscreen platform with a driver that pressed Start Listening and read the window after each step: every row above was seen, and the database held one meeting (ended), five transcript rows and four advice rows. Ending it with Ctrl+C, with a close request, and with the Stop button each left the meeting ended and exit code 0; ending it with `kill -TERM` left the meeting open with exit code 143 (the known defect of §4.2). It has **not** been run on a real display.
+This script was run on the offscreen platform with a driver that pressed Start Listening and read the window after each step: every row above was seen, and the database held one meeting (ended), five transcript rows and four advice rows. Ending it with Ctrl+C, with a close request, and with the Stop button each left the meeting ended and exit code 0; ending it with `kill -TERM` left the meeting open with exit code 143 (the known defect of §4.2). It has **not** been run on a real display. The script as amended on 2026-11-28 was run again offscreen, with `HOME` pointed at a scratch folder and without that driver, so the rows above were not played again: once with nothing pressed and ended by Ctrl+C's signal (exit code 0, no meeting row), and once under a probe that printed its settings and read the card (the sample, named by the variable; no key, with a made-up `GROQ_API_KEY` in the shell; the same with no home folder).
 
 ### 1.6 What a real call needs
 
@@ -241,13 +268,14 @@ None of this was run for the manual (no installs, no key, no microphone, no netw
 2. Create `.env` beside `main.py`: `cp .env.example .env`, then `chmod 600 .env`. It is ignored by git. Fill in at least:
    - `GROQ_API_KEY=` your key (printable characters, no spaces, at most 512).
    - `ALFRED_DB_PATH=.pytest_cache/manual-scratch/call.db` (a relative path in `.env` is taken from the folder `.env` is in, so this stays inside the repo).
+   - Your real context for the call (services, prices, the floor) goes in `*.md` files in one of two places, before you start: the per-user `context` folder that start-up makes when `ALFRED_CONTEXT_DIR` is blank (section 1.4; it is outside the repo), or a folder you name in `ALFRED_CONTEXT_DIR`, for example `ALFRED_CONTEXT_DIR=.pytest_cache/manual-scratch/context`, which stays inside the repo by the same rule. Never the repository's `context/`: it is the sample, git ignores everything in it but `context.md`, and a file put there is sent together with the sample's demo prices.
    - Leave the rest: `ALFRED_STT_MODEL=whisper-large-v3-turbo`, `ALFRED_LLM_MODEL=llama-3.3-70b-versatile`, `ALFRED_CHUNK_SECONDS=5`. Whether Groq still serves these two model ids is an open check (`TODO_CHECKLIST.md` §2.4); a wrong id shows as a "Session error" toast on the first chunk.
 3. Start with `.venv/bin/python main.py`. The Start Listening button is enabled only when the key is set and both `groq` and `sounddevice` import.
 4. macOS will ask for microphone permission for the terminal program on the first capture. What ALFRED shows when it is denied is **not verified**; by reading `core/audio.py` a stream that delivers silence or nothing is not noticed (§4.3, F12).
-5. While listening, microphone audio (5-second WAV chunks), the last 12 transcript lines and every `*.md` file in `context/` go to Groq. The Privacy tab and the Start Listening tooltip say so. Tell the other party before you record them; there is no written policy yet (`TODO_CHECKLIST.md` §4).
+5. While listening, microphone audio (5-second WAV chunks), the last 12 transcript lines and every `*.md` file in the context folder in use go to Groq. The Privacy tab's `CONTEXT FILES` card says when that folder is the sample, and names it when it is your own. The Privacy tab and the Start Listening tooltip say that these are sent. Tell the other party before you record them; there is no written policy yet (`TODO_CHECKLIST.md` §4).
 6. After the session, remove the key from `.env` or delete the file, and uninstall nothing unless you want to: the suite hides the optional packages from itself.
 
-The real environment wins over `.env`, so `ALFRED_DB_PATH="$PWD/…" .venv/bin/python main.py` still works with a `.env` present.
+The real environment wins over `.env`, so `ALFRED_DB_PATH="$PWD/…" ALFRED_CONTEXT_DIR="$PWD/context" .venv/bin/python main.py` still works with a `.env` present, and makes no folder.
 
 ### 1.7 Windows
 
@@ -257,7 +285,7 @@ The real environment wins over `.env`, so `ALFRED_DB_PATH="$PWD/…" .venv/bin/p
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 $env:QT_QPA_PLATFORM = "offscreen"; .venv\Scripts\python -m pytest -q
-$env:ALFRED_DB_PATH = "$PWD\.pytest_cache\manual-scratch\alfred.db"; .venv\Scripts\python main.py
+$env:ALFRED_DB_PATH = "$PWD\.pytest_cache\manual-scratch\alfred.db"; $env:ALFRED_CONTEXT_DIR = "$PWD\context"; .venv\Scripts\python main.py
 ```
 
 The first Windows run of the suite is itself a test (section 5, part E). Report every failure: it is new information.

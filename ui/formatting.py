@@ -6,6 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 MAX_AMOUNT = 10**12
 
 _MONEY = re.compile(r"^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?$")
+_PATH_BREAK = re.compile(r"[/\\]|[^/\\]{24}")
 
 
 def money(amount: int) -> str:
@@ -42,3 +43,11 @@ def clock(seconds: float) -> str:
     """84.2 -> '01:24 elapsed'."""
     total = max(0, int(seconds))
     return f"{total // 60:02d}:{total % 60:02d} elapsed"
+
+
+def wrappable(path) -> str:
+    """`path` with a zero-width space after each separator and after each 24 characters of a name.
+
+    A label wraps between words and a path is one word: Qt breaks it after `/` only, not after `\\`
+    and not inside a long name, and what does not fit in the line is cut off."""
+    return _PATH_BREAK.sub("\\g<0>\u200b", str(path))
