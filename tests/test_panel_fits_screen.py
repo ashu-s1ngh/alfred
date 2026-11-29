@@ -150,6 +150,7 @@ def test_a_word_too_long_for_the_panel_does_not_widen_the_tab(notch, qapp, monke
     assert right <= port.mapToGlobal(port.rect().bottomRight()).x()
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_no_scroll_bar_flashes_while_a_panel_that_fits_opens(notch, qapp, monkeypatch):
     use_screen(monkeypatch, LAPTOP)
     notch.toggle_expand()
@@ -225,6 +226,7 @@ def test_the_bounce_is_kept_where_the_screen_has_room_for_it(notch, monkeypatch,
     assert lowest_bottom(notch) > notch.anim.endValue().bottom()
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_a_panel_that_grows_for_new_text_does_not_bounce(notch, qapp, monkeypatch):
     use_screen(monkeypatch, DESKTOP)
     notch.toggle_expand()

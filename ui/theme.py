@@ -19,6 +19,7 @@ MUTED = "#a3a3a3"
 FAINT = "#737373"
 ON_PRIMARY = "#000000"
 PRIMARY_HOVER = "#e5e5e5"
+PRIMARY_PRESSED = "#d4d4d4"
 
 EMERALD = "#34d399"
 EMERALD_FILL = "rgba(16, 185, 129, 0.1)"
@@ -46,6 +47,7 @@ GLOBAL_STYLE = Template("""
 QWidget { background-color: transparent; color: $text; font-family: $sans; }
 
 #IslandCollapsed { background-color: $pill; border-radius: 21px; border: 1px solid $border; }
+#IslandCollapsed[hovered="true"] { border-color: rgba(255, 255, 255, 0.2); }
 #IslandExpanded { background-color: $panel; border-radius: 24px; border: 1px solid $border; }
 #Header { background: $chrome; border-bottom: 1px solid $hairline;
           border-top-left-radius: 24px; border-top-right-radius: 24px; }
@@ -108,21 +110,28 @@ QFrame[card="ghost"] { background-color: rgba(255, 255, 255, 0.02); border: 1px 
 QPushButton { background-color: $fill; color: $text; border: 1px solid $border; border-radius: 8px;
               font-size: 12px; font-weight: 500; padding: 8px 12px; }
 QPushButton:hover { background-color: $hover; }
+QPushButton:enabled:pressed { background-color: rgba(255, 255, 255, 0.2); }
 QPushButton:checked { background-color: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.3);
                       color: $strong; font-weight: 600; }
+QPushButton:checked:enabled:pressed { background-color: rgba(255, 255, 255, 0.3); }
 QPushButton[variant="primary"] { background-color: $strong; color: $on_primary; font-weight: 600; }
 QPushButton[variant="primary"]:hover { background-color: $primary_hover; }
+QPushButton[variant="primary"]:enabled:pressed { background-color: $primary_pressed; }
 QPushButton[variant="compact"] { padding: 4px 10px; font-size: 11px; }
 QPushButton:disabled { color: $faint; border-color: $hairline; }
 QPushButton[variant="link"] { background-color: transparent; border: none; color: $muted;
                               font-size: 11px; padding: 0px; }
 QPushButton[variant="link"]:hover { color: $strong; }
+QPushButton[variant="link"]:enabled:pressed { background-color: rgba(255, 255, 255, 0.05); color: $strong; }
 QPushButton[variant="tab"] { background-color: transparent; border: none; border-radius: 6px;
                              padding: 6px; color: $muted; font-size: 11px; }
 QPushButton[variant="tab"]:hover { background-color: rgba(255, 255, 255, 0.05); color: $strong; }
+QPushButton[variant="tab"]:enabled:pressed { background-color: rgba(255, 255, 255, 0.2); color: $strong; }
 QPushButton[variant="tab"]:checked { background-color: $hover; color: $strong; font-weight: 600; }
+QPushButton[variant="tab"]:checked:enabled:pressed { background-color: rgba(255, 255, 255, 0.3); }
 #CloseBtn { border-radius: 12px; padding: 0px; font-weight: 700; color: $muted; }
 #CloseBtn:hover { color: $strong; }
+#CloseBtn:enabled:pressed { color: $strong; }
 
 QLineEdit, QComboBox { background-color: $card; color: $strong; border: 1px solid $border;
                        border-radius: 8px; padding: 6px 10px; font-size: 12px;

@@ -8,7 +8,7 @@ from pathlib import Path
 if __package__ in (None, ""):  # run as `python ui/notch.py`
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from PyQt6.QtCore import QEasingCurve, QEvent, QPropertyAnimation, QRect, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QAbstractAnimation, QEvent, QPropertyAnimation, QRect, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QWIDGETSIZE_MAX, QApplication, QButtonGroup, QFrame, QGraphicsDropShadowEffect, QHBoxLayout,
@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
 from core import quoter
 from core.config import default_context_dir
 from core.llm import context_problem
-from ui import theme
+from ui import motion, theme
 from ui.bridge import SessionBridge
 from ui.formatting import money, money_short
 from ui.tabs import CopilotTab, DealsTab, NegotiationTab, PrivacyTab
@@ -74,7 +74,7 @@ PILL_MODES = {"listening": "Listening", "muted": "Muted", "stopping": "Stopping"
 # The pill's dot fades to PULSE_MIN_OPACITY and back once per PULSE_MS, the Template's `animate-pulse`.
 # It moves only while audio is being captured, so a moving dot always means "listening now".
 PULSE_STATES = ("listening",)
-PULSE_MS = 2000
+PULSE_MS = motion.PULSE
 PULSE_MIN_OPACITY = 0.5
 
 
@@ -143,6 +143,7 @@ class NotchWindow(QWidget):
             # The system-wide hotkey also fires while the notch is active; two toggles would cancel out.
             self.shortcut_toggle.setEnabled(False)
         self._watch_screens()
+        motion.on_change(self._on_motion_change)
         self.update_geometry("collapsed", first=True)
 
     # ---- wiring
@@ -246,11 +247,11 @@ class NotchWindow(QWidget):
         # screen: a capped panel, or one that nearly fills the screen, would dip below the bottom.
         room = self._target_rect(state, height=QWIDGETSIZE_MAX).bottom() - target.bottom()
         bounce = opening and (target.height() - self.height()) * OUT_BACK_OVERSHOOT <= room
-        self.anim.setDuration(250 if custom_height else 350)
-        self.anim.setEasingCurve(QEasingCurve.Type.OutBack if bounce else QEasingCurve.Type.OutCubic)
+        self.anim.setDuration(motion.RESIZE if custom_height else motion.OPEN)
+        self.anim.setEasingCurve(motion.BOUNCE if bounce else motion.SETTLE)
         self.anim.setStartValue(self.geometry())
         self.anim.setEndValue(target)
-        self.anim.start()
+        motion.start(self.anim)  # with motion off the window is at `target` now
 
     def reposition(self) -> None:
         """Snap to where the current primary screen puts the notch; a screen change is not a gesture to animate.
@@ -259,9 +260,7 @@ class NotchWindow(QWidget):
         user: the control with the focus is kept in view, unless it was out of view already."""
         if self._shut_down:
             return
-        if self.anim.state() == QPropertyAnimation.State.Running:
-            # Played out first: an opening from the keyboard has put the tab right for the size it ends at.
-            self.anim.setCurrentTime(self.anim.duration())
+        self._play_out()  # first: an opening from the keyboard has put the tab right for the size it ends at
         in_view = self._focus_in_view()
         target = self._target_rect(self.current_state)
         self._fit_view(target)
@@ -269,6 +268,17 @@ class NotchWindow(QWidget):
             self.setGeometry(target)
             if in_view:
                 self._scroll_to_focus()
+
+    def _play_out(self) -> None:
+        """Put a window animation that is running at its end: the window is at its target, nothing runs."""
+        if self.anim.state() == QPropertyAnimation.State.Running:
+            self.anim.setCurrentTime(self.anim.duration())
+
+    def _on_motion_change(self) -> None:
+        """The system's reduce-motion setting changed while the app runs; no restart is needed."""
+        if not motion.enabled():
+            self._play_out()
+        self.view_collapsed._sync_pulse()  # steady with motion off; running again where it would run
 
     def _focus_in_view(self) -> bool:
         control = self.focusWidget()
@@ -676,9 +686,12 @@ class NotchWindow(QWidget):
         self._shut_down = True
         self.clock.stop()
         self.toast_timer.stop()
-        self.anim.stop()
         self._unwatch_screens()
-        self.view_collapsed.set_pulsing(False)
+        motion.off_change(self._on_motion_change)  # as the screens: the application outlives the window
+        self.view_collapsed.set_pulsing(False)  # not wanted any more, and the dot is left at full opacity
+        # Every animation under the window, found and not named: one added later needs no line here.
+        for animation in self.findChildren(QAbstractAnimation):
+            animation.stop()
         if self.bridge is not None:
             self.bridge.stop()
         if self.hotkeys is not None:
@@ -714,11 +727,10 @@ class CollapsedView(QFrame):
 
         self.dot = StatusDot("emerald", name="PillDot")
         self.pulse = QPropertyAnimation(self.dot, b"opacity", self)
-        self.pulse.setDuration(PULSE_MS)
+        self.pulse.setDuration(motion.PULSE)
         self.pulse.setStartValue(1.0)
         self.pulse.setEndValue(PULSE_MIN_OPACITY)
-        # SineCurve runs start -> end -> start within one loop, so the loop has no jump at its seam.
-        self.pulse.setEasingCurve(QEasingCurve.Type.SineCurve)
+        self.pulse.setEasingCurve(motion.BREATHE)  # there and back within one loop: no jump at its seam
         self.pulse.setLoopCount(-1)
         self._pulsing = False
         self.target_badge = label(name="PillTarget", tone="emerald")
@@ -750,7 +762,7 @@ class CollapsedView(QFrame):
         # The animation timer runs only while the pill is on screen; behind the expanded panel
         # or in a hidden window it would wake the app 60 times a second to draw nothing.
         if self._pulsing and self.isVisible():
-            self.pulse.start()  # no effect on a pulse that is already running
+            motion.start(self.pulse)  # no effect on a pulse that is already running; steady with motion off
         else:
             self.pulse.stop()
             self.dot.opacity = 1.0
@@ -762,6 +774,17 @@ class CollapsedView(QFrame):
     def hideEvent(self, event):
         super().hideEvent(event)
         self._sync_pulse()
+        # The panel opens over the pill at the click, and nothing says the pointer has left: a pill
+        # shown again later would still be lit.
+        theme.set_property(self, "hovered", False)
+
+    def enterEvent(self, event):
+        super().enterEvent(event)
+        theme.set_property(self, "hovered", True)  # a state the stylesheet draws at once: not motion
+
+    def leaveEvent(self, event):
+        super().leaveEvent(event)
+        theme.set_property(self, "hovered", False)
 
 
 class ExpandedView(QFrame):

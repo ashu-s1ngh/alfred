@@ -140,6 +140,7 @@ def test_a_panel_that_fits_grows_for_the_toast_and_scrolls_nothing(window, qapp,
     assert at_top(area) and in_view(area, control) and not bar.isVisible()
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_a_panel_that_stops_fitting_with_the_toast_is_at_the_control_before_it_has_grown(window, qapp,
                                                                                         monkeypatch):
     open_on(window, qapp, monkeypatch, LAPTOP)

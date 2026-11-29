@@ -12,10 +12,12 @@ import weakref
 from types import SimpleNamespace
 
 import pytest
+from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject
 from PyQt6.QtWidgets import QWidget
 
 import tests.conftest as harness
+from tests.fakes import run_python
 
 
 class Looped(QWidget):
@@ -107,6 +109,107 @@ def test_an_item_without_the_list_and_a_run_that_never_loaded_qt_are_left_alone(
         next(call)
         with pytest.raises(StopIteration):  # the body returned, and the hook had nothing to do
             next(call)
+
+
+# ---- Closed widgets do not pile up
+#
+# pytest-qt ends every widget it was given with deleteLater(). With no event loop running Qt keeps that
+# delete, and so the whole window, until some later test happens to run one: a session had up to 168
+# closed windows in it, 930 MB. The harness now has them deleted when their own test is torn down.
+
+@pytest.fixture(scope="class")
+def after_teardown():
+    """Checks for after a test's own fixtures are gone, the harness's among them.
+
+    A class's fixture is torn down after those of the last test in it, so a test that asks for this
+    has a class of its own.
+    """
+    checks = []
+    yield checks.append
+    assert [check() for check in checks] == [True] * len(checks)
+
+
+def gone(named):
+    """A check: Qt has deleted the one widget in `named`, and a collection then frees the Python object too.
+
+    The list is the only name the test keeps, and it keeps it until this check: nothing depends on when
+    the collector runs, and nothing that pytest still has of the test (its arguments) leads to the widget.
+    """
+    def check():
+        ref, deleted = weakref.ref(named[0]), sip.isdeleted(named.pop())
+        gc.collect()
+        return deleted and ref() is None
+
+    return check
+
+
+class TestAWindowGivenToPytestQt:
+    @pytest.mark.parametrize("left", [nothing, closed])  # for pytest-qt to close, or closed by the test
+    def test_it_is_deleted_when_its_test_is_torn_down_and_not_before(self, make_notch, at_teardown,
+                                                                     after_teardown, left):
+        named = [make_notch()]
+        left(named[0])
+        at_teardown(lambda: not sip.isdeleted(named[0]))  # closed by now, and still there
+        after_teardown(gone(named))
+
+
+class TestAWidgetTheHarnessHolds:
+    def test_it_is_held_while_the_deletes_are_delivered_and_gone_after(self, qtbot, at_teardown,
+                                                                       after_teardown):
+        """Qt runs Python code while it deletes (a `destroyed` slot, an event filter): the crash's moment."""
+        named, answers = [Looped()], []
+        named[0].show()
+        ref = weakref.ref(named[0])
+
+        def held_by_the_harness_alone():
+            named.clear()  # what the end of the body does to a local name, done where it can be asserted
+            gc.collect()
+            return ref() is not None
+
+        def asked(*_):
+            gc.collect()  # safe: the object Qt is deleting is another one
+            answers.append(ref() is not None)
+
+        def freed():
+            gc.collect()
+            return ref() is None
+
+        given = QWidget()
+        qtbot.addWidget(given)
+        given.destroyed.connect(asked)
+        at_teardown(lambda: not sip.isdeleted(given))  # the name keeps it until pytest-qt has ended it
+        at_teardown(held_by_the_harness_alone)
+        after_teardown(lambda: answers == [True])  # []: nothing was deleted; [False]: let go of first
+        after_teardown(freed)
+
+
+@pytest.fixture(scope="class")
+def qt_core_not_loaded():
+    """`sys.modules` without PyQt6.QtCore, until the test's own fixtures are gone."""
+    with pytest.MonkeyPatch.context() as patch:
+        # As `hermetic` hides the optional packages: an import would fail, not load Qt a second time.
+        patch.setitem(sys.modules, "PyQt6.QtCore", None)
+        yield
+
+
+class TestARunThatNeverLoadedQt:
+    def test_it_has_nothing_to_delete_and_its_teardown_does_not_fail(self, qt_core_not_loaded):
+        # The harness's teardown comes after this body: an error there is this test's.
+        assert sys.modules["PyQt6.QtCore"] is None
+
+
+def test_a_run_that_loaded_qt_and_made_no_application_is_torn_down_without_failing(tmp_path):
+    """A fresh interpreter under this harness: what a run of the tests of `core/` alone is."""
+    (tmp_path / "test_no_application.py").write_text(
+        "from PyQt6.QtCore import QCoreApplication\n\n\n"
+        "def test_no_application():\n"
+        "    assert QCoreApplication.instance() is None\n")
+    # Wherever the temp folder is, pytest looks no further up for its settings: the harness is all it gets.
+    (tmp_path / "pytest.ini").write_text("[pytest]\n")
+    code = ("import sys, pytest; sys.exit(pytest.main(['-q', '-p', 'no:cacheprovider', "
+            "'-p', 'tests.conftest', '--basetemp', 'tmp', 'test_no_application.py']))")
+    result = run_python(code, tmp_path)
+    assert result.returncode == 0 and "1 passed" in result.stdout, result.stdout + result.stderr
 
 
 # Last in the file: `let_go` then looks while pytest still has this test's arguments, `make_notch` among them.

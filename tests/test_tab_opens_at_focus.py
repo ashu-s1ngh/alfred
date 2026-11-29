@@ -405,6 +405,7 @@ def test_a_panel_reopened_in_a_window_that_is_not_the_active_one_opens_at_its_to
     assert window.current_state == "expanded" and at_top(area)
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("when", ["after it has opened", "while it is still collapsing"])
 def test_a_click_on_the_pill_opens_at_the_top_after_a_toggle_from_the_keyboard(keyed, qapp, monkeypatch,
                                                                                when):
@@ -421,6 +422,7 @@ def test_a_click_on_the_pill_opens_at_the_top_after_a_toggle_from_the_keyboard(k
     assert window.current_state == "expanded" and at_top(area)
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("name", ["WhyToggleBtn", "SaveDealBtn"])
 def test_a_panel_reopened_from_the_keyboard_is_at_the_focused_control_from_the_start_and_does_not_move(
         keyed, qapp, monkeypatch, name):
@@ -442,6 +444,7 @@ def test_a_panel_reopened_from_the_keyboard_is_at_the_focused_control_from_the_s
     assert bar.value() == places[0]
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("ended_by", ["Esc", "the toggle", "a tab switch and Esc", "a new meeting and Esc"])
 def test_a_click_on_the_pill_opens_at_the_top_however_an_opening_from_the_keyboard_ended(
         keyed, qapp, monkeypatch, ended_by):

@@ -76,6 +76,13 @@ def held_widgets(request):
     """
     held = request.node.stash[HELD] = []
     yield held
+    # pytest-qt ends each widget it was given with deleteLater(), and with no event loop running Qt
+    # keeps that delete, and the whole window with it, until a later test runs one: closed windows
+    # piled up by the hundred. Deleted now, and before anything is let go of: a collection inside the
+    # code Qt runs while it deletes (a `destroyed` slot, an event filter) finds nothing of this test's.
+    core = sys.modules.get("PyQt6.QtCore")
+    if core is not None:  # a run that never loaded Qt has nothing to delete
+        core.QCoreApplication.sendPostedEvents(None, core.QEvent.Type.DeferredDelete)
     held.clear()  # an item lives as long as the session: nothing stays behind on it
 
 
@@ -87,6 +94,27 @@ def pytest_runtest_call(item):
         held, widgets = item.stash.get(HELD, None), sys.modules.get("PyQt6.QtWidgets")
         if held is not None and widgets is not None:  # not a test function, or a run that never loaded Qt
             held.extend(widgets.QApplication.topLevelWidgets())  # shown or closed; none without an app
+
+
+@pytest.fixture(autouse=True)
+def motion_off():
+    """Nothing animates: whatever would move is at its end at once, so no check lands half way."""
+    from ui import motion
+
+    before = motion.set_enabled(False)
+    yield
+    motion.set_enabled(before)
+
+
+@pytest.fixture
+def motion_on(motion_off):
+    """For a test that is about motion: animations run as they do in the app, until `motion_off` is torn down.
+
+    Ask for it before the window, or with `@pytest.mark.usefixtures`: a window shown with motion off
+    has not started its pulse."""
+    from ui import motion
+
+    motion.set_enabled(True)
 
 
 @pytest.fixture

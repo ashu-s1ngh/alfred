@@ -57,6 +57,7 @@ def displace(window):
     return window.geometry()
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("signal", SIGNALS)
 def test_each_screen_signal_recentres_a_displaced_window(notch, qapp, screen, signal):
     home = notch.geometry()
@@ -77,6 +78,7 @@ def test_window_moves_to_the_new_screen_area_and_keeps_its_size(notch, qapp, scr
     assert notch.current_state == state
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("area", [None, SECOND_MONITOR], ids=["same screen", "new screen"])
 def test_a_running_expand_animation_is_cut_short(notch, qapp, screen, monkeypatch, area):
     notch.toggle_expand()
@@ -110,6 +112,7 @@ def test_a_screen_added_later_is_watched(notch):
     assert notch.geometry() == home
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("state", STATES)
 @pytest.mark.parametrize("signal", SIGNALS)
 def test_a_window_already_in_place_is_left_alone(notch, qapp, screen, signal, state):
@@ -208,6 +211,7 @@ def test_a_panel_that_fitted_and_no_longer_does_is_scrolled_to_the_control_with_
     assert fitted(window, LESS) and in_view(port, control) and bar.value() > 0
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("at", [0.05, 0.5, 0.95], ids=["just begun", "half open", "nearly open"])
 def test_a_screen_that_becomes_shorter_during_an_opening_from_the_keyboard_leaves_the_focus_in_view(
         window, qapp, screen, monkeypatch, at):
@@ -223,6 +227,7 @@ def test_a_screen_that_becomes_shorter_during_an_opening_from_the_keyboard_leave
     assert in_view(port, control)
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("opening", [True, False], ids=["while it opens", "when it is open"])
 def test_a_panel_the_mouse_opened_at_its_top_is_not_scrolled_to_a_focus_below_the_view(
         window, qapp, screen, monkeypatch, opening):

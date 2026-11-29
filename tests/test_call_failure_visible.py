@@ -26,6 +26,7 @@ def failed_call(session):
         session.emit("state", state)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_a_failed_call_stays_on_the_pill(wired_notch, fake_session):
     assert pill(wired_notch) == ("Listening", "emerald", True)
     failed_call(fake_session)
@@ -39,6 +40,7 @@ def test_the_microphone_is_still_reported_as_on(wired_notch, fake_session):
     assert wired_notch.view_expanded.mic_label.text() == "● Mic: On"
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_the_next_call_that_works_clears_it(wired_notch, fake_session):
     failed_call(fake_session)
     fake_session.emit("recovered")
@@ -46,6 +48,7 @@ def test_the_next_call_that_works_clears_it(wired_notch, fake_session):
     assert "failed" not in wired_notch.copilot.status_label.text()
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("event", [("transcript", "client", "Hello again."),
                                    ("advice", Advice(cue="Hold the price."))])
 def test_a_line_or_advice_alone_does_not_clear_it(wired_notch, fake_session, event):
@@ -55,12 +58,14 @@ def test_a_line_or_advice_alone_does_not_clear_it(wired_notch, fake_session, eve
     assert pill(wired_notch) == ("Error", "red", False)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_muting_after_a_failed_call_shows_muted(wired_notch, fake_session):
     failed_call(fake_session)
     wired_notch.set_muted(True)
     assert pill(wired_notch) == ("Muted", "amber", False)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_a_new_meeting_does_not_inherit_the_failure(wired_notch, fake_session):
     failed_call(fake_session)
     wired_notch.stop_listening()
@@ -69,6 +74,7 @@ def test_a_new_meeting_does_not_inherit_the_failure(wired_notch, fake_session):
     assert pill(wired_notch) == ("Listening", "emerald", True)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_an_error_outside_a_meeting_marks_nothing(wired_notch, fake_session):
     wired_notch.stop_listening()
     fake_session.emit("error", RuntimeError("the meeting could not be closed"))
@@ -77,6 +83,7 @@ def test_an_error_outside_a_meeting_marks_nothing(wired_notch, fake_session):
     assert pill(wired_notch) == ("Listening", "emerald", True)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_an_un_mute_that_works_after_one_that_failed_shows_listening(wired_notch, fake_session):
     wired_notch.set_muted(True)
     fake_session.state = "error"  # the microphone did not reopen
@@ -87,6 +94,7 @@ def test_an_un_mute_that_works_after_one_that_failed_shows_listening(wired_notch
     assert pill(wired_notch) == ("Listening", "emerald", True)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_a_real_session_whose_call_fails_and_then_works(make_notch, store):
     from core.audio import AudioChunk
     from core.session import Session
@@ -155,6 +163,7 @@ def test_a_new_meeting_does_not_announce_the_last_meetings_recovery(store):
     session.stop()
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_silence_after_a_failed_call_clears_the_pill(make_notch, store):
     session = failing_session(store, 2, [RuntimeError("401 invalid api key"), ""])
     window = make_notch(store=store, session=session)

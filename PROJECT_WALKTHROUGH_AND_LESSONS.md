@@ -32,6 +32,7 @@ A desktop copilot for agency sales calls. A small always-on-top "notch" at the t
 | `ui/tabs.py` | The four pages: `CopilotTab`, `NegotiationTab`, `DealsTab`, `PrivacyTab` | Wired; demo text until a session is attached |
 | `ui/bridge.py` | `SessionBridge`: session callbacks re-emitted as Qt signals | Implemented |
 | `ui/theme.py` | Palette tokens and `GLOBAL_STYLE` | Implemented |
+| `ui/motion.py` | The motion table (six durations, three curves), `enabled()`, `set_enabled()` and `start()`, the one call every animation is started through | Implemented (checklist §1.9 steps 2 and 3): follows the system's reduce-motion setting; `on_change()` tells a window when it changes |
 | `ui/widgets.py`, `ui/formatting.py` | Widget factories and `StatusDot`, the painted status light; `money`, `parse_money`, `clock` | Implemented |
 | `ui/dashboard.py` | Workspace dashboard | Stub |
 | `core/config.py` | `Settings`, `load_settings()`, `read_env_file()`, `default_data_dir()` | Implemented |
@@ -46,8 +47,8 @@ A desktop copilot for agency sales calls. A small always-on-top "notch" at the t
 | `requirements.txt`, `requirements-dev.txt` | PyQt6 only; plus pytest and pytest-qt | New |
 | `.env.example` | Template listing every environment variable | New |
 | `TESTING_MANUAL.md` | A developer's manual for testing every feature: setup, what is automated by test file, what could be, what needs a person, an edge-case index, a manual run sheet; written by an agent on 2026-11-28 | Tracked since `cf2bab8`; **not yet checked against the code by anyone but its author** (checklist §5) |
-| `PREFERENCES.md` | Every preference and rule the owner has given, each with its date, and how it is read where the words left room; the product decisions, including the ten of 2026-11-28 that are in no other file of this checkout | Written 2026-11-28 by the lead at the owner's request; untracked |
-| `MOTION_SURVEY_2026-11-28.md` | The motion survey behind checklist §1.9: what changes on the screen and what moves, what each candidate costs in Qt, the motion table, the switch, what the suite waits for, the order; every claim marked run or read | Written 2026-11-28 by the frontend agent, copied from its scratch file by the lead; untracked |
+| `PREFERENCES.md` | Every preference and rule the owner has given, each with its date, and how it is read where the words left room; the product decisions, including the ten of 2026-11-28 that are in no other file of this checkout | Written 2026-11-28 by the lead at the owner's request; tracked since `07a20ad` |
+| `MOTION_SURVEY_2026-11-28.md` | The motion survey behind checklist §1.9: what changes on the screen and what moves, what each candidate costs in Qt, the motion table, the switch, what the suite waits for, the order; every claim marked run or read | Written 2026-11-28 by the frontend agent, copied from its scratch file by the lead; tracked since `71c7f41` |
 | `AUDIO_CAPTURE_REVIEW_2026-11-28.md` | `core/audio.py` read beside the sounddevice and PortAudio documentation: fifteen findings, first that neither library announces a dead microphone, so F12 needs ALFRED's own check; the callback timed; checklist §7 step 5 | Record; tracked since `1a30cce`; checked by the lead |
 | `LLM_SECURITY_PRIVACY_REVIEW_2026-11-28.md` | The model calls, the key, the database and the logs read beside OWASP's list for LLM applications, Groq's data page and the Python and SQLite documentation: fourteen findings, none high; the ten OWASP entries against ALFRED; what each log line can carry; file modes measured; checklist §7 step 7 | Record; tracked since `1a30cce`; checked by the lead |
 | `GROQ_CALLS_REVIEW_2026-11-28.md` | The two Groq calls read beside Groq's documentation: twelve findings, the retired default model first, the request arithmetic against the rate limits; checklist §7 step 4 | Record; tracked since `cf2bab8` |
@@ -612,7 +613,7 @@ TMPDIR="$PWD/.pytest_cache/tmp" .venv/bin/python -m pytest -q
 
 ## Testing approach
 
-The suite is pytest plus pytest-qt and runs offline: 1255 tests in 37 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
+The suite is pytest plus pytest-qt and runs offline: 1350 tests in 42 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
 
 | File | What it covers |
 | :--- | :--- |
@@ -655,6 +656,11 @@ The suite is pytest plus pytest-qt and runs offline: 1255 tests in 37 files (the
 | `tests/test_target_guard.py` | The model's price: refused below the floor, shown as a labelled suggestion at or above it without moving the target, and applied everywhere by the Use button; a new meeting goes back to the agency's target |
 | `tests/test_store_failure_visible.py` | A failed database write still shows the line and the advice, is reported, and keeps the failure on the pill until a write works; a meeting whose end could not be written is ended later with its real end time, also by the stop made at quit while the first stop is still under way; a quit while listening taken through the real window and the real `main()`, with an end that fails once (ended) and twice (left open and logged, exit code 0) |
 | `tests/test_hardening.py` | The audit fixes: plain-text labels, limits on model output, the client-safe quote summary, the privacy disclosure, private database files, the `.env` location, amount caps, quote logging |
+| `tests/test_buttons_fit_text.py` | No button is narrower than its text, at today's sizes and with larger ones |
+| `tests/test_harness_holds_widgets.py` | The harness itself: a widget a test lets go of lives until that test's fixtures are torn down, and no longer |
+| `tests/test_motion.py` | The motion switch: the table's values, motion off and on for a plain animation, a loop, the window and the pulse; the suite's own fixtures; the system's reduce-motion setting, its absence, and a change of it while a window is open |
+| `tests/test_pressed_buttons.py` | A held button looks held and nothing moves: every button in view, held, hovered and at rest; disabled buttons; checked buttons |
+| `tests/test_pill_pointer.py` | The pill's border brightens under the pointer and nothing else changes; a pill hidden under the pointer is at rest when shown again |
 
 **Offscreen Qt.** `tests/conftest.py` defaults `QT_QPA_PLATFORM` to `offscreen` before anything creates a `QApplication`. No test creates its own application; pytest-qt's `qtbot` and `qapp` own it.
 
@@ -665,6 +671,8 @@ The suite is pytest plus pytest-qt and runs offline: 1255 tests in 37 files (the
 - `fake_store`, `fake_session`, `fake_hotkeys`: recording doubles from `tests/fakes.py`.
 - `capture`: replaces `set_capture_excluded()` with a `CaptureRecorder` that refuses by default, as macOS does.
 - `notch`, `make_notch`, `wired_notch`: a shown `NotchWindow` registered with `qtbot.addWidget()`, standalone or with the three doubles injected.
+- `held_widgets` (automatic): keeps every top-level widget from the end of a test's body to the teardown of its fixtures, so the collector cannot free a window while Qt is delivering an event to it. Before it lets go, it has Qt deliver the deferred deletes: pytest-qt ends each window with `deleteLater()`, and with no event loop running between tests those windows would otherwise live to the end of the session (about 930 MB at the peak; about 200 MB with the deletes delivered).
+- `motion_off` (automatic) and `motion_on`: every test runs with `ui.motion` switched off, so whatever would move is at its end at once and no check lands half way. A test that is about motion asks for `motion_on`, before the window is made (`@pytest.mark.usefixtures("motion_on")`): a window shown with motion off has not started its pulse. Mark a test when it fails without motion and also when it would pass for the wrong reason ("not pulsing", "not animated").
 
 **What is faked, and why.**
 
@@ -1131,6 +1139,14 @@ The suite sometimes ended in a segmentation fault in its first test. The cause i
 
 **Fixed in the third round (the crash line's step 2):** `tests/conftest.py` now holds what a test lets go of. A wrapper around the test call, registered so that it is the innermost, puts every top-level widget into a list on the test item when the body ends, before pytest-qt processes the body's events; an autouse fixture empties the list when the test's fixtures go; `make_notch` keeps its own windows from the moment they are made. The proof is the whole suite passing while a collection is forced inside every paint of the dot and every event filter, and the same forced run ending in a segmentation fault with the old file. **Trade-off:** a window now lives a little longer than the test that made it, to the teardown of that test's fixtures; a test that wants to see a window die must ask after that, and the suite's four runs were about 2 seconds slower, cause not found.
 
+**The windows that stay (2026-11-28, `alfred-try`; nothing changed).** A note from the crash's diagnosis said seven closed windows stayed referenced to the end of a session. Counted with a plugin, they are 51, and up to 168 at once. pytest-qt closes each registered window with `deleteLater()`; PyQt keeps the Python object until Qt delivers that delete; between tests no event loop runs, so it is never delivered. One more window hangs on a module-level exception that a test raises again and again, through its traceback. Two last one test each (`sys.last_traceback` after a failing slot, pytest's captured log record). None of it is the app's: `run_app()` never defers its window's delete. What it costs the tests is an open line in §3, with the measurement first.
+
+**What they cost, measured before any fix (2026-11-29).** The guess was time: the harness copies the list of top-level widgets at every test, and the list grows. Measured, that copying is 0.078 seconds in a whole run. The cost is memory: the suite peaks at about 930 MB, and at about 205 MB on a copy where the deferred deletes are delivered in the harness's teardown (nine runs each, CPU time equal within the noise). On that copy the suite passes, the count of windows at the end is 1, and the crash stays away under the first test at collector thresholds 1 to 40 and under a forced collection, while a control copy with the protection off crashes. The fix is three lines in the file that holds the crash's fix, so it is its own step with its own test (checklist §3).
+
+**Fixed (2026-11-29, checklist §3, the pile-up line, step 2).** Three lines in `held_widgets`' teardown deliver the deferred deletes. They stand before the harness lets go of what it holds, not after: let go of first, a held widget could be collected while Qt is running a `destroyed` slot or an event filter for a delete, and a collection inside code Qt is running is exactly what the crash was. The measurement had used the other order and passed; the agent who built it ran the case that tells the two apart and changed the order. The suite's peak memory is 197 MB, and one window is alive at the end of a session (step 3 of the line).
+
+**A quit request with no loop running (2026-11-29; found, named, not yet remedied).** One test sends the application the quit request that the macOS Dock sends. In the app that request arrives inside `app.exec()`, which returns, and all is well. In the test no event loop is running, and Qt is left "quitting": every later `QEventLoop.exec()` returns -1 at once. pytest-qt's waits are built on such loops, so the first later test that waits spins for its whole timeout, and the work that spinning queues makes its teardown take minutes. The suite's order hid it: the tests after that one wait on nothing. One turn of `QApplication.exec()` ended by `app.exit(0)` takes the state back; `processEvents()` does not. The remedy belongs in the helper that sends the request (checklist §3), so nobody who reuses it has to know. **Built the same day:** `quit_request()` in `tests/test_close_quits.py` sends the request and takes it back in a `finally`; the pair that hung passes in 0.4 seconds.
+
 ### Planned, not built: motion (requested 2026-11-28)
 
 The owner finds the app too static and asked for motion and UI animations that fit it. The steps are in checklist §1.9; this is the reasoning to keep.
@@ -1157,6 +1173,65 @@ The owner finds the app too static and asked for motion and UI animations that f
 | `NOTICE` | 600 ms | a mark that something new is there, decaying |
 | `PULSE` | 2000 ms | the listening pulse (today) |
 | `SETTLE`, `BOUNCE`, `BREATHE` | `OutCubic`; `OutBack` 0.1; `SineCurve` | what arrives; the opening where there is room; the pulse |
+
+**Built: the switch (checklist §1.9 step 2, 2026-11-28).** `ui/motion.py` holds the table above and three functions. Every animation is started with `motion.start(animation)`; a duration or a curve is written in that file and nowhere else.
+
+| Question | Answer | Why |
+| :--- | :--- | :--- |
+| What does "off" do to an animation that ends | It is started and put at its end inside the call | A stopped `QPropertyAnimation` ignores `setCurrentTime`, so the end value cannot be applied without starting it; and this way `finished` is emitted, so code that waits for the end needs no second path |
+| What does "off" do to a loop | Started and stopped inside the call, which leaves it at its rest value; also one that was running | "Steady" has to be a state the dot is put in, not one it happens to be in |
+| Who decides | `enabled()`: the override if one is set, else the system's reduce-motion setting, else on | One place. Where Qt cannot say (no application yet, a Qt older than the hint) motion is on, and nothing raises |
+| How the tests use it | Off for every test; `motion_on` for the 62 that are about motion | Pixel checks never land half way, and the suite does not wait |
+| How we know the old tests still mean the same | With motion forced on in the fixture, all 1281 old tests pass | No assertion was edited; only decorators were added |
+
+**Trade-off:** the suite now runs the app in a mode the owner does not see by default. Three things keep that honest: the 62 marked tests run the real thing, `tests/test_motion.py` pins both modes, and the forced-on run above can be repeated at any step (`.pytest_cache/lead_motion_check.py` holds the one-line change).
+
+**Built: the switch follows the system (checklist §1.9 step 3, 2026-11-29).** Qt has the setting itself (`QGuiApplication.styleHints().accessibility().motionPreference()`, with a signal when it changes), so the per-platform lookup the first checklist line expected was never written.
+
+| Question | Answer | Why |
+| :--- | :--- | :--- |
+| What if the setting changes while the app is open | The window is told (`motion.on_change()`), plays a running opening out and puts the dot steady; when motion is back the dot pulses again where it would | A setting that needs a restart is a setting the user thinks is broken |
+| What if Qt has no such hint | Motion is on, nothing raises | `requirements.txt` allows PyQt6 from 6.5 and the hint is newer; an app that will not start on an older Qt is a worse fault than one that animates |
+| Who knows the Qt API | `ui/motion.py` only | A window asks `motion`; the day the API changes, one file does |
+| What `shutdown()` does | Takes the window off the signal | The application outlives the window, as with the screen signals |
+| How it is tested | The real hint object, signal and connection, with only the returned value patched; and one child process with nothing patched | A test that replaces the function it tests proves the replacement |
+
+**Not known:** whether the Mac's and Windows' own plugins report the setting. It cannot be changed from inside the repo; it waits for a real machine with the setting on.
+
+**Built: a window that ends stops what moves under it (checklist §1.9 step 4, 2026-11-29).** Before the veils, markers and rings are written, `shutdown()` stopped two animations by name. Each later step would have had to add its own line, and a forgotten one is a timer firing under a closed window.
+
+| Question | Answer | Why |
+| :--- | :--- | :--- |
+| What does `shutdown()` stop | Every `QAbstractAnimation` it finds under the window | A list of names is a list someone forgets to add to |
+| What makes that enough | The rule in `ui/motion.py`: an animation is created with a parent that is the window or a widget inside it | `findChildren` sees only descendants |
+| What a stop must leave behind | The owner's business, before the window's stop: the pulse's flag is cleared first, which puts the dot at full opacity | A generic stop cannot know what "at rest" means for each animation |
+| How the test covers animations not yet written | It finds everything under the window, starts each itself, ends the window, and asserts none runs; a planted animation the window never heard of stands for the future | A test that names today's two would pass on the day a third is forgotten |
+
+**Known and left:** a call that moves the window (`toggle_expand()` and eleven others) still starts the animation on a window that has ended. In the app the quit follows the close; checklist §1.9 step 4a.
+
+**Built: a held button looks held (checklist §1.9 step 5a, 2026-11-29).** The first thing of the motion work that can be seen. It is not an animation: a press is answered in the same frame, by seven `:pressed` rules in the stylesheet.
+
+| Question | Answer | Why |
+| :--- | :--- | :--- |
+| How different is "held" | One rung past hover on the ladder the stylesheet already has (white at 0.05, `$hover`, 0.2, 0.3) | No new hue; the eye already reads that ladder as "more attention" |
+| Why is a held tab two rungs past hover | One rung is the open tab's own fill: a tab being pressed looked like the tab that is open | Found by the test, which compares a held button with a checked one, not by eye |
+| What about a button that is checked | Its own held rule, one rung above its checked fill; border and strong text stay | Held must not read as "no longer checked" |
+| What about a disabled button | Every rule has `:enabled` | A button that does nothing must not answer |
+| What may not change | Geometry, the style's contents rectangle, size hint, the window's size | The pixel tests pin the layout; the size hint alone missed a padding change, the contents rectangle caught it |
+
+**Not known:** whether one rung is enough to be seen on a real display. The test proves the pictures differ; step 13 judges by eye.
+
+**Built: the pill answers the pointer (checklist §1.9 step 5b, 2026-11-29), with one route still open.**
+
+| Question | Answer | Why |
+| :--- | :--- | :--- |
+| What changes | The border, from white at 0.1 to white at 0.2 | The next border value the stylesheet already has; the inside of the pill is text that is read, and is left alone |
+| Why not the Template's slight scale | Dropped | The pill is a fixed-size window; a scale would move the window or clip |
+| Why a property and not `:hover` | `#IslandCollapsed:hover` draws nothing (the survey's run); a property set on enter and cleared on leave, with the pill re-polished, does | The pill is a styled frame inside a translucent window |
+| Why is it cleared on hide | A click opens the panel over the pill and no leave is sent | A pill shown again later would still be lit |
+| What only the pill sees | A rule on a child of the pill that depends on `hovered` draws nothing | Only the pill is re-polished; a child would need its own |
+
+**Open (step 5c):** after a collapse with the pointer where the panel was, the pill is lit with nothing pointing at it. It is shown at the panel's size, gets an enter, shrinks, and gets no leave until the pointer moves. The design for the step: the pill is lit only while the cursor is really over it, asked on enter and at each resize.
 
 | Choice | Turned down | Why |
 | :--- | :--- | :--- |
@@ -1453,3 +1528,22 @@ What has never been done, and so cannot be claimed: a run on Windows, a run with
 274. **Probe the obvious tool before a plan rests on it.** Every step of the motion plan that said "fades" meant Qt's opacity effect. Run inside the real panel, it draws the tab in the wrong place, because the panel already has an effect of its own. A plan written from what a class is for, and not from what it does here, would have met that in step 4 with three steps built on top.
 275. **Ask the one who measured where your reading is thin.** The brief gave the lead's reading of "motion that fits" and asked for its faults. Two came back: a cue that fades in breaks the rule that text being read is not moved, and "ease the press" hid that there is no pressed state at all. A rule written before the measurement is a guess; say so in the brief, and take the corrections.
 276. **Count what a design does, not what it is labelled with.** The Template's 34 `transition` classes were written down as its motion. Read line by line, it shows and hides at once; the classes have nothing to act on. A count from a search is a count of words.
+277. **A tool worth keeping has to be somewhere the commit carries it.** Lesson 273 said to keep the tool that makes a fault certain, because it is the test of the fix. It was kept in `.pytest_cache/`, which is ignored, so the next checkout (`alfred-try`) had the fix and its eight tests but not the plugin that proved it, and an open line pointed at a script that was gone. Lesson 184 had already said that what is ignored does not travel. When a line on the checklist names a scratch tool, write beside it what the tool does in enough words to write it again, or make it a tracked file.
+278. **When a default is turned under a suite, look for the tests that will pass for the wrong reason.** With motion off, 30 tests failed and were easy to find. 32 more went on passing: "the dot is not pulsing" and "nothing is animated" are true of everything when nothing can move. The agent marked those too. The check that the rest still mean what they meant is one line: turn the default back and see every old test pass.
+279. **A number in a note is one run's number; ask what holds, not how many.** "Seven windows" was 51 here and 168 at the peak, because the count follows the order and number of tests. The useful answer was the holder: release one thing and watch the count go to nought. A count that cannot be reproduced is not wrong, it is not yet a finding.
+280. **Label a guess as a guess in a brief, and ask for the ones it does not cover.** The lead guessed a kept traceback, from the first test's name. It was right for one window that lasts a test. The other fifty were held by the test library's own clean-up, which nobody had guessed. A brief that had said "find the traceback" would have found it and stopped.
+281. **Measure the thing you fear and the things beside it.** The line was written about time, and the brief asked for time, memory and the copy count together. Time was nothing; memory was three quarters of a gigabyte. Asked only "is it slow", the answer would have been "no, leave it".
+282. **Do not measure a change through the instrument that found it.** The plugin that counts windows collects three times and walks every object after every test. Timing the fix through it would have timed the plugin. The fix was put into a copy as it would be built, timed bare, and counted in a separate run.
+283. **Patch the answer, not the road to it.** The tests of the reduce-motion setting use Qt's real hint object, its real signal and the window's real connection, and change only the value the hint returns; one more runs a child process with nothing changed. A test that swaps out `motion`'s own lookup would pass with the lookup deleted.
+284. **Keep a control that fails.** "No crash with the fix" means little on a day the crash does not come. Beside the two copies the agent kept a third with the protection switched off; it crashed at threshold 9 and under the forced collection, so the other two passing is evidence.
+285. **An instruction is a guess until someone runs it; leave room to be overruled, and take it when it comes.** The brief said "after `held.clear()`", because that is where the measured patch had the lines. The agent building it ran the case in which a held widget is collected during the deletes, found it only in that order, and put the lines before. The brief had said "say so if running it shows the design is wrong"; it is the most useful sentence in it.
+286. **Make the code keep the rule and let the test search for what it does not know.** "Every animation is stopped at shutdown" as a list of names is true until the next animation. `shutdown()` now stops what it finds, and the test starts everything it finds under the window, with a planted stranger among them. Neither has to be edited when step 6 adds a veil.
+287. **A suite that passes in one order has been tested in one order.** One test tells the application to quit and nothing after it happened to wait on an event loop, for a hundred runs. A new test put such a wait right behind the same request and the run hung without a word. When a test changes something that outlives it (the application, a module global, the environment), it puts it back, or it is a fault waiting for a rename.
+288. **Give a run that may hang a limit shorter than the tool's patience.** The limit on the agent's suite run was 300 seconds; the tool moved the hung run to the background before that and kept its output in its own folder, outside the repo. Lesson 149 said to keep output inside the repo; this is the other half: a run that ends by its own limit is never moved.
+289. **A step with "and" in it is two steps; split it when it is given out, not when it has grown.** The owner said again that one run does one small task. The next step on the list read "a pressed rule for buttons, and the pill answers the pointer": two files, two tests, two things to judge. Splitting at the moment of assigning costs two lines on the checklist. Splitting after an agent has done both costs a review of both at once.
+290. **Compare a new state with every state it could be taken for, not only with rest.** "Held differs from rest and from hover" passed with a held tab that was pixel-equal to the open tab. The test that holds a checked button beside an unchecked one found it, and the tab went one rung further. A state is defined by its neighbours.
+291. **Before calling it a hang, measure whether it is slow.** The run after the quit request was killed at its limit three times and written down as a hang. Timed in small doses it follows a curve: 0.2 seconds of spinning cost 1.3, 0.5 cost 5.7. That turned "something is stuck" into "something is queued", and pointed at the wait, not at the test that never started.
+292. **Pin a layout by what the style computes, not only by what the widget asks for.** A pressed rule with one more pixel of padding left the button's size hint unchanged on a button with a fixed size, and the picture nearly the same. The style's contents rectangle moved. The test now compares that too.
+293. **Enter and leave are not a pair you can count on.** The pill was lit on enter and put out on leave, and tested with one of each. Two real routes send only one: a click hides the pill with no leave, and a collapse shows it at the panel's size, sends an enter, and shrinks the window from under the pointer. A state that means "the pointer is here" should be checked against where the pointer is, at the moments the widget changes.
+294. **A mutant in a shared tree is everybody's mutant for a second.** One agent's suite run met its own mutant, and another process may have met it too: eleven failures that were nobody's fault. Mutants belong on a copy, or in a moment when nobody else runs. The lead now waits until both agents are out of the tree; agents that mutate tracked files should do it on a copy, as the backend agent does.
+295. **Put the cure where the cause is called from.** The quit state could be mended in the test's body, in the harness for every test, or in the helper that sends the request. In the helper, the one who causes it cleans it, the next user of the helper is safe without knowing, and the harness stays what it was. And a test of the cure should clean up for itself, so that a broken cure fails in one place and not in everything after it.

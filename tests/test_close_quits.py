@@ -32,13 +32,32 @@ def test_closing_the_window_stops_the_session_then_quits(make_notch, order):
     assert order == ["stop", "quit"]
 
 
+def take_back_the_quit(app):
+    """One turn of `QApplication.exec()`: the only thing that takes an answered quit request back."""
+    QTimer.singleShot(0, lambda: app.exit(0))  # exit(), not quit(): the `order` fixture replaces quit()
+    app.exec()
+
+
+def quit_request(window, app):
+    """The request, and Qt put back after it.
+
+    Qt answers a quit request at once. With no event loop running, as in a test, that leaves it
+    quitting: every event loop from then on returns at once without running, so the next test that
+    waits on one times out and its teardown takes minutes.
+    """
+    try:
+        app.sendEvent(app, QEvent(QEvent.Type.Quit))
+    finally:
+        take_back_the_quit(app)
+
+
 # How a close arrives from outside the app, as far as the offscreen platform can show it: the
 # window system sends a close event to the native window (Alt+F4, a taskbar Close), or a quit
 # request to the application (the macOS Dock's Quit), which closes the windows first.
 OS_REQUESTS = {
     "close event to the native window": lambda w, app: app.sendEvent(w.windowHandle(), QCloseEvent()),
     "native window closed": lambda w, app: w.windowHandle().close(),
-    "quit request to the application": lambda w, app: app.sendEvent(app, QEvent(QEvent.Type.Quit)),
+    "quit request to the application": quit_request,
 }
 
 
@@ -50,6 +69,38 @@ def test_a_close_from_the_window_system_stops_the_session_and_quits(make_notch, 
     OS_REQUESTS[request_name](window, qapp)
     assert order[:2] == ["stop", "quit"]
     assert not window.isVisible()
+
+
+def an_event_loop_runs():
+    loop, fired = QEventLoop(), []
+    QTimer.singleShot(0, lambda: (fired.append(True), loop.quit()))
+    return loop.exec() == 0 and fired == [True]  # -1 and []: Qt is quitting, and no loop runs any more
+
+
+@pytest.mark.parametrize("request_name", OS_REQUESTS)
+def test_an_event_loop_still_runs_after_a_close_from_the_window_system(make_notch, qapp, request_name):
+    window = make_notch()
+    try:
+        OS_REQUESTS[request_name](window, qapp)
+        assert an_event_loop_runs()
+    finally:
+        take_back_the_quit(qapp)  # a request that stops doing so fails here alone, not the tests after it
+
+
+def test_the_quit_request_is_taken_back_also_when_sending_it_raises(make_notch, qapp, monkeypatch):
+    window, send = make_notch(), QApplication.sendEvent
+
+    def answered_and_then_raises(receiver, event):
+        send(receiver, event)
+        raise RuntimeError("after Qt has answered the request")
+
+    try:
+        with monkeypatch.context() as patch, pytest.raises(RuntimeError, match="after Qt has answered"):
+            patch.setattr(QApplication, "sendEvent", staticmethod(answered_and_then_raises))
+            OS_REQUESTS["quit request to the application"](window, qapp)
+        assert not window.isVisible() and an_event_loop_runs()
+    finally:
+        take_back_the_quit(qapp)
 
 
 def test_closing_the_preview_window_quits(notch, order):

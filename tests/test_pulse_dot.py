@@ -28,6 +28,7 @@ def drawn_colour(window):
     return image.pixelColor(int(centre.x() * ratio), int(centre.y() * ratio))
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_dot_pulses_while_listening(wired_notch):
     pill = wired_notch.view_collapsed
     assert pill.dot is wired_notch.findChild(QWidget, "PillDot")
@@ -35,6 +36,7 @@ def test_dot_pulses_while_listening(wired_notch):
     assert pill.pulse.loopCount() == -1 and pill.pulse.duration() == PULSE_MS
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_pulse_fades_to_the_minimum_and_back(wired_notch):
     pulse = wired_notch.view_collapsed.pulse
     pulse.pause()  # hold the clock so each point of the cycle can be read
@@ -46,6 +48,7 @@ def test_pulse_fades_to_the_minimum_and_back(wired_notch):
     assert seen == pytest.approx([1.0, middle, PULSE_MIN_OPACITY, middle], abs=0.01)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_pulse_is_visible_in_the_drawn_pill(wired_notch):
     pulse = wired_notch.view_collapsed.pulse
     full, background = QColor(theme.EMERALD).green(), QColor(theme.PILL).green()
@@ -86,6 +89,7 @@ def test_dot_is_drawn_in_the_colour_of_the_state(wired_notch, fake_session, stat
     assert drawn_colour(wired_notch) == QColor(colour)
 
 
+@pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("state", STEADY_STATES)
 def test_dot_is_steady_in_every_other_state(wired_notch, fake_session, qtbot, state):
     pulse = wired_notch.view_collapsed.pulse
@@ -98,6 +102,7 @@ def test_dot_is_steady_in_every_other_state(wired_notch, fake_session, qtbot, st
     qtbot.waitUntil(lambda: pulsing(wired_notch), timeout=2000)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_a_repeated_listening_state_does_not_restart_the_pulse(wired_notch, fake_session, qtbot):
     pulse = wired_notch.view_collapsed.pulse
     pulse.pause()
@@ -107,6 +112,7 @@ def test_a_repeated_listening_state_does_not_restart_the_pulse(wired_notch, fake
     assert pulse.currentLoopTime() == PULSE_MS // 2
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_dot_is_steady_without_a_session(notch):
     assert not pulsing(notch) and opacity(notch) == 1.0
     mute = notch.findChild(QPushButton, "MuteBtn")
@@ -115,6 +121,7 @@ def test_dot_is_steady_without_a_session(notch):
     assert not pulsing(notch)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_pulse_runs_only_while_the_pill_is_on_screen(wired_notch):
     wired_notch.toggle_expand()
     assert not pulsing(wired_notch) and opacity(wired_notch) == 1.0
@@ -126,6 +133,7 @@ def test_pulse_runs_only_while_the_pill_is_on_screen(wired_notch):
     assert pulsing(wired_notch)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_state_change_while_expanded_is_applied_on_collapse(wired_notch, fake_session, qtbot):
     wired_notch.toggle_expand()
     with qtbot.waitSignal(wired_notch.bridge.state, timeout=2000):
@@ -134,6 +142,7 @@ def test_state_change_while_expanded_is_applied_on_collapse(wired_notch, fake_se
     assert not pulsing(wired_notch)
 
 
+@pytest.mark.usefixtures("motion_on")
 def test_shutdown_stops_the_pulse_for_good(wired_notch):
     wired_notch.shutdown()
     assert not pulsing(wired_notch) and opacity(wired_notch) == 1.0
