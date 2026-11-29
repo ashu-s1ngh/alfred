@@ -178,6 +178,50 @@ def test_the_walk_is_the_same_while_the_veil_lifts_over_a_capped_tab(window, qap
     assert lifting()
 
 
+@pytest.mark.usefixtures("motion_on")
+def test_a_click_at_a_button_of_a_capped_tab_presses_it_while_the_veil_lifts(window, qapp, monkeypatch):
+    """A tab switched to and a button of it clicked within the veil's 200 ms."""
+    open_on(window, qapp, monkeypatch, SHORT, TAB_PRIVACY)
+    veil, button, clicks = window.view_expanded.tab_veil, window.copilot.listen_btn, []
+    button.clicked.connect(clicks.append)
+    window.show_tab(TAB_COPILOT)
+    veil.fade.pause()  # held half way: events take real time, and the lift is not to end in them
+    veil.fade.setCurrentTime(veil.fade.duration() // 2)
+    settle(window, qapp)
+
+    def lifting():
+        paused = veil.fade.state() == QAbstractAnimation.State.Paused
+        return veil.isVisible() and paused and 0 < veil.alpha < 1
+
+    spot = button.mapTo(window, button.rect().center())
+    assert lifting() and veil.rect().contains(veil.mapFrom(window, spot))
+    assert in_view(shown_area(window), button)
+    # On the window, as from the mouse: Qt finds the widget under the point, and the veil lies over the button
+    QTest.mouseClick(window.windowHandle(), Qt.MouseButton.LeftButton, NONE, spot)
+    assert clicks == [False] and lifting()  # one click, of a button that is not checkable
+
+
+@pytest.mark.parametrize("lifting", [False, True], ids=["motion off", "the veil lifting"])
+def test_space_on_a_tab_button_leaves_the_focus_on_it_with_the_veil_lifting_as_with_motion_off(
+        request, qapp, monkeypatch, lifting):
+    """The stack hands on the focus only of a control in the tab that goes: a button of the tab bar keeps
+    it, and the next key is its own. What motion off gives is what is asked of the lift."""
+    if lifting:
+        request.getfixturevalue("motion_on")  # a mark cannot ask for it in one case only
+    window = request.getfixturevalue("window")  # after it, as `motion_on` asks
+    open_on(window, qapp, monkeypatch, SHORT)
+    veil, button = window.view_expanded.tab_veil, window.view_expanded.tab_buttons[TAB_DEALS]
+    focus(window, button)
+    press(window, Qt.Key.Key_Space)
+    if lifting:
+        veil.fade.pause()  # held half way: events take real time, and the lift is not to end in them
+        veil.fade.setCurrentTime(veil.fade.duration() // 2)
+    settle(window, qapp)
+    held = veil.isVisible() and veil.fade.state() == QAbstractAnimation.State.Paused and 0 < veil.alpha < 1
+    assert window.current_tab() == TAB_DEALS and veil.isVisible() == held == lifting
+    assert window.focusWidget() is button and QApplication.focusWidget() is button
+
+
 def test_no_part_of_a_scroll_area_is_a_focus_stop(notch):
     for tab in TABS:
         area = notch.view_expanded.tab_stack.widget(tab)
@@ -195,6 +239,33 @@ def test_a_click_on_the_tab_beside_its_controls_leaves_the_cursor_in_the_field(c
     else:
         QTest.mouseClick(shown_area(capped).viewport(), Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
     assert capped.focusWidget() is capped.deals.name_input
+
+
+@pytest.mark.usefixtures("motion_on")
+@pytest.mark.parametrize("spot", ["a label", "the margin"])
+def test_a_click_beside_the_controls_leaves_the_cursor_in_the_field_while_the_veil_lifts(capped, qapp, spot):
+    """A tab switched to, its field taken, and a click beside it within the veil's 200 ms."""
+    veil, field = capped.view_expanded.tab_veil, capped.deals.name_input
+    capped.show_tab(TAB_DEALS)
+    veil.fade.pause()  # held half way: events take real time, and the lift is not to end in them
+    veil.fade.setCurrentTime(veil.fade.duration() // 2)
+    settle(capped, qapp)
+    focus(capped, field)
+
+    def lifting():
+        paused = veil.fade.state() == QAbstractAnimation.State.Paused
+        return veil.isVisible() and paused and 0 < veil.alpha < 1
+
+    area, beside = shown_area(capped), capped.deals.findChild(QLabel)
+    if spot == "a label":
+        assert in_view(area, beside)
+        point = beside.mapTo(capped, beside.rect().center())
+    else:
+        point = area.viewport().mapTo(capped, QPoint(2, 2))
+    assert lifting() and veil.rect().contains(veil.mapFrom(capped, point)) and capped.focusWidget() is field
+    # On the window, as from the mouse: Qt finds the widget under the point, and the veil lies over it
+    QTest.mouseClick(capped.windowHandle(), Qt.MouseButton.LeftButton, NONE, point)
+    assert capped.focusWidget() is field and lifting()
 
 
 @pytest.mark.parametrize("tab", TABS, ids=TAB_TITLES)

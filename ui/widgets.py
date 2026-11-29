@@ -2,7 +2,7 @@
 
 import time
 
-from PyQt6.QtCore import QEvent, QObject, QPropertyAnimation, Qt, pyqtProperty
+from PyQt6.QtCore import QAbstractAnimation, QEvent, QObject, QPropertyAnimation, Qt, pyqtProperty
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton,
                              QScrollArea, QVBoxLayout, QWidget)
@@ -80,7 +80,7 @@ class Veil(QWidget):
         self.fade.setEasingCurve(motion.SETTLE)
         self.fade.setStartValue(1.0)
         self.fade.setEndValue(0.0)
-        self.fade.finished.connect(self.hide)
+        self.fade.stateChanged.connect(self._on_fade_state)  # not `finished`: a stop() emits none
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         parent.installEventFilter(self)
         self.hide()  # a child that was never hidden is shown with its parent
@@ -93,6 +93,10 @@ class Veil(QWidget):
         self.update()
 
     alpha = pyqtProperty(float, _get_alpha, _set_alpha)
+
+    def _on_fade_state(self, state) -> None:
+        if state == QAbstractAnimation.State.Stopped:  # at its end or stopped on the way, as by a shutdown
+            self.hide()
 
     def lift(self) -> None:
         """Cover the parent and clear. With motion off it is over, and the veil hidden, when this returns."""

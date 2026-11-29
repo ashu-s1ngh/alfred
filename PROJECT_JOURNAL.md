@@ -111,6 +111,261 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 104 | 2026-11-29 | Second round in `alfred-v2-alt`, the steps named by the owner: the veil lifts on a tab switch, the first animation that is seen (§1.9 step 6c), and a proof for the third test's stops (§3, the Ctrl+C line, step 6f) | `theme.PANEL_RGBA`; one `tab_veil` over `tab_stack`, lifted in `switch_tab()` when the tab really changes in a panel in sight; no existing test touched; on a copy, a failed test without its stops ends the app's next 4-second run at 0.09 seconds, with them it lasts 4: the stops are needed | 1415 | none (not committed) |
 | 105 | 2026-11-29 | Third round in `alfred-v2-alt`, the steps named by the owner, each cut in two first, tests only: the Tab walk on a capped panel is the same while the veil lifts (§1.9 step 6d) and a window that ends in the middle of a lift (§1.9 step 6e) | The walk passes, proven by mutants (8 cases); **found: a window ended mid-lift keeps a half-clear veil over its tab**, by all five ends, kept as 5 strict expected failures; the cure decided (in `Veil`, step 6e-ii) and not built; new steps 6d-i, 6d-ii, 6e-i, 6e-ii | 1423 (and 5 expected failures) | none (not committed) |
 | 106 | 2026-11-29 | The `alfred-v2-alt` chat wrapped up | No promise was open; no routine, background task or process of this chat existed to close, and the two agents are idle; the suite run once more and the documents read against the code (no difference); the state handed over in one entry: what is uncommitted, what is next, what waits for the owner | 1423 (and 5 expected failures) | none (documents only) |
+| 107 | 2026-11-29 | New checkout set up (`alfred-v2-dev`) | A fresh environment and a proven baseline; rows 102 to 106 found committed as `ba60a99` (their rows above are left as written, see the entry); the commit holds the 14 files the wrap-up named; `PREFERENCES.md` taken as the rule of this chat at the owner's word, not edited; rows 57 to 62 are still not in `main` | 1423 (and 5 expected failures) | none (documents only) |
+| 108 | 2026-11-29 | Two agents started in `alfred-v2-dev`, one small step each, named by the lead's list and the owner's word: a veil whose fade is stopped hides (§1.9 step 6e-ii) and less motion asked in the middle of a lift (step 6e-i) | `Veil` hides on its fade's `stateChanged` to Stopped, in place of `finished`: problem 168 fixed, the five expected failures pass without a mark; one new test; proven on a copy. The less-motion test found a fault: the veil goes on clearing after the system asks for less, kept as 1 strict expected failure; the cure decided (in `_on_motion_change`, step 6e-iii) and not built; new steps 6e-iii, 6e-iv | 1429 (and 1 expected failure) | none (not committed) |
+| 109 | 2026-11-29 | Second round in `alfred-v2-dev`, one small step each: less motion asked while something moves puts it at its end (§1.9 step 6e-iii) and a click at a button during a lift (step 6d-i, after step 6d-i was cut in two) | `_on_motion_change()` puts every running animation under the window that has an end at its end, found and not named: problem 170 fixed, the expected failure passes without a mark; one new test; proven on a copy. A click at Start Listening on a capped panel passes the lifting veil, delivered at the window; proven by a mutant. New steps 6d-iii, 6b-ii, 6e-v, 6e-vi, 6e-vii | 1432 | none (not committed) |
+| 110 | 2026-11-29 | Third round in `alfred-v2-dev`, the steps named by the owner: the needless `_play_out()` call comes out (§1.9 step 6e-vii) and a click beside the controls during a lift (step 6d-iii) | `_on_motion_change()` is the loop alone; with the loop out three tests fail, the opening's among them. A click on a label or on the margin of a capped Deals tab under the lifting veil leaves the cursor in the field, delivered at the window; a veil that takes clicks and the focus fails both cases. No new step | 1434 | none (not committed) |
+| 111 | 2026-11-29 | Fourth round in `alfred-v2-dev`, the steps named by the owner, tests only: the plain-parent click test holds its fade (§1.9 step 6b-ii) and the focus at the lift itself (step 6d-ii) | The click test can no longer pass with the veil gone. Space on a tab button leaves the focus on it, with the veil lifting as with motion off; a veil that takes the focus at its lift fails both cases. The reason written on step 6d-ii is corrected: that mutant already failed 29 tests, in `ba60a99` too. New step 6b-iii | 1436 | none (not committed) |
+| 112 | 2026-11-29 | The suite run at the owner's word, and a new rule: replies are one-liners | The suite as it stands after row 111, nothing changed in between; the rule written into `PREFERENCES.md` section 4 | 1436 | none (not committed) |
+| 113 | 2026-11-29 | Checked for anything left running, at the owner's word | Nothing of this chat is running or scheduled and nothing was there to close; short pytest runs seen on the machine belong to another checkout and were left alone | 1436 | none (not committed) |
+| 114 | 2026-11-29 | The `alfred-v2-dev` chat wrapped up | No promise was open; no routine, background task or process of this chat existed to close, and the two agents are idle; the suite run once more and the documents read against the code (one sentence on the state of the motion wish added to `PREFERENCES.md`); the state handed over in one entry: what is uncommitted, what is next, what waits for the owner | 1436 | none (documents only) |
+
+## 2026-11-29 — The `alfred-v2-dev` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
+
+The owner: "All right, any promises left hanging? If yes then just fulfill them because I don't want anything left hanging. Also let's wrap up the chat for now."
+
+- **Promises.** None was open. What the lead said it would do was done in the turn it was said or in the round it belonged to: look at each task for size before it went out (6d-i cut in two, the others kept whole with the reason), check each agent's work and rerun its proof before it was recorded, write the documents with each round. The "Next" lists at the end of each reply are information, by the owner's own rule, and were not started.
+- **Nothing is running** (row 113, asked of the tools again here): no routine, no background task or monitor, the two agents finished and idle, no pytest of this repo alive, no stash, no branch besides `main`.
+- **Checked at the end.** The suite once more: **1436 passed, 0 failed, no expected failure**, 20.9 seconds; 43 test files. The file table of the checklist's §3 against what pytest collects, file by file: 43 rows, the sum 1436, no difference. The walkthrough's table of test files: 43 rows, none missing; its count is 1436. Checklist recounted: 193 open and 239 `[x]` lines, with the one indented line **240 done, 193 open, of 433**. 3,984 lines in `core/`, `ui/` and `main.py` (3,976 at row 107). One thing was behind the code: the sentence on the state of the motion wish in `PREFERENCES.md` section 8 still said the tests of steps 6d and 6e were open; one sentence was added after it, the earlier ones left as written.
+- **What this chat did (rows 107 to 113).** Set up the checkout. Four rounds, one small step for each agent in each. Motion: a veil whose fade is stopped hides, so a window that ends in the middle of a lift keeps no veil (6e-ii, problem 168 fixed); less motion asked in the middle of a lift left the veil clearing, found by a test (6e-i, problem 170) and cured in the next round by a loop that finds what moves (6e-iii), after which the call it made needless came out (6e-vii). Tests of the veil in the app: a click at a button and a click beside the controls during a lift (6d-i, 6d-iii), the focus at the lift (6d-ii), the plain-parent click test made to hold its fade (6b-ii). One step's reason was found untrue and corrected (problem 173). A rule was given: replies are one-liners (row 112). The suite went from 1423 and 5 expected failures to 1436 and none.
+- **No known fault is left in the motion code.**
+- **Not committed, and the commit is the owner's.** On top of `ba60a99`, 9 files modified, none new. Code: `ui/notch.py`, `ui/widgets.py`. Tests: `tests/test_motion.py`, `tests/test_panel_keyboard.py`, `tests/test_veil.py`. Documents: the three living files and `PREFERENCES.md` (the one-liner rule in section 4, one sentence in section 8).
+- **What does not travel.** `.venv/` and `.pytest_cache/` (ignored). The copies and snapshots the proofs ran on are deleted; the entries of rows 108 to 111 say in words what each proof was. The two agents exist in this chat only.
+
+### What is next, in the order the lead would take it
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who | Why here |
+| :--- | :--- | :--- | :--- |
+| 1 | §1.9 step 6e-v: less motion asked while an animation runs backward | backend | Tests only; the one branch of the new loop that no test runs |
+| 2 | §1.9 step 6b-i: a parent hidden during a lift | frontend | Tests only; the oldest open guard of the veil |
+| 3 | §1.9 steps 6e-iv (a parent deleted during a lift), 6b-iii (the Tab test holds its fade) | either | Tests only, small |
+| 4 | §1.9 step 6e-vi: an animation paused when less motion is asked | the lead, then a test | A decision first; nothing in the app pauses one |
+| 5 | §1.9 step 7: the marker that slides to the new tab | frontend | The next animation; to be looked at for size first |
+| 6 | §1.9 step 5g-iii; steps 4c and 4a; the harness line's step 2; L1 3b-xi and 3b-xiii; the Ctrl+C line's steps 3 and 4; the pile-up line's steps 3 and 4; font steps 3 to 7 | either | Older, none urgent |
+
+### What waits for the owner
+
+- The commit of rows 107 to 114, and a push, so that the next checkout has this work.
+- A look on a real display: the tab switch under its veil, the lit pill at a real `show()`, the held buttons; a real Mac with "Reduce motion" switched on in the middle of a tab switch.
+- The choice on L1 step 3b-vii (a live call on the sample's demo prices; the lead's pick is to mark it).
+- The commit of `alfred-next` (rows 57 to 62 are still not in `main`).
+
+### Status at the end of the session
+
+- Suite: **1436 passed**, no expected failure, 43 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: the journal (this row and entry), one paragraph in the checklist and one sentence in `PREFERENCES.md`. No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and no agent is at work.
+
+## 2026-11-29 — Checked for anything left running: nothing of this chat, nothing to close (no code changed)
+
+The owner: "Check and see if there is any automation, background task, cron job, scheduled task, or whatever it is that is running in the background. I don't want anything in the background. Just close them or delete them."
+
+- **Asked of the tools, not assumed.** Routines: none in this chat and none in the account. Background tasks and monitors of this chat: none. The two agents (`frontend`, `backend`) are finished and idle. No stash; `.pytest_cache/` holds only `tmp` and pytest's own `v`, no copy and no snapshot.
+- **Processes.** No process runs in this repo. Short pytest runs came and went on the machine during the check (three seen, each a few seconds old); the working folder of the one that could be asked was not this repo, so they are another checkout's chat at work. Only whether the folder was this repo was looked at, not the folder itself; they were not touched.
+- **Nothing was closed or deleted, because nothing was there.** No routine or monitor was ever made in this chat.
+
+### Status at the end of the session
+
+- Suite: **1436 passed** (row 112), not run again. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: the journal. No code, no test, no rule.
+- Not committed. Nothing is running in the background and nothing is scheduled.
+
+## 2026-11-29 — The suite run at the owner's word, and a new rule: replies are one-liners (no code changed)
+
+The owner: "All right let's check the tests for now and keep your responses to one-liners only."
+
+- **The suite.** Run once by the lead, the usual command: **1436 passed, 0 failed, no expected failure**, 27.3 seconds, 43 test files. Nothing was changed between row 111 and this run.
+- **The rule.** Written into `PREFERENCES.md` section 4 with its date and how it is read: a reply is one line, the result and what is next in the same line; it stands in this chat until the owner says otherwise. The rule of a closing "Next" section is kept inside that line.
+- **No agent was given work**; nothing is running in the background and nothing is scheduled.
+
+### What is next
+
+Unchanged from the entry below; information, not a promise: §1.9 step 6e-v (backend), step 6b-i (frontend).
+
+### Status at the end of the session
+
+- Suite: **1436 passed**, no expected failure, 43 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: `PREFERENCES.md` (one rule) and the journal. No code, no test.
+- Not committed.
+
+## 2026-11-29 — Fourth round in `alfred-v2-dev`, tests only: a click test that can no longer pass without its veil, the focus at the lift, and a step whose reason was not true (checklist §1.9 steps 6b-ii and 6d-ii)
+
+The owner: "All right. Step 6B2 is going for backend and 6D2 is going for front end." Steps 6b-ii and 6d-ii, the two of the "Next" list of the reply before. The same two agents, by message, side by side; the round was written when both reports were in and checked. The tasks were named to the owner before they went out.
+
+- **Size, looked at first: both kept whole.** One existing test changed by a line; one new test.
+- **Both agents copied from the lead's snapshot** (`.pytest_cache/base-round4`, removed after).
+- **Backend, step 6b-ii.** `test_a_click_under_a_lifting_veil_reaches_the_button_beneath` in `tests/test_veil.py` (223 to 224 lines, 15 tests as before): `veil.fade.pause()` after the lift, and the last assertion also asks for the veil in sight with its fade paused. Three runs of the file alike.
+- **Proof on a copy, by the agent; the first rerun by the lead:** the veil without `WA_TransparentForMouseEvents` fails it. What the change is for: with the fade played to its end just before the click, the old version passes with the veil gone and the new one fails at `veil.isVisible()`. A first try showed nothing and was said: with the fade's duration 0 both versions fail at the precondition.
+- **Found beside it:** the Tab test below lets its fade run too; it cannot pass without the veil, only fail on a slow machine. New step 6b-iii.
+- **Frontend, step 6d-ii.** `test_space_on_a_tab_button_leaves_the_focus_on_it_with_the_veil_lifting_as_with_motion_off` in `tests/test_panel_keyboard.py` (384 to 405 lines, 55 to 57 tests), two cases, motion off and the veil lifting: the capped panel, the focus on the Deals tab button with Live copilot shown, Space; the tab is Deals and the focus is that button, in the lifting case with the veil in sight and its fade held half way. Capped, because only there does `switch_tab()` ask where the focus is. The button keeps the focus because the stack hands on only the focus of a control in the tab that goes, and the tab bar is outside the stack. A mark cannot ask for `motion_on` in one case only, so the test takes its fixtures by `request.getfixturevalue`, `motion_on` before the window. Both cases passed at once: no fault.
+- **Proof by mutant, on a copy, by the agent and rerun by the lead:** `lift()` calling `self.setFocus()` after `show()` fails both cases. The brief had said the motion-off case would pass; it does not, and rightly: with motion off the veil takes the focus and is hidden in the same call, and Qt moves the focus on to another button. The test bites in both.
+- **The step's reason was not true (problem 173).** The checklist said that this mutant "failed nothing". The agent ran it over the whole copy: 31 failed, its 2 and 29 in `tests/test_tab_opens_at_focus.py`. The lead ran it on a copy of the commit `ba60a99`, before this chat: the same 29 fail there. The report of step 6d had said "no effect on the walk", one test; the line written from it said the suite. So the suite was never blind to a veil that takes the focus; what it lacked was the case with the veil lifting, and that is what the step added. The checklist line now says so; the earlier journal entry is left as written.
+- **A near miss, said by the agent:** its first draft left `tests/test_panel_keyboard.py` uncollectable for under a minute while the other agent could have been running the suite. The backend agent's full run was clean.
+- **Rules kept.** Offline, inside the repo, no document edited by an agent, no Git command that writes, no file under `ui/` or `core/` changed by anyone, mutants on copies under `.pytest_cache/`, deleted after; `.pytest_cache/tmp` kept. No line over 110 columns in the two files. Nothing is left running; the two agents are finished and idle. `PREFERENCES.md` was not edited: no rule and no wish was given.
+- **Suite.** By the lead: **1436 passed, no expected failure**, 0 failed, 23.1 seconds; 43 test files.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 6e-v: less motion asked while an animation runs backward (tests only) | backend |
+| 2 | §1.9 step 6b-i: a parent hidden during a lift (tests only) | frontend |
+| 3 | §1.9 steps 6e-iv, 6b-iii (tests); 6e-vi (the lead decides first) | either |
+| 4 | §1.9 step 7, the marker that slides to the new tab (to be looked at for size first) | frontend |
+
+Waiting for the owner, unchanged: a look at the tab switch on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1436 passed**, no expected failure, 43 test files. Checklist: **240 done, 193 open, of 433** (steps only: two done, one new).
+- Changed in this row: `tests/test_veil.py`, `tests/test_panel_keyboard.py`; the three living files. No code under `ui/` or `core/`, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and the two agents are idle.
+
+## 2026-11-29 — Third round in `alfred-v2-dev`: the line that nothing needed is out, and a click beside the controls keeps the cursor where it was under the veil (checklist §1.9 steps 6e-vii and 6d-iii)
+
+The owner: "1.9 step 6e, 7 to front end and 1.9 step 63 to backend". **How it is read:** a dictated message for steps 6e-vii and 6d-iii, the first two lines of the "Next" list of the reply before; the owner was told this reading before the tasks went out. The same two agents, by message, side by side; the round was written when both reports were in and checked.
+
+- **Size, looked at first: both kept whole.** Step 6e-vii is one line out and one comment. Step 6d-iii is one test over the two spots of the test it stands beside.
+- **Both agents copied from the lead's snapshot** (`.pytest_cache/base-round3`, taken before the round, removed after), their own file laid over it; problem 172 did not come back.
+- **Frontend, step 6e-vii.** `ui/notch.py` (1011 to 1010 lines): `self._play_out()` is out of `_on_motion_change()`, and the comment above the loop says "Every one under the window that has an end". `_play_out()` and its caller in `reposition()` are untouched; no test was edited.
+- **Proof by mutant, on a copy, by the agent and rerun by the lead:** with the loop out, `tests/test_motion.py` gives 3 failed and 54 passed: the opening's less-motion test, the veil's and the planted animation's. In the round before the same mutant failed two; the call that came out had kept the third green.
+- **Read by the agent, as asked:** no state in which the old call did what the loop does not. Nothing in `ui/`, `core/` or `main.py` sets a direction or pauses an animation, and only the pulse has a loop count, so for the window's animation `totalDuration()` is `duration()`. One difference in order: the loop meets the veil's fade before the window's animation; nothing listens to the end of either and no test pins the order. Left as it is.
+- **Backend, step 6d-iii.** `test_a_click_beside_the_controls_leaves_the_cursor_in_the_field_while_the_veil_lifts` in `tests/test_panel_keyboard.py` (357 to 384 lines, 53 to 55 tests), after the no-veil test, with its two spots: Deals switched to, the fade paused half way and held, the events settled, the focus put in the name field; the veil lies over the spot; the click is delivered at the window; the focus is still the field and the veil still lifting. It passed at once. Settling and taking the focus both work with the fade held.
+- **Proof by mutant, on a copy, by the agent and rerun by the lead:** a veil with no `WA_TransparentForMouseEvents` and with `ClickFocus` fails both cases, the focus going to the veil (the lead: 3 failed, 52 passed in the file, the third being step 6d-i's click). The agent's others: the attribute alone taken off fails nothing here, since a veil with no focus policy swallows the click and leaves the focus alone (step 6d-i's test fails then); `ClickFocus` with the attribute kept fails nothing, as the click never reaches the veil; a scroll area given `ClickFocus` fails the two new cases and the two old.
+- **The older test was left as it is.** It sends its click straight to the label and to the viewport, which is right for what it asks (the scroll area's parts take no focus) and would ask nothing of a veil.
+- **A near miss, said by the agent:** a scratch file kept beside its copy under `.pytest_cache/` and not inside it; deleted. Nothing was outside `.pytest_cache/`.
+- **Rules kept.** Offline, inside the repo, no document edited by an agent, no Git command that writes, mutants on copies under `.pytest_cache/`, deleted after; `.pytest_cache/tmp` kept. No new line over 110 columns. Nothing is left running; the two agents are finished and idle. `PREFERENCES.md` was not edited: no rule and no wish was given.
+- **Suite.** By the lead: **1434 passed, no expected failure**, 0 failed, 23.9 seconds; 43 test files; 3,984 lines in `core/`, `ui/` and `main.py`.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 6b-ii: the plain-parent click test holds its fade (tests only) | backend |
+| 2 | §1.9 step 6d-ii: the focus at the lift itself (tests only) | frontend |
+| 3 | §1.9 steps 6e-v, 6b-i, 6e-iv (tests); 6e-vi (the lead decides first) | either |
+| 4 | §1.9 step 7, the marker that slides to the new tab (to be looked at for size first) | frontend |
+
+Waiting for the owner, unchanged: a look at the tab switch on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1434 passed**, no expected failure, 43 test files. Checklist: **240 done, 193 open, of 433** (steps only: two done, none new).
+- Changed in this row: `ui/notch.py`, `tests/test_panel_keyboard.py`; the three living files. No rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and the two agents are idle.
+
+## 2026-11-29 — Second round in `alfred-v2-dev`: whatever is moving ends when the system asks for less motion, and a click passes the lifting veil on a capped panel (checklist §1.9 steps 6e-iii and 6d-i)
+
+The owner: "All right continue with those." **How it is read:** the first two lines of the "Next" list of the reply before, one step for each agent. The same two agents, by message; each report came back as its own turn and the round was written when both were in and checked. The tasks were named to the owner before they went out, and again after the cut.
+
+- **Size, looked at first: step 6d-i cut in two.** It named a click at a button and a click beside the controls; by the owner's rule a step with two parts is two steps. The checklist got 6d-iii (the click beside the controls) and only the click at a button went out, with the file decided (`tests/test_panel_keyboard.py`). Step 6e-iii is one cure with its test and went out whole.
+- **Side by side this time.** The steps share no file (`ui/notch.py` and `tests/test_motion.py`; `tests/test_panel_keyboard.py`). Each agent was told of the other and what a failure in the other's file would mean. The backend agent's copies were made from a snapshot the lead took before the round (`.pytest_cache/base-round2`, removed after), not from the tree the other agent was editing.
+- **Frontend, step 6e-iii: problem 170 is fixed.** `ui/notch.py` (1006 to 1011 lines): in `_on_motion_change()`, with motion off and after `_play_out()`, a loop over `self.findChildren(QAbstractAnimation)` puts each animation that is Running and has an end (`totalDuration() >= 0`) at its end, forward to `totalDuration()` and backward to 0, as `motion.start()` does with motion off. Nothing is named; the endless pulse is left to `_sync_pulse()` on the next line. `tests/test_motion.py` (539 to 550 lines, 56 to 57 tests): `test_when_the_system_asks_for_less_an_animation_the_window_does_not_know_is_at_its_end`, a planted animation deep in the panel, seen failing first (still running after the change); the strict mark is off the test of step 6e-i.
+- **Proof by mutant, on a copy, by the agent and rerun by the lead:** the loop taken out fails the two tests and no other (the lead: 2 failed, 55 passed in the file).
+- **A second mutant found a line that nothing needs.** With the loop in, the `_play_out()` call above it was taken out and the whole suite passed: the window's own animation is among those the loop finds. The call was left in, as the brief said. Decided, not built (step 6e-vii): the call comes out of `_on_motion_change()`; `_play_out()` stays for the keyboard opening.
+- **Not covered, said by the agent:** a backward animation (the `else 0` of the loop is run by no test; step 6e-v) and a paused one, which the loop passes by (step 6e-vi; nothing in the app pauses an animation, so the lead decides first).
+- **Backend, step 6d-i.** `test_a_click_at_a_button_of_a_capped_tab_presses_it_while_the_veil_lifts` in `tests/test_panel_keyboard.py` (334 to 357 lines, 52 to 53 tests): the short screen, the panel opened at Privacy, Live copilot switched to, the fade paused half way and held, a click on Start Listening. The click is delivered at the window (`QTest.mouseClick(window.windowHandle(), ...)` at the button's centre), so Qt has to find the widget under the point. Before the click: the veil in sight, paused, half clear, over the spot, the button in view. After it: `clicked` once and the veil still lifting. It passed at once. One tab and that direction, because no button of the Privacy tab is wholly in view on the capped panel.
+- **Proof by mutant, on a copy, by the agent and rerun by the lead:** a veil without `WA_TransparentForMouseEvents` fails it and the plain-parent click test (2 failed, 66 passed in the two files). The agent also showed what does not bite: with the same mutant and the click sent straight to the button, the test passes. Only the click at the window asks anything of the veil.
+- **Found beside it:** the plain-parent click test of step 6b lets its fade run against the clock (lesson 320 again); new step 6b-ii.
+- **A copy that caught the other agent half way (problem 172).** The frontend agent copied the live tree for its mutants while the backend agent's test was half written; that test failed in both mutants. The agent saw it, made a fresh copy and ran both again; the numbers above are from the second copy and from the lead's own. The backend agent had a snapshot and was not touched by this. From here both agents copy from the lead's snapshot and lay only their own files over it.
+- **Rules kept.** Offline, inside the repo, no document edited by an agent, no Git command that writes, mutants on copies under `.pytest_cache/`, deleted after; `.pytest_cache/tmp` kept. No new line over 110 columns (`ui/notch.py` has seven older ones, as in `ba60a99`). Nothing is left running; the two agents are finished and idle. `PREFERENCES.md` was not edited: no rule and no wish was given.
+- **Suite.** By the lead: **1432 passed, no expected failure**, 0 failed, 22.0 seconds; 43 test files; 3,985 lines in `core/`, `ui/` and `main.py`.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 6e-vii: the `_play_out()` call that the loop makes needless comes out | frontend |
+| 2 | §1.9 step 6d-iii: a click beside the controls during a lift (tests only) | backend |
+| 3 | §1.9 steps 6b-ii, 6e-v, 6d-ii, 6b-i, 6e-iv (tests); 6e-vi (the lead decides first) | either |
+| 4 | §1.9 step 7, the marker that slides to the new tab (to be looked at for size first) | frontend |
+
+Waiting for the owner, unchanged: a look at the tab switch on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1432 passed**, no expected failure, 43 test files. Checklist: **240 done, 193 open, of 433** (steps only: two done, five new).
+- Changed in this row: `ui/notch.py`, `tests/test_motion.py`, `tests/test_panel_keyboard.py`; the three living files. No rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and the two agents are idle.
+
+## 2026-11-29 — Two agents started in `alfred-v2-dev`, one small step each: a stopped veil hides, and a veil that goes on clearing after less motion is asked (checklist §1.9 steps 6e-ii and 6e-i)
+
+The owner: "Okay assign those to an agent each that you mentioned." **How it is read:** the first two lines of the "Next" list of the setup reply, step 6e-ii to a frontend agent and step 6e-i to a backend agent; the tasks were named to the owner again before they went out. Two new agents for this chat, `frontend` and `backend`; no others will be started.
+
+- **Size, looked at first: both kept whole.** Step 6e-ii is one connection in `Veil`, one test and a mark taken off; step 6e-i is one test. Neither has two parts.
+- **One after the other, not side by side.** Both steps edit `tests/test_motion.py`, and what step 6e-i finds depends on whether the cure of 6e-ii is in. The frontend agent ran first and was checked, then the backend agent; each ran in the foreground, so nothing was left running between them.
+- **Frontend, step 6e-ii: problem 168 is fixed.** `ui/widgets.py` (224 to 228 lines): `Veil.__init__` connects `self.fade.stateChanged` to the new `Veil._on_fade_state(state)`, which hides the veil when the state is Stopped; the `finished` connection is gone, since an end that is reached and an end that is given are the same state. The slot is a method and not `self.hide` because `stateChanged` carries two arguments. `tests/test_veil.py` (212 to 223 lines, 14 to 15 tests): `test_a_fade_stopped_half_way_leaves_the_veil_hidden`, seen failing first against the old code (1 failed, 14 passed). `tests/test_motion.py`: the two lines of the strict mark are off `test_a_window_that_ends_in_the_middle_of_a_lift_leaves_no_veil_over_the_tab`, nothing else.
+- **Proof by mutant, on a copy, by the agent and rerun by the lead:** with `self.fade.finished.connect(self.hide)` put back, the two files give 6 failed and 64 passed: the five ends and the new test, no other. The orders the checklist asked about hold: a lift during a lift (the stop hides, the veil is shown again, the fade runs from the start) and a lift with motion off (hidden when `lift()` returns), both pinned by the tests of steps 6a to 6c, which pass.
+- **Not pinned, said by the agent:** a parent deleted in the middle of a lift. The slot now runs on every change of state, also the one Qt makes while a running fade is destroyed; three ways of deleting the parent tried by hand raised nothing. No test says so: new step 6e-iv, tests only.
+- **Backend, step 6e-i: the test found the fault it was written for.** `test_when_the_system_asks_for_less_in_the_middle_of_a_lift_the_veil_is_off_the_tab` in `tests/test_motion.py` (528 to 539 lines, 55 to 56 tests), beside the opening's less-motion test, with the `system` fixture and `notch`: the panel open and at its size, a tab switched, the fade stepped half way; after `system.change(REDUCED)` the fade is still Running. `_on_motion_change()` calls `_play_out()`, which knows only the window's own animation, so the veil clears for the rest of its 200 ms after the system asked for less (problem 170). The veil's being in sight is the second half of the same assertion and was not reached; a fade that runs has a veil that shows, by step 6e-ii.
+- **Kept as a strict expected failure, the app not touched.** The mark names step 6e-iii. The agent on a copy, with its proposed cure in: the mark on fails the test as an unexpected pass, so it cannot stay by accident; the mark off passes, with nothing else failing (1426 passed, 4 skipped; the four skip in any copy that is not a Git checkout).
+- **The cure, decided and not built (step 6e-iii).** The lead's decision, on the agent's proposal: in `_on_motion_change()`, with motion off, every running animation found under the window that has an end is put at its end, as `motion.start()` does with motion off; the endless pulse is left to `_sync_pulse()`. Found and not named, as `shutdown()` does it. `_play_out()` stays as it is, since the keyboard opening calls it for the window's animation alone. Turned down: a line that names `tab_veil`; steps 7 to 12 each bring an animation and each would need its line.
+- **The same shape as problem 168, and why it was not seen with it.** Both are an animation cut short. `shutdown()` finds what it stops and was right about the veil's fade the day the veil was added (and wrong only about what the stop left on the screen); `_on_motion_change()` names one animation and was wrong about the fade the same day. One test asked of each found each (lesson 321).
+- **A repair in the checklist.** The lines of steps 6e-ii and 6e-i were one line in `ba60a99`, the second begun in the middle of the first; they are two lines again, their words as they were, each with its "Done".
+- **Rules kept.** Offline, inside the repo, no document edited by an agent, no Git command that writes, mutants and trials on copies under `.pytest_cache/`, deleted after; `.pytest_cache/tmp` kept. No line over 110 columns in the three files. Nothing is left running; the two agents are finished and idle. `PREFERENCES.md` was not edited: no rule and no wish was given.
+- **Suite.** By the lead after each agent: 1429 passed and no expected failure (21.7 seconds), then **1429 passed, 1 expected failure**, 0 failed, 21.6 seconds; 1430 collected, 43 test files.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 6e-iii: less motion asked while something is moving puts it at its end (the cure; the expected failure goes) | frontend |
+| 2 | §1.9 step 6d-i: a click on a capped panel during a lift (tests only) | backend |
+| 3 | §1.9 steps 6d-ii (the focus at the lift), 6b-i (a parent hidden during a lift), 6e-iv (a parent deleted during a lift) | frontend or backend, tests |
+| 4 | §1.9 step 7, the marker that slides to the new tab (to be looked at for size first) | frontend |
+
+Waiting for the owner, unchanged: a look at the tab switch on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1429 passed, 1 strict expected failure**, 43 test files. Checklist: **240 done, 193 open, of 433** (steps only: two done, two new).
+- Changed in this row: `ui/widgets.py`, `tests/test_veil.py`, `tests/test_motion.py`; the three living files. No rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and the two agents are idle.
+
+## 2026-11-29 — New checkout set up (`alfred-v2-dev`); the `alfred-v2-alt` rounds are in `main` (no code changed)
+
+A setup session in a fresh checkout, `alfred-v2-dev` (origin `ashu-s1ngh/alfred_v2`), `main` at `ba60a99`, clean working tree. No code file was edited. The owner sent one message: "Let's begin working with the first: checking the preferences.md file. We are going to use those as the rule for this chat and set up the environment based on that."
+
+- **The rules were read, not restated.** `PREFERENCES.md` (93 lines, eight sections) was read whole and applies here as written. Nothing in it was edited: no rule was given or changed.
+- **What `ba60a99` contains.** Timeline rows 102 to 106, the whole working tree of `alfred-v2-alt` (`git show --stat ba60a99`: 14 files, 449 lines added, 38 removed): `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/fakes.py`, `tests/test_best_practice_audit.py`, `tests/test_close_quits.py`, `tests/test_motion.py`, `tests/test_panel_keyboard.py`, `tests/test_review_fixes.py`, `tests/test_veil.py`, the three living files and `PREFERENCES.md`, the list of the wrap-up entry file for file. `git ls-remote origin main` gives the same commit; there is no other branch and no stash; 20 commits in all.
+- **Rows above are left as written.** Rows 103 to 106 keep "not committed", which was true when they were written. The commit is recorded in row 107, this entry, a new row and a new bullet in Appendix A, and a new paragraph in the checklist.
+- **What did not travel**, as the wrap-up said: `.venv/`, `.pytest_cache/` and the two agents of `alfred-v2-alt`. No agent exists in this chat.
+- **`main` still lacks rows 57 to 62.** Checked here against the code: `DEFAULT_LLM_MODEL` (`core/config.py` line 25) is still `llama-3.3-70b-versatile`, there is no `tests/test_accessible_names.py` and no `QT_WINDOW_REVIEW_2026-11-28.md`. This row is 107; 57 to 62 stay free.
+- **Read against the code.** 43 test files; 3,976 lines in `core/`, `ui/` and `main.py`, the figures of row 106. Dependency files unchanged; `requirements-dev.txt` was installed, the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root (`pip --no-cache-dir`, `PIP_CONFIG_FILE=/dev/null`, no `uv`): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the versions of the earlier checkouts. `.venv` is 266 MB and ignored. For the install `TMPDIR` was `.venv/tmp` and `HOME` was `.venv/home`, a scratch home inside the repo; both are empty afterwards and kept.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` with the same scratch home, run once: **1423 passed, 5 strict expected failures, 0 failed**, offline, 23.6 seconds. It matches row 106. The five expected failures are problem 168 (a window that ends in the middle of a lift keeps its veil), whose cure is step 6e-ii.
+- **One look outside the repo, said here.** To find the interpreter the lead listed `/opt/homebrew/bin/python3*` once; the path was already in the earlier setups' notes, so the listing was not needed. Nothing else outside the repo was read, and nothing was written there. No agent was started, nothing was looked up online about models or anything else (the install fetched the packages, as at every setup), nothing was committed, nothing is left running (the install and the suite ran in the foreground and have ended).
+- **Checklist totals recounted.** 193 open and 239 `[x]` lines, which with the one indented line is 240: **240 done, 193 open, of 433**, the figures of row 106, now the committed ones.
+- **The walkthrough was read where it counts and not changed.** Its run command and counts (1423 and 5 expected failures, 43 files) agree with the tree; no new lesson.
+
+### What is next
+
+The order of the `alfred-v2-alt` wrap-up below still stands; information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 6e-ii: a veil whose fade is stopped hides (the cure of problem 168) | frontend |
+| 2 | §1.9 step 6e-i: less motion asked in the middle of a lift (tests only) | backend |
+| 3 | §1.9 steps 6d-i, 6d-ii, 6b-i | frontend |
+| 4 | §1.9 step 7: the marker that slides to the new tab (to be looked at for size first) | frontend |
+
+Waiting for the owner, unchanged: a look on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1423 passed, 5 strict expected failures**, 43 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: the journal (this row and entry, Appendix A) and one paragraph in the checklist. No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and no agent exists in this chat.
 
 ## 2026-11-29 — The `alfred-v2-alt` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
 
@@ -4038,6 +4293,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `b9cdb7e` | 2026-11-29 14:56 | 2026-11-29 01:26 | `71c7f41` | Sync A.L.F.R.E.D. updates from alfred-try | The motion switch that follows the system's setting (§1.9 steps 2 and 3), animations stopped under a window that ends (step 4), held buttons (5a), the pill under the pointer (5b), the harness that deletes a test's closed windows, the quit request that takes itself back, the rule on size: `ui/motion.py`, `ui/notch.py`, `ui/theme.py`, `tests/conftest.py`, `tests/test_motion.py`, `tests/test_pressed_buttons.py`, `tests/test_pill_pointer.py`, `tests/test_close_quits.py`, `tests/test_harness_holds_widgets.py`, six test files that got `motion_on`, `PREFERENCES.md`, the three living files; 1350 tests |
 | `45feeda` | 2026-11-29 23:42 | 2026-11-29 10:12 | `b9cdb7e` | Sync A.L.F.R.E.D. updates from alfred-edit | The pill lit only while the cursor is really over it (§1.9 steps 5c and 5d), the harness that answers for the cursor (5e), the probe of a hidden window shown under the cursor and its six expected failures (5f), the bounce's overshoot written once and pinned (2a to 2c), the quit request among a window's ends (4b), a broken sample named as the sample (L1 steps 3b-x and 3b-xii), the Ctrl+C test's race and the tests that left timers posted: `ui/notch.py`, `ui/motion.py`, `core/session.py`, `tests/conftest.py`, nine more test files, `PREFERENCES.md`, the three living files; 1393 tests and 6 expected failures |
 | `9039b22` | 2026-11-30 00:22 | 2026-11-29 10:52 | `45feeda` | Sync A.L.F.R.E.D. updates from alfred-v2 | A pill shown again asks where the cursor is and its guard is pinned (§1.9 steps 5g, 5g-ii, the read 5g-i), the veil itself, used nowhere yet (step 6a), the Ctrl+C test that says its net did not fire and one `once()` for three tests (the Ctrl+C line, steps 6d and 6c): `ui/notch.py`, `ui/widgets.py`, `tests/fakes.py`, four more test files, the new `tests/test_veil.py`, the three living files; 1406 tests |
+| `ba60a99` | 2026-11-30 00:56 | 2026-11-29 11:26 | `9039b22` | Sync A.L.F.R.E.D. updates from alfred-v2-alt | The veil lets a click through and keeps to its parent (§1.9 step 6b), a tab arrives under the veil, the first animation that is seen (6c), the Tab walk under a lifting veil (6d), a window that ends in the middle of a lift and its five expected failures (6e), the Ctrl+C line's comments and proof (steps 6e and 6f): `ui/notch.py`, `ui/theme.py`, `ui/widgets.py`, `tests/fakes.py`, six more test files, `PREFERENCES.md`, the three living files; 1423 tests and 5 expected failures |
 
 Things a reader of `git log` should know:
 
@@ -4058,6 +4314,7 @@ Things a reader of `git log` should know:
 - **Timeline rows 83 to 90 are committed as `b9cdb7e`** (checked 2026-11-29 in the `alfred-edit` checkout). Rows 83 to 90 still say "not committed", which was true when they were written; this table and these bullets are where to look. The scratch tools those rows name under `.pytest_cache/` are ignored and are not in the commit. Rows 57 to 62 are still not in `main`; row 91 is the `alfred-edit` setup.
 - **Timeline rows 91 to 96 are committed as `45feeda`** (checked 2026-11-29 in the `alfred-v2` checkout, whose origin is `ashu-s1ngh/alfred_v2`). Rows 91 to 96 still say "not committed", which was true when they were written; this table and these bullets are where to look. The scratch tools those rows name under `.pytest_cache/` are ignored and are not in the commit. Rows 57 to 62 are still not in `main`; row 97 is the `alfred-v2` setup.
 - **Timeline rows 97 to 101 are committed as `9039b22`** (checked 2026-11-29 in the `alfred-v2-alt` checkout). Rows 98 to 101 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 102 is the `alfred-v2-alt` setup.
+- **Timeline rows 102 to 106 are committed as `ba60a99`** (checked 2026-11-29 in the `alfred-v2-dev` checkout). Rows 103 to 106 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 107 is the `alfred-v2-dev` setup.
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -4229,6 +4486,9 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 166 | A veil whose parent is hidden during a lift is not resized with it (found in §1.9 step 6b) | The veil's filter asks `isVisible()`, which is false while the parent is out of sight | Not fixed: step 6b-i. The veil is used nowhere yet |
 | 167 | The stops of `test_an_error_in_a_slot_is_logged_and_the_app_keeps_running` had no proof (the Ctrl+C line, step 6f) | Both its timers have fired when a normal run returns, so the proof used for the other two tests says nothing here | Proven 2026-11-29 on a copy, no file changed: with `run_app()` failing before its loop, the app's next 4-second run ends at 0.09 seconds without the stops and lasts 4 with them |
 | 168 | A window that ends in the middle of a tab's veil keeps the veil, half clear, over its tab area; shown again it is in sight with nothing running to clear it (found by the test of §1.9 step 6e, all five ends) | `shutdown()` stops every animation; Qt's `stop()` emits no `finished`, and `finished` is the only thing that hides the veil | Not fixed: step 6e-ii (the veil hides when its fade stops). Five strict expected failures in `tests/test_motion.py` hold the place |
+| 169 | Problem 168 fixed: a veil whose fade is stopped hides (§1.9 step 6e-ii) | As in 168 | `Veil` hides when its fade's state becomes Stopped (`stateChanged`), in place of the `finished` connection. Proof on a copy: the old connection fails the five ends of `test_a_window_that_ends_in_the_middle_of_a_lift_leaves_no_veil_over_the_tab` and `test_a_fade_stopped_half_way_leaves_the_veil_hidden`, 6 failed and 64 passed in the two files |
+| 170 | A veil that is lifting goes on clearing after the system asks for less motion (found by the test of §1.9 step 6e-i) | `_on_motion_change()` plays out only the window's own animation (`_play_out()` knows `self.anim` alone); it was written before anything else in the panel moved | Not fixed: step 6e-iii (with motion off, every running animation under the window that has an end is put at its end). One strict expected failure in `tests/test_motion.py` holds the place |
+| 171 | Problem 170 fixed: less motion asked while something moves puts it at its end (§1.9 step 6e-iii) | As in 170 | `_on_motion_change()`, with motion off, puts every running animation under the window that has an end at its end, found and not named. Proof on a copy: the loop taken out fails `test_when_the_system_asks_for_less_in_the_middle_of_a_lift_the_veil_is_off_the_tab` and `test_when_the_system_asks_for_less_an_animation_the_window_does_not_know_is_at_its_end`, and no other |
 
 ### Problems with tools and process
 
@@ -4259,6 +4519,8 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 130 | Two mutants in an agent's proof gave the wrong result on the first run | Python reuses a cached `.pyc` when the source has the same size and the same second of modification; a same-size mutant restored within the second is that | Rerun with `PYTHONDONTWRITEBYTECODE=1` and a one-second gap; the lead's script does both from round 5. Earlier rounds: every mutant had failed a test and a stale original would have shown as a survivor, so no fix rests on a false proof; not rerun |
 | 133 | An open checklist line stated something about Qt the wrong way round ("a second event filter put on those buttons later would not see the mouse release") | Written by an earlier agent from reasoning, never probed | The brief asked for a probe and not a lookup: a later filter sees the release, an earlier one does not. The line is corrected where it is ticked, and a test pins both directions |
 | 140 | An agent's mutant stayed in the real `ui/notch.py` for about 45 seconds while the other agent was reading the file (§1.9 step 5g-ii, 2026-11-29) | The mutant was made on the shared tree; its backup failed because `.pytest_cache/tmp` was gone (by whom is not known) and the command had no `mkdir -p`, the mutation went in all the same, and the copy-back failed | The agent restored the line by hand and compared a hash taken before it began; the lead checked the diff and the other agent's copy. From here the briefs say: mutants on a copy under `.pytest_cache/`, never on the real file while two agents work |
+| 172 | An agent's copy for its mutants caught the other agent's test half written, and that test failed in both mutants (§1.9 step 6e-iii, 2026-11-29 in `alfred-v2-dev`) | Two agents worked side by side and the copy was made from the live tree | The agent saw it, made a fresh copy and ran both mutants again; the lead ran its own after both agents had ended. From here both agents copy from a snapshot the lead takes before the round and lay only their own files over it |
+| 173 | An open checklist step said that a mutant (`Veil.lift()` taking the focus) "failed nothing" in the suite; it fails 29 tests, and did when the line was written (§1.9 step 6d-ii, found 2026-11-29 in `alfred-v2-dev`) | The agent's report of step 6d said "no effect on the walk", the one test it was run against; the line written from it left the test out | The agent of step 6d-ii ran the mutant over the whole suite and said so; the lead ran it on a copy of `ba60a99` (the same 29). The line is corrected with its "Done". From here a mutant's result is written with what it was run against: one test, one file, or the suite |
 
 ## Appendix C — How the suite grew
 
@@ -4361,5 +4623,13 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | A proof for the third test's stops (the Ctrl+C line, step 6f) | 1415 | 0 | none (on a copy) |
 | The Tab walk under a lifting veil (§1.9 step 6d) | 1423 | 8 | none (`test_panel_keyboard.py`: 44 to 52) |
 | A window that ends in the middle of a lift (§1.9 step 6e) | 1423 and 5 expected failures | 5 | none (`test_motion.py`: 50 to 55) |
+| A stopped veil hides (§1.9 step 6e-ii) | 1429 | 1 | none (`test_veil.py`: 14 to 15; the 5 expected failures pass) |
+| Less motion asked in the middle of a lift (§1.9 step 6e-i) | 1429 and 1 expected failure | 1 | none (`test_motion.py`: 55 to 56) |
+| Whatever moves ends when less motion is asked (§1.9 step 6e-iii) | 1431 | 1 | none (`test_motion.py`: 56 to 57; the expected failure passes) |
+| A click at a button during a lift (§1.9 step 6d-i) | 1432 | 1 | none (`test_panel_keyboard.py`: 52 to 53) |
+| The needless `_play_out()` call out (§1.9 step 6e-vii) | 1432 | 0 | none |
+| A click beside the controls during a lift (§1.9 step 6d-iii) | 1434 | 2 | none (`test_panel_keyboard.py`: 53 to 55) |
+| The plain-parent click test holds its fade (§1.9 step 6b-ii) | 1434 | 0 | none |
+| The focus at the lift itself (§1.9 step 6d-ii) | 1436 | 2 | none (`test_panel_keyboard.py`: 55 to 57) |
 
 The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). The 913 tests of the `alfred-work` checkout took 12.0 seconds (14.1 for the first run of 869 in its new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.

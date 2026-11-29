@@ -436,6 +436,30 @@ def test_when_the_system_asks_for_less_a_running_opening_is_at_its_end(system, n
     assert notch.anim.state() == STOPPED and notch.height() == heights(notch)["pill"]
 
 
+def test_when_the_system_asks_for_less_in_the_middle_of_a_lift_the_veil_is_off_the_tab(system, notch):
+    veil = notch.view_expanded.tab_veil
+    notch.toggle_expand()
+    notch.anim.setCurrentTime(notch.anim.duration())  # the panel at its size, nothing else moving
+    notch.show_tab(TAB_DEALS)
+    veil.fade.setCurrentTime(veil.fade.duration() // 2)
+    assert veil.fade.state() == RUNNING and veil.isVisible() and 0 < veil.alpha < 1
+    system.change(REDUCED)
+    assert veil.fade.state() == STOPPED and not veil.isVisible()
+
+
+def test_when_the_system_asks_for_less_an_animation_the_window_does_not_know_is_at_its_end(system, notch):
+    """Found and not named, as at the window's end: the planted one stands for those of later steps."""
+    planted = QVariantAnimation(notch.copilot.cue_text)  # deep in the panel, unknown to the window
+    planted.setDuration(motion.NOTICE)
+    planted.setStartValue(FROM)
+    planted.setEndValue(TO)
+    planted.start()
+    planted.setCurrentTime(planted.duration() // 2)
+    assert planted.state() == RUNNING and TO < planted.currentValue() < FROM
+    system.change(REDUCED)
+    assert planted.state() == STOPPED and planted.currentValue() == TO
+
+
 def test_after_shutdown_a_change_of_the_system_does_not_reach_the_window_and_starts_nothing(
         system, wired_notch, monkeypatch):
     pill, reached = wired_notch.view_collapsed, []
@@ -512,8 +536,6 @@ def test_a_window_that_ends_in_the_middle_of_a_pulse_leaves_the_dot_at_full_opac
     assert pill.pulse.state() == STOPPED and pill.dot.opacity == 1.0
 
 
-@pytest.mark.xfail(strict=True, reason="§1.9 step 6e-ii, not built: shutdown() stops the fade, a stop emits "
-                   "no `finished`, and the veil stays shown as it was; the end of the window must hide it")
 @pytest.mark.usefixtures("motion_on")
 @pytest.mark.parametrize("end", ENDS)
 def test_a_window_that_ends_in_the_middle_of_a_lift_leaves_no_veil_over_the_tab(wired_notch, qapp, end):

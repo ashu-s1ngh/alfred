@@ -292,7 +292,11 @@ class NotchWindow(QWidget):
     def _on_motion_change(self) -> None:
         """The system's reduce-motion setting changed while the app runs; no restart is needed."""
         if not motion.enabled():
-            self._play_out()
+            # Every one under the window that has an end, found and not named, as at shutdown().
+            for animation in self.findChildren(QAbstractAnimation):
+                if animation.state() == QAbstractAnimation.State.Running and animation.totalDuration() >= 0:
+                    forward = animation.direction() == QAbstractAnimation.Direction.Forward
+                    animation.setCurrentTime(animation.totalDuration() if forward else 0)
         self.view_collapsed._sync_pulse()  # steady with motion off; running again where it would run
 
     def _focus_in_view(self) -> bool:

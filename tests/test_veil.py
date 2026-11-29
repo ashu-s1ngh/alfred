@@ -108,16 +108,28 @@ def test_a_lift_during_a_lift_starts_from_opaque_again(veil, parent):
 
 
 @pytest.mark.usefixtures("motion_on")
+def test_a_fade_stopped_half_way_leaves_the_veil_hidden(veil, parent):
+    before = picture(parent)
+    veil.lift()
+    veil.fade.setCurrentTime(veil.fade.duration() // 2)
+    assert veil.isVisible() and 0.0 < veil.alpha < 1.0
+
+    veil.fade.stop()  # as a window that shuts down does: no `finished` comes of it
+    assert veil.fade.state() == STOPPED and not veil.isVisible() and picture(parent) == before
+
+
+@pytest.mark.usefixtures("motion_on")
 def test_a_click_under_a_lifting_veil_reaches_the_button_beneath(veil, parent, buttons):
     clicks = []
     buttons[1].clicked.connect(lambda: clicks.append("two"))
     veil.lift()
+    veil.fade.pause()  # held: the click takes real time, and the lift is not to end in it
     spot = buttons[1].geometry().center()
     assert veil.isVisible() and veil.geometry().contains(spot)
 
     # On the window, as from the mouse: Qt finds the widget under the point
     QTest.mouseClick(parent.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, spot)
-    assert clicks == ["two"]
+    assert clicks == ["two"] and veil.isVisible() and veil.fade.state() == QAbstractAnimation.State.Paused
 
 
 @pytest.mark.usefixtures("motion_on")
