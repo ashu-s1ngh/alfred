@@ -38,6 +38,18 @@ def run_python(code, cwd, timeout=60, **env):
                           capture_output=True, text=True)
 
 
+def once(after_ms, slot):
+    """A started single-shot timer for `slot`, returned so that the test can stop it: `QTimer.singleShot`
+    gives nothing to take back, and what it posted would fire in a test that follows."""
+    from PyQt6.QtCore import QTimer  # here: this module is imported by runs that never load Qt
+
+    timer = QTimer()
+    timer.setSingleShot(True)
+    timer.timeout.connect(slot)
+    timer.start(after_ms)
+    return timer
+
+
 # Prefix for subprocess scripts that start the real app: no optional packages, no network,
 # no screen-capture call, and an event loop that quits as soon as it starts.
 APP_PREAMBLE = """

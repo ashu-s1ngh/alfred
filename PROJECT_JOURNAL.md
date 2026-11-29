@@ -101,6 +101,186 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 94 | 2026-11-29 | A third round, the tasks named by the owner by step, two for each agent, tests only: the edge of the bounce check pinned (§1.9 step 2b) and the quit request among the ends of a window (step 4b); the harness test that gave an error alone (§3, step 1) and the slot-error test's posted timers (§3, the Ctrl+C line, step 5) | A bounce that just fits is kept and one a pixel too long is not, shown by three mutants. A window ended by the quit request leaves nothing running, and the pair that once hung passes in under a second. The test of a run that never loaded Qt passes when selected alone; its line is done. A quit posted before a failed `run_app()` ended the app's run in a later test: the test now stops what it posted. No file of `ui/` or `core/` changed | 1387 | none |
 | 95 | 2026-11-29 | A fourth round, the tasks named by the owner: a probe of a hidden window shown under the cursor (§1.9 step 5f) and a bounce half a pixel too long (step 2c); the two tests that left a 3-second quit posted (§3, the Ctrl+C line, steps 6a and 6b) | The probe found the gap (a dark pill under a resting cursor after a hide and show; the app never hides its window) and showed the lead's planned cure wrong; no app code changed, the cure is decided as step 5g, and six tests of it wait as strict expected failures. The bounce check cannot round its need down unseen. An app run right after either of the two tests now lasts its time | 1393 (and 6 expected failures) | none |
 | 96 | 2026-11-29 | The `alfred-edit` chat wrapped up | No promise was open; no routine, background task or process of this chat existed to close, and the two agents are idle; the suite run once more and the documents read against the code (two living cells put right); the state handed over in one entry: what is uncommitted, what is next, what waits for the owner | 1393 (and 6 expected failures) | none (documents only) |
+| 97 | 2026-11-29 | New checkout set up (`alfred-v2`) | A fresh environment and a proven baseline; rows 91 to 96 found committed as `45feeda` (their rows above are left as written, see the entry); the commit holds the 17 files the wrap-up named; the origin is now `ashu-s1ngh/alfred_v2`; the scratch tools of `alfred-edit` did not come with it; rows 57 to 62 are still not in `main` | 1393 (and 6 expected failures) | none (documents only) |
+| 98 | 2026-11-29 | Two agents started in `alfred-v2`, one small step each: a pill shown again asks where the cursor is (§1.9 step 5g) and the Ctrl+C test says the net did not fire (§3, the Ctrl+C line, step 6d) | `NotchWindow.event()` has the pill ask at `ShowToParent`; the six expected failures pass and the mark is gone. One assertion closes a test that a do-nothing handler passed. Step 5g cut in two first (5g-i, the backend's read); a mutant found the override's guard unpinned (5g-ii) | 1399 | none (not committed) |
+| 99 | 2026-11-29 | Second round, the same two agents, the steps named by the owner: the override's guard pinned (§1.9 step 5g-ii) and the override read by a second pair of eyes (step 5g-i) | One test, two cases: an open panel hidden and shown again leaves the pill behind it at rest; the guard out fails it. The read found the override sound and one gap: a window restored from minimised is sent no `ShowToParent` (new step 5g-iii, a decision first). An agent's mutant stayed in the real file for 45 seconds | 1401 | none (not committed) |
+| 100 | 2026-11-29 | Third round, the same two agents: the veil itself, used nowhere yet (§1.9 step 6a, after step 6 was cut in five) and one `once()` for three tests (§3, the Ctrl+C line, step 6c) | `Veil` in `ui/widgets.py`: a painted child that covers its parent and clears, hidden at its end and at once with motion off; nothing is seen yet. The three copies of `once()` are one in `tests/fakes.py`; the proof the step asked for does not bite, because a passing test's timers die with it (new steps 6e and 6f) | 1406 | none (not committed) |
+| 101 | 2026-11-29 | The `alfred-v2` chat wrapped up | No promise was open; no routine, background task or process of this chat existed to close, and the two agents are idle; the suite run once more and the documents read against the code (two living cells put right); the state handed over in one entry: what is uncommitted, what is next, what waits for the owner | 1406 | none (documents only) |
+
+## 2026-11-29 — The `alfred-v2` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
+
+The owner, in three messages: "give me one final report of what we did"; "check and close and delete whatever background task, automation, scheduled task, agents, or whatever that is in the background"; "also fulfill any kind of promises that you made that you did not do ... nothing should be left hanging."
+
+- **Nothing was running, and nothing was there to delete.** Asked of the tools, not assumed: no background task or monitor in this chat; no routine in this chat and none in the account; the two agents (`frontend`, `backend`) are finished and idle; no pytest or script of this repo is alive (one pytest process on the machine belongs to another checkout and was left alone). No routine or monitor was ever made in this chat. No stash, no branch besides `main`.
+- **Promises.** None was open. What the lead said it would do was done in the turn it was said: look at each task for size before it went out and cut it on the checklist (step 5g in two, step 6 in five), check each agent's work before it was recorded, write the documents with each round. The brief rule promised after problem 140 (mutants on a copy) was in the next round's briefs. The "Next" lists at the end of each reply are information, by the owner's own rule, and were not started; step 5g-iii, the lead's decision, is one of them.
+- **Checked at the end.** The suite once more: **1406 passed**, 0 failed, no expected failure, 20.1 seconds, peak memory 209 MB; 43 test files. The file table of the checklist's §3 against what pytest collects, file by file: 43 rows, the sum 1406, no difference. The walkthrough's table of test files: 43 rows, none missing. Checklist recounted: 193 open and 239 `[x]` lines, with the one indented line **240 done, 193 open, of 433**. 3,964 lines in `core/`, `ui/` and `main.py` (3,913 at row 97).
+- **The documents read against the code; two living cells put right.** The walkthrough's row for `tests/fakes.py` did not name `once()`; its design table for the pill said the window asks at a move and did not say at a show. `TESTING_MANUAL.md` was not edited (the open §5 line stands).
+- **What this chat did (rows 97 to 100).** Set up the checkout. Three rounds, one small step for each agent in each. The pill: shown again under a resting cursor it is lit (5g), the guard that keeps it dark behind the open panel is pinned (5g-ii), and the change was read by the other agent (5g-i). The Ctrl+C test says it was the Ctrl+C and not the net (6d); three copies of `once()` are one (6c). Motion: step 6 cut in five, and the veil itself built and tested, used nowhere yet (6a). The suite went from 1393 and 6 expected failures to 1406.
+- **What the owner asked for and is still not seen.** The animations: the veil exists and nothing in the app lifts it. Step 6c is the first that would be seen.
+- **Not committed, and the commit is the owner's.** On top of `45feeda`. Code: `ui/notch.py`, `ui/widgets.py`. Tests: `tests/fakes.py`, `tests/test_best_practice_audit.py`, `tests/test_close_quits.py`, `tests/test_pill_pointer.py`, `tests/test_review_fixes.py`, and the new `tests/test_veil.py`. Documents: the three living files. `PREFERENCES.md` was not changed in this chat.
+- **What does not travel.** `.venv/` and `.pytest_cache/` (ignored; the latter holds an empty `tmp`). The copies the proofs ran on are deleted; the entries of rows 98 to 100 say in words what each proof was. The two agents exist in this chat only; a new chat starts its own two.
+
+### What is next, in the order the lead would take it
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who | Why here |
+| :--- | :--- | :--- | :--- |
+| 1 | §1.9 step 6b: the veil lets clicks and the focus through and follows its parent's size | frontend | Needed before the veil can lie over a tab |
+| 2 | The Ctrl+C line, step 6e: the comments say what the stops are for | backend | Comments only |
+| 3 | §1.9 step 6c: the veil lifts on a tab switch | frontend | The first motion the owner sees; the lead decides the colour first |
+| 4 | The Ctrl+C line, step 6f; §1.9 steps 6d and 6e | backend; frontend | Proofs and tests |
+| 5 | §1.9 step 5g-iii: a window restored from minimised | the lead | A decision; may wait for a real display |
+| 6 | §1.9 steps 4c and 4a; the harness line's step 2; L1 3b-xi and 3b-xiii; the Ctrl+C line's steps 3 and 4; the pile-up line's steps 3 and 4; font steps 3 to 7 | either | Older, none urgent |
+
+### What waits for the owner
+
+- The commit of rows 97 to 101, and a push, so that the next checkout has this work.
+- The choice on L1 step 3b-vii (a live call on the sample's demo prices; the lead's pick is to mark it).
+- A look on a real display: the lit pill at a real `show()`, whether the notch can be minimised at all, the held buttons; a real Mac with "Reduce motion" on.
+- The commit of `alfred-next` (rows 57 to 62 are still not in `main`).
+
+### Status at the end of the session
+
+- Suite: **1406 passed**, no expected failure, 43 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: the journal (this row and entry), one paragraph in the checklist, two cells in the walkthrough. No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and no agent is at work.
+
+## 2026-11-29 — Third round in `alfred-v2`: step 6 cut in five and the veil itself built; one `once()` for three tests, and a proof that did not bite (checklist §1.9 step 6a; §3, the Ctrl+C line, step 6c)
+
+The owner: "the Control+C line: step C to backend and 1.9 step 6 to frontend. Keep them small. If the task is a little too big then just split them into multiple small ones and add them to to-do." "Step C" was read as the Ctrl+C line's step 6c and told so. The same two agents, by message.
+
+- **Size, looked at before anything went out.** The Ctrl+C line's step 6c is small as written. §1.9 step 6 was not: a new widget, its wiring into the tab switch, and three kinds of proof. It was cut on the checklist into 6a (the veil itself, used nowhere), 6b (it lets clicks and the focus through and follows its parent's size), 6c (it lifts on a tab switch), 6d (the Tab walk and the click-through on a capped panel, tests only) and 6e (a lift when the window ends or less motion is asked, tests only). The owner was told before the tasks were sent. Only 6a went out.
+- **The design of 6a, the lead's.** `Veil(parent, color: QColor)` in `ui/widgets.py`: a child that paints one colour over its parent at `alpha`, a property made as `StatusDot.opacity` is; `lift()` covers the parent, opaque, and runs `alpha` to zero with `motion.STANDARD` and `motion.SETTLE` through `motion.start()`; the animation is the veil's child, so the window's shutdown finds it; it hides at `finished`, which with motion off is inside the call. Where the colour comes from is left to step 6c (`theme.PANEL` is a stylesheet string).
+- **Frontend, step 6a.** Built as designed, 43 lines, and `ui/notch.py` untouched (the same hash before and after). Two lines the design had not seen, each found by a test: `self.hide()` when the veil is made, because a child that was never hidden is shown with its parent, and `self.fade.stop()` at the start of `lift()`, because `motion.start()` leaves a running animation alone. `tests/test_veil.py`, new, 5 tests on a plain parent; animations stepped with `setCurrentTime`, none waited for. Seen failing first as an import error.
+- **Its mutants, on a copy this time.** No hide at the end: 2 tests fail. The alpha not painted: 1. A fixed 200: the table test. No stop in `lift()`: the lift-during-a-lift test. No hide when made: 3. The real files were never changed (hashes compared).
+- **Backend, the Ctrl+C line's step 6c.** `once(after_ms, slot)` in `tests/fakes.py` beside `run_python`; `QTimer` is imported inside it, because the module loads no Qt today, and importing it alone still loads none (the agent checked). The three tests import it and their copies are gone; 5, 12 and 48 tests as before; the assertion of step 6d is where it was.
+- **Found: the proof the lead asked for does not bite.** The brief said: take `net.stop()` out of one test and a 4-second run after it must end early. It lasted 4.00 seconds. A test that passes returns and lets go of its timer, and a timer nobody holds does not fire. The stop matters when the test fails, since pytest keeps the failed frame: failed and unstopped, the run after it ends at 2.82 seconds; failed and stopped, 4.00. The agent reported this and stretched nothing. So the comments in the three tests say more than is true (new step 6e), and the audit test's stops have no proof at all, its timers of 0 and 100 ms having fired before its run returns (new step 6f). Lesson 316.
+- **The lead's check.** Both diffs read; no line over 110 columns; `Veil` is named nowhere in `ui/`, `core/` or `main.py` outside its own file. Suite on the real tree: **1406 passed**, 0 failed, 21.4 seconds. On a copy: four veil mutants (no hide at the end, alpha not painted, fixed 200, `fade.start()` in place of `motion.start()`), each fails a test by name; and a probe of the backend's finding: a timer from `once()` that is dropped does not fire, one that is kept does. The copy is deleted.
+- **Not verified.** The lint: ruff is not installed in this checkout (not a dependency yet), so the 110 columns were checked by a count and nothing else was linted. A real display: nothing to see yet.
+- **Documents.** Checklist: step 6 marked as cut, 6a to 6e new and 6a ticked; the Ctrl+C line's 6c ticked, 6e and 6f new; the counts (1406; a row for `tests/test_veil.py`; 43 files), one paragraph in the head. Walkthrough: the counts, the repository map and the widgets paragraph, the table of test files, a "Built: the veil itself" section with its table, lesson 316. This journal: row 100, this entry, two rows in Appendix C. `PREFERENCES.md`: not changed.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who | Why here |
+| :--- | :--- | :--- | :--- |
+| 1 | §1.9 step 6b: the veil lets clicks and the focus through and follows its parent's size | frontend | Needed before the veil can lie over a tab |
+| 2 | The Ctrl+C line, step 6e: the comments say what the stops are for | backend | Found in this round; comments only |
+| 3 | §1.9 step 6c: the veil lifts on a tab switch | frontend | The first motion the owner sees; the lead decides the colour first |
+| 4 | The Ctrl+C line, step 6f; §1.9 steps 6d and 6e | backend; frontend | Proofs and tests |
+| 5 | §1.9 step 5g-iii: a window restored from minimised | the lead | A decision; may wait for a real display |
+
+Waiting for the owner, unchanged: the choice on L1 step 3b-vii; a look on a real display; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1406 passed**, no expected failure, 43 test files. Checklist: **240 done, 193 open, of 433** (steps under a line are not counted lines).
+- Changed in this row: `ui/widgets.py`, `tests/test_veil.py` (new), `tests/fakes.py`, `tests/test_best_practice_audit.py`, `tests/test_close_quits.py`, `tests/test_review_fixes.py`, and the three living files.
+- Not committed. Nothing is running in the background, nothing is scheduled; the two agents are finished and idle.
+
+## 2026-11-29 — Second round in `alfred-v2`: the override's guard is pinned, and a read of the override finds a window restored from minimised (checklist §1.9 steps 5g-ii and 5g-i)
+
+The owner: "1.9 step 5G2 to frontend and 1.9 step 5G1 to backend." Read as steps 5g-ii and 5g-i, and told so before the round. The same two agents were given the steps by message; no new agent. Both steps were small as written and went out unsplit.
+
+- **Frontend, step 5g-ii.** One test in `tests/test_pill_pointer.py`, `test_an_open_panel_hidden_and_shown_again_does_not_light_the_pill_hidden_behind_it`, two cases through the `pill` fixture (motion off, motion on): open the panel, hide the window, put the cursor where the hidden pill sits, show the window; the panel is still open and the pill is not in sight and not lit. No helper added, `ui/notch.py` not changed.
+- **The question the step left open is answered: the guard is needed.** With `and self.view_collapsed.isVisible()` out of `NotchWindow.event()` both cases fail on `not pill.property("hovered")`: the hidden pill is lit, and nothing puts it back. The pill's `hideEvent` does not save it, because the override runs after it.
+- **Backend, step 5g-i, a read with runs on a copy; no file changed.** Five questions. Nothing is swallowed or reordered (32 event types answer as on a plain `QWidget`; the type is tested before `view_collapsed` is touched). The guard is true for a window shown with the pill as its view and false with the panel open. Three events reach `event()` during `__init__` before the pill exists, none a `ShowToParent`; a show after `shutdown()` or `close()` raises nothing. It is the only `event()` override in `ui/` and `core/`, and both event filters sit on buttons.
+- **Found by the read: a window restored from minimised.** `showMinimized()` then `showNormal()` sends `WindowStateChange` and `Show`, no `ShowToParent`: the pill, put at rest by its `hideEvent` at the minimise, stays dark under a resting cursor. Rerun by the lead on a copy: `hovered` False with the cursor inside the pill. It errs to dark. The app never minimises its window, which is a frameless `Tool` window with no button for it; whether a system can is not known here. New step 5g-iii, the lead's decision first; the question is also on step 13's list for a real display.
+- **A slip in the frontend's proof.** Its mutant was made on the real `ui/notch.py`. The backup command failed (`.pytest_cache/tmp` was gone between two of its runs and the command had no `mkdir -p`; what removed the folder is not known, the lead's and the other agent's clean-ups both delete it at their end), the mutation went in all the same, and the copy-back failed. The file was without its guard for about 45 seconds, across two runs of the suite, while the backend agent was reading it. The agent saw it in the run (the same 2 failures where none were due), put the line back by hand and compared a SHA-256 taken before it started. Checked by the lead: `git diff -- ui/notch.py` is step 5g's eight lines and nothing else, and the backend's copy was byte for byte the right file. Lesson 315; problem 140.
+- **The lead's check.** Suite on the real tree: **1401 passed**, 0 failed, 20.3 seconds. On a copy: the guard out fails the two new cases by name and nothing else (1395 passed, 4 skipped for the documents the copy lacks). The minimise finding rerun as a probe on the same copy. The copy is deleted.
+- **Not verified.** Anything on a real display: whether the notch can be minimised at all, and the order of events at a real show.
+- **Documents.** Checklist: 5g-i and 5g-ii ticked with what was found, 5g-iii new, step 13's list one item longer, the counts (1401; `tests/test_pill_pointer.py` 43), one paragraph in the head. Walkthrough: the counts, the table of test files, a "Pinned and read" paragraph with the table of ways back into sight, lesson 315. This journal: row 99, this entry, problem 140, a row in Appendix C. `PREFERENCES.md`: not changed.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who | Why here |
+| :--- | :--- | :--- | :--- |
+| 1 | The Ctrl+C line, step 6c: one `once()` in `tests/fakes.py` | backend | Three copies of the same six lines |
+| 2 | §1.9 step 6: the veil on a tab switch | frontend | The first animation of the owner's motion request that would be seen; the lead looks at its size first |
+| 3 | §1.9 step 5g-iii: a window restored from minimised | the lead | A decision, and it may wait for a real display |
+
+Waiting for the owner, unchanged: the choice on L1 step 3b-vii; a look on a real display; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1401 passed**, no expected failure, 42 test files. Checklist: **240 done, 193 open, of 433** (steps under a line are not counted lines).
+- Changed in this row: `tests/test_pill_pointer.py` and the three living files. `ui/notch.py` as row 98 left it.
+- Not committed. Nothing is running in the background, nothing is scheduled; the two agents are finished and idle.
+
+## 2026-11-29 — Two agents started in `alfred-v2`, one small step each: a pill shown again asks where the cursor is, and the Ctrl+C test says its net did not fire (checklist §1.9 step 5g; §3, the Ctrl+C line, step 6d)
+
+The owner: "1.9, step 5G to front end and the one you mentioned for the backend. Keep the tasks small. If they get a little too big then just divide them into multiple small ones and add them to to-do." The one mentioned for the backend was the Ctrl+C line's step 6d. Two agents were started for this chat, `frontend` and `backend`, each with its role, the owner's rules and one step; they ran at the same time in different files and both have finished.
+
+- **Size, looked at before the tasks went out.** Step 6d is one line. Step 5g had two parts: build the override, and have the backend agent read it. It was cut on the checklist first: 5g is the build and its proof, the read is the new step 5g-i for a later round.
+- **Frontend, §1.9 step 5g.** `NotchWindow.event()` in `ui/notch.py`, 8 lines: `super().event()` first, its answer returned; at `QEvent.Type.ShowToParent` with the pill in sight (`self.view_collapsed.isVisible()`, the guard of `moveEvent`) the pill asks, `sync_hover()`. `CollapsedView.sync_hover()` is untouched. In `tests/test_pill_pointer.py` the `NOT_BUILT` mark and its two uses are gone and the docstring and the section comment say what is built; the four guard cases are as they were.
+- **Its proof, in order.** Before: 35 passed, 6 expected failures in that file. Marks off, no override: 6 failed, 35 passed. Override in: 41 passed; suite 1399 passed. Mutants by the agent on the file, restored after each: the override out, the same 6 fail; `Show` for `ShowToParent`, 8 fail (the four cases of a pill moved under the cursor while hidden, and the four guard cases of a lit pill moved away while hidden); **the `isVisible()` guard out: 1399 pass, nothing fails.**
+- **Found: the guard is not pinned.** The agent stopped there and proposed a test, as briefed, and wrote none. It is the new step 5g-ii (frontend, tests only): a window hidden with the panel open and shown with the cursor over the hidden pill's place. It may turn out that the pill's `hideEvent` already puts it at rest and the test cannot fail; the step then says so, and whether the guard is needed is the lead's decision.
+- **Backend, the Ctrl+C line's step 6d.** `assert net.isActive()` in `tests/test_review_fixes.py`, inside the `try` right after `run_app()` returns: the `finally` stops the net, so after it the answer would always be no. The gap shown first on a copy with the handler of `ui/notch.py` line 974 made `lambda *_: None`: the old test passed in 2.9 seconds. With the assertion that copy fails at the new line in 3.0 seconds; the real handler passes in 0.1 seconds. 48 tests in the file as before.
+- **The lead's check.** Both diffs read. Suite on the real tree: **1399 passed**, 0 failed, no expected failure, 21.0 seconds. On a copy under `.pytest_cache/`: the override out fails the same six cases by name; the do-nothing handler fails the Ctrl+C test at `assert net.isActive()`. The copy is deleted.
+- **A slip of the lead's own, for the next copy.** The first two copies stopped at collection: the tests read `.env.example` and `context/context.md`. A copy needs `core/`, `ui/`, `tests/`, `context/`, `main.py`, `pyproject.toml`, `.env.example`, `.gitignore` and the two requirements files; without the documents four tests skip (1395 passed, 4 skipped on an unchanged copy).
+- **Seen while one agent ran beside the other.** The backend's full run met the frontend's file mid-change (6 failed, all in `tests/test_pill_pointer.py`); it reported its own file apart, as briefed. The lead's run after both were done is the one counted.
+- **Not verified.** A real display: the order of Qt's events at show has been seen offscreen only (added to step 13's list). The backend agent's read of the override (step 5g-i).
+- **Documents.** Checklist: steps 5g and 6d ticked with their proof, 5g-i and 5g-ii new, step 13's list one item longer, the four places that named six expected failures put right, one paragraph in the head. Walkthrough: the count, the table of test files, the note on expected failures, a "Built" paragraph under the design table, lesson 314. This journal: row 98, this entry, a row in Appendix C. `PREFERENCES.md`: not changed; the owner's words on size are its section 5 as written.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who | Why here |
+| :--- | :--- | :--- | :--- |
+| 1 | §1.9 step 5g-ii: pin the guard of `NotchWindow.event()` | frontend | Found in this round; one test |
+| 2 | §1.9 step 5g-i: read the override as a second pair of eyes | backend | Cut from step 5g; a read, no code |
+| 3 | The Ctrl+C line, step 6c: one `once()` in `tests/fakes.py` | backend | Three copies of the same six lines |
+| 4 | §1.9 step 6: the veil on a tab switch | frontend | The first animation of the owner's motion request that would be seen; to be looked at for size first |
+
+Waiting for the owner, unchanged: the choice on L1 step 3b-vii; a look on a real display; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1399 passed**, no expected failure, 42 test files. Checklist: **240 done, 193 open, of 433** (steps under a line are not counted lines).
+- Changed in this row: `ui/notch.py`, `tests/test_pill_pointer.py`, `tests/test_review_fixes.py`, and the three living files.
+- Not committed. Nothing is running in the background, nothing is scheduled; the two agents are finished and idle.
+
+## 2026-11-29 — New checkout set up (`alfred-v2`); the `alfred-edit` rounds are in `main`, and the origin has a new name (no code changed)
+
+A setup session in a fresh checkout, `alfred-v2` (origin `ashu-s1ngh/alfred_v2`), `main` at `45feeda`, clean working tree. No code file was edited. The owner sent two messages: "we should have a preferences file. Look that up and see all the preferences that are stored there. We are going to use those other rules for this chat", then "set up the environment and all".
+
+- **The rules were read, not restated.** `PREFERENCES.md` (93 lines, eight sections) was read whole in the first turn and applies here as written. Nothing in it was edited: no rule was given or changed.
+- **What `45feeda` contains.** Timeline rows 91 to 96, the whole working tree of `alfred-edit` (`git show --stat 45feeda`: 17 files, 1,003 lines added, 74 removed): `ui/notch.py`, `ui/motion.py`, `core/session.py`, the ten files under `tests/`, `PREFERENCES.md` and the three living files, the list of the wrap-up entry file for file, none new. `git ls-remote origin main` gives the same commit; there is no other branch and no stash; 18 commits in all.
+- **Found: the origin is `ashu-s1ngh/alfred_v2`.** The earlier checkouts had `ashu-s1ngh/alfred`. The history is the same one (`b9cdb7e` is the parent). No living document names the origin in a command, so nothing else was changed for it. **Not verified:** whether the old repository is still kept in step; nothing outside this repo root was opened.
+- **Rows above are left as written.** Rows 91 to 96 keep "not committed", which was true when they were written. The commit is recorded in row 97, this entry, a new row and a new bullet in Appendix A, and a new paragraph in the checklist.
+- **The scratch tools of `alfred-edit` did not travel**, as its wrap-up said they would not: this checkout had no `.pytest_cache/` at all. The entries of rows 92 to 95 say in words what each proof was.
+- **`main` still lacks rows 57 to 62.** Checked here against the code: `DEFAULT_LLM_MODEL` (`core/config.py` line 25) is still `llama-3.3-70b-versatile`, there is no `tests/test_accessible_names.py` and no `QT_WINDOW_REVIEW_2026-11-28.md`. This row is 97 and the next lesson 314; 57 to 62 and 198 to 209 stay free.
+- **Read against the code.** 42 test files; 3,913 lines in `core/`, `ui/` and `main.py` (3,891 at row 91).
+- **Dependency files.** Unchanged: `requirements.txt` (PyQt6 only), `requirements-dev.txt` (adds pytest and pytest-qt), `pyproject.toml`. `requirements-dev.txt` was installed; the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root by the walkthrough's recipe (`TMPDIR` in `.venv-tmp` inside the repo, deleted afterwards; `pip --isolated --no-cache-dir`, `PIP_CONFIG_FILE=/dev/null`): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the versions of the earlier checkouts. `.venv` is 266 MB and ignored.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q -p no:cacheprovider`, run once in the foreground: **1393 passed, 6 expected failures, 0 failed**, offline, 21.2 seconds, peak memory 210 MB. It matches row 96.
+- **No rule exception.** Nothing was written or read outside the repo. No agent was started, nothing was looked up online about models or anything else (the install fetched the packages, as at every setup), nothing was committed, nothing is left running.
+- **Checklist totals recounted.** 193 open and 239 `[x]` lines, which with the one indented line is 240: **240 done, 193 open, of 433**, the figures of row 96, now the committed ones. By section, open lines: §1 46, §2 56, §3 24, §4 58, §5 8, §7 1.
+- **The walkthrough was read where it counts and not changed.** Its setup recipe, run commands and counts (1393 and 6, 42 files) agree with the tree; no new lesson.
+
+### What is next
+
+The order of the `alfred-edit` wrap-up below still stands; nothing is started before the owner says so, and no agent exists in this chat yet.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 5g: the window asks for the pill once it has been shown | frontend |
+| 2 | The Ctrl+C line, step 6d: `assert net.isActive()` | backend |
+| 3 | The Ctrl+C line, step 6c: one `once()` in `tests/fakes.py` | backend |
+| 4 | §1.9 step 6: the veil on a tab switch | frontend |
+
+Waiting for the owner, unchanged: the choice on L1 step 3b-vii; a look on a real display; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1393 passed, 6 expected failures**, 42 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: the journal (this row and entry, Appendix A) and one paragraph in the checklist. No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and no agent exists in this chat.
 
 ## 2026-11-29 — The `alfred-edit` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
 
@@ -3677,6 +3857,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `07a20ad` | 2026-11-29 03:18 | 2026-11-28 13:48 | `0941428` | Sync A.L.F.R.E.D. updates from alfred-base | The context folder made at start-up and named on the Privacy tab, what is wrong with a context folder and the refused live starts (L1 steps 2, 3a, 3a-i, 3b-i to 3b-v, 3c, 4), no home folder at start-up, the tab bar's mouse rule and the shorter screen (6a-v, 6a-vii): `core/config.py`, `core/llm.py`, `core/session.py`, `main.py`, `ui/formatting.py`, `ui/notch.py`, `ui/tabs.py`, three new test files, `TESTING_MANUAL.md`, `PREFERENCES.md`, the three living files; 1255 tests |
 | `71c7f41` | 2026-11-29 12:14 | 2026-11-28 22:44 | `07a20ad` | Sync A.L.F.R.E.D. updates from alfred-core | A refusal that says which kind of folder (L1 step 3b-viii), no button narrower than its text (font step 2), the harness that holds what a test lets go of (the crash's fix), the motion request and its survey, the rule that the docs are kept updated: `core/session.py`, `ui/tabs.py`, `tests/conftest.py`, `tests/test_buttons_fit_text.py`, `tests/test_harness_holds_widgets.py`, three test files that grew, `MOTION_SURVEY_2026-11-28.md`, `PREFERENCES.md`, the three living files; 1281 tests |
 | `b9cdb7e` | 2026-11-29 14:56 | 2026-11-29 01:26 | `71c7f41` | Sync A.L.F.R.E.D. updates from alfred-try | The motion switch that follows the system's setting (§1.9 steps 2 and 3), animations stopped under a window that ends (step 4), held buttons (5a), the pill under the pointer (5b), the harness that deletes a test's closed windows, the quit request that takes itself back, the rule on size: `ui/motion.py`, `ui/notch.py`, `ui/theme.py`, `tests/conftest.py`, `tests/test_motion.py`, `tests/test_pressed_buttons.py`, `tests/test_pill_pointer.py`, `tests/test_close_quits.py`, `tests/test_harness_holds_widgets.py`, six test files that got `motion_on`, `PREFERENCES.md`, the three living files; 1350 tests |
+| `45feeda` | 2026-11-29 23:42 | 2026-11-29 10:12 | `b9cdb7e` | Sync A.L.F.R.E.D. updates from alfred-edit | The pill lit only while the cursor is really over it (§1.9 steps 5c and 5d), the harness that answers for the cursor (5e), the probe of a hidden window shown under the cursor and its six expected failures (5f), the bounce's overshoot written once and pinned (2a to 2c), the quit request among a window's ends (4b), a broken sample named as the sample (L1 steps 3b-x and 3b-xii), the Ctrl+C test's race and the tests that left timers posted: `ui/notch.py`, `ui/motion.py`, `core/session.py`, `tests/conftest.py`, nine more test files, `PREFERENCES.md`, the three living files; 1393 tests and 6 expected failures |
 
 Things a reader of `git log` should know:
 
@@ -3695,6 +3876,7 @@ Things a reader of `git log` should know:
 - **Timeline rows 69 to 76 are committed as `07a20ad`** (checked 2026-11-28 in the `alfred-core` checkout). Rows 70 to 76 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 77 is the `alfred-core` setup.
 - **Timeline rows 77 to 82 are committed as `71c7f41`** (checked 2026-11-28 in the `alfred-try` checkout). Rows 78, 79 and 81 still say "not committed", which was true when they were written; this table and these bullets are where to look. The scratch tools those rows name under `.pytest_cache/` are ignored and are not in the commit. Rows 57 to 62 are still not in `main`; row 83 is the `alfred-try` setup.
 - **Timeline rows 83 to 90 are committed as `b9cdb7e`** (checked 2026-11-29 in the `alfred-edit` checkout). Rows 83 to 90 still say "not committed", which was true when they were written; this table and these bullets are where to look. The scratch tools those rows name under `.pytest_cache/` are ignored and are not in the commit. Rows 57 to 62 are still not in `main`; row 91 is the `alfred-edit` setup.
+- **Timeline rows 91 to 96 are committed as `45feeda`** (checked 2026-11-29 in the `alfred-v2` checkout, whose origin is `ashu-s1ngh/alfred_v2`). Rows 91 to 96 still say "not committed", which was true when they were written; this table and these bullets are where to look. The scratch tools those rows name under `.pytest_cache/` are ignored and are not in the commit. Rows 57 to 62 are still not in `main`; row 97 is the `alfred-v2` setup.
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -3891,6 +4073,7 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 123 | An agent looked outside the repo once: one `ls -d` on the real per-user data folder, to confirm nothing had been made there | The brief redirected `HOME` for every run and did not say that the real folder is not to be looked at even to confirm | Reported by the agent itself; nothing was written and the folder did not exist. Told to the owner. Later briefs say it in so many words: no check outside the repo, the scratch home is the proof |
 | 130 | Two mutants in an agent's proof gave the wrong result on the first run | Python reuses a cached `.pyc` when the source has the same size and the same second of modification; a same-size mutant restored within the second is that | Rerun with `PYTHONDONTWRITEBYTECODE=1` and a one-second gap; the lead's script does both from round 5. Earlier rounds: every mutant had failed a test and a stale original would have shown as a survivor, so no fix rests on a false proof; not rerun |
 | 133 | An open checklist line stated something about Qt the wrong way round ("a second event filter put on those buttons later would not see the mouse release") | Written by an earlier agent from reasoning, never probed | The brief asked for a probe and not a lookup: a later filter sees the release, an earlier one does not. The line is corrected where it is ticked, and a test pins both directions |
+| 140 | An agent's mutant stayed in the real `ui/notch.py` for about 45 seconds while the other agent was reading the file (§1.9 step 5g-ii, 2026-11-29) | The mutant was made on the shared tree; its backup failed because `.pytest_cache/tmp` was gone (by whom is not known) and the command had no `mkdir -p`, the mutation went in all the same, and the copy-back failed | The agent restored the line by hand and compared a hash taken before it began; the lead checked the diff and the other agent's copy. From here the briefs say: mutants on a copy under `.pytest_cache/`, never on the real file while two agents work |
 
 ## Appendix C — How the suite grew
 
@@ -3982,5 +4165,10 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | The quit request among a window's ends (§1.9 step 4b) | 1387 | 2 | none (`test_motion.py`: 46 to 48) |
 | A hidden window shown again, a probe (§1.9 step 5f) | 1391 | 4 | none (`test_pill_pointer.py`: 31 to 41 collected, 6 of them strict expected failures that are not in this column) |
 | A bounce half a pixel too long (§1.9 step 2c) | 1393 | 2 | none (`test_motion.py`: 48 to 50) |
+| A pill shown again asks where the cursor is (§1.9 step 5g) | 1399 | 6 | none (`test_pill_pointer.py`: 41 collected as before; its 6 strict expected failures lost the mark and pass) |
+| The Ctrl+C test says its net did not fire (the Ctrl+C line, step 6d) | 1399 | 0 | none (one assertion in `test_review_fixes.py`) |
+| An open panel hidden and shown again (§1.9 step 5g-ii) | 1401 | 2 | none (`test_pill_pointer.py`: 41 to 43) |
+| The veil itself (§1.9 step 6a) | 1406 | 5 | `test_veil.py` |
+| One `once()` for three tests (the Ctrl+C line, step 6c) | 1406 | 0 | none (a helper in `fakes.py`) |
 
 The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). The 913 tests of the `alfred-work` checkout took 12.0 seconds (14.1 for the first run of 869 in its new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.

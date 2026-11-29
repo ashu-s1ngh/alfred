@@ -2,12 +2,12 @@
 
 import time
 
-from PyQt6.QtCore import QEvent, QObject, Qt, pyqtProperty
+from PyQt6.QtCore import QEvent, QObject, QPropertyAnimation, Qt, pyqtProperty
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton,
                              QScrollArea, QVBoxLayout, QWidget)
 
-from ui import theme
+from ui import motion, theme
 
 
 def label(text="", role=None, name=None, wrap=False, tone=None) -> QLabel:
@@ -62,6 +62,49 @@ class StatusDot(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(theme.SIGNAL_COLORS.get(self._tone, theme.MUTED)))
         painter.drawEllipse(self.rect())
+
+
+class Veil(QWidget):
+    """`color` painted over the whole of its parent, opaque and then clearing: what is under it arrives.
+
+    Painted, like the dot: inside the panel's drop shadow a QGraphicsOpacityEffect draws what it covers
+    out of place.
+    """
+
+    def __init__(self, parent: QWidget, color: QColor):
+        super().__init__(parent)
+        self._color = QColor(color)
+        self._alpha = 1.0
+        self.fade = QPropertyAnimation(self, b"alpha", self)
+        self.fade.setDuration(motion.STANDARD)
+        self.fade.setEasingCurve(motion.SETTLE)
+        self.fade.setStartValue(1.0)
+        self.fade.setEndValue(0.0)
+        self.fade.finished.connect(self.hide)
+        self.hide()  # a child that was never hidden is shown with its parent
+
+    def _get_alpha(self) -> float:
+        return self._alpha
+
+    def _set_alpha(self, value: float) -> None:
+        self._alpha = value
+        self.update()
+
+    alpha = pyqtProperty(float, _get_alpha, _set_alpha)
+
+    def lift(self) -> None:
+        """Cover the parent and clear. With motion off it is over, and the veil hidden, when this returns."""
+        self.setGeometry(self.parentWidget().rect())
+        self.raise_()
+        self.fade.stop()  # a lift during a lift starts again: `motion.start()` leaves a running one alone
+        self.alpha = 1.0
+        self.show()
+        motion.start(self.fade)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setOpacity(self._alpha)
+        painter.fillRect(self.rect(), self._color)
 
 
 def button(text, name=None, variant=None, checkable=False) -> QPushButton:

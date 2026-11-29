@@ -15,7 +15,7 @@ import ui.notch
 from core.audio import AudioChunk
 from core.llm import Advice, parse_advice
 from core.session import Session
-from tests.fakes import FakeWindll, RecordingAudio, ScriptedAdvisor, ScriptedTranscriber, run_python
+from tests.fakes import FakeWindll, RecordingAudio, ScriptedAdvisor, ScriptedTranscriber, once, run_python
 from ui.notch import TAB_COPILOT, TAB_DEALS, NotchWindow
 
 MIC = AudioChunk(b"\0\0" * 160, source="mic")
@@ -235,20 +235,11 @@ def test_ctrl_c_while_listening_quits_cleanly_and_ends_the_meeting(tmp_path):
 def test_run_app_quits_on_ctrl_c_and_restores_the_previous_handler(qapp, capture):
     import signal
 
-    from PyQt6.QtCore import QTimer
-
     before, font, seen = signal.getsignal(signal.SIGINT), qapp.font(), []
 
     def press_ctrl_c():
         seen.append(signal.getsignal(signal.SIGINT))
         signal.raise_signal(signal.SIGINT)
-
-    def once(after_ms, slot):
-        timer = QTimer()
-        timer.setSingleShot(True)
-        timer.timeout.connect(slot)
-        timer.start(after_ms)
-        return timer
 
     # Timers the test keeps and stops, so that nothing it posted outlives it: the net's quit would end
     # the app's run in whichever test is running one three seconds on, and a Ctrl+C left posted by a
@@ -257,6 +248,7 @@ def test_run_app_quits_on_ctrl_c_and_restores_the_previous_handler(qapp, capture
     net = once(3000, qapp.quit)  # safety net: never hang the suite
     try:
         assert ui.notch.run_app() == 0
+        assert net.isActive()  # the Ctrl+C ended the run, not the net
     finally:
         presses.stop()
         net.stop()

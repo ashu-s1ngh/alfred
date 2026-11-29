@@ -216,6 +216,14 @@ class NotchWindow(QWidget):
         if self.view_collapsed.isVisible():
             self.view_collapsed.sync_hover()
 
+    def event(self, event):
+        handled = super().event(event)
+        # A window shown again with the cursor resting on the pill sends it no enter. Asked here, not in
+        # the pill's showEvent: a window moved while hidden is at its new place only once it is shown.
+        if event.type() == QEvent.Type.ShowToParent and self.view_collapsed.isVisible():
+            self.view_collapsed.sync_hover()
+        return handled
+
     def _target_rect(self, state, height=None) -> QRect:
         if state == "collapsed":
             width, height = BASE_SIZES["collapsed"]

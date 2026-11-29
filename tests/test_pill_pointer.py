@@ -8,8 +8,7 @@ from it. So the pill is lit only while the cursor is really over it, asked again
 A window that moves at the same size (the screen changes under the closed pill) sends the pill nothing at
 all: the window asks for it then, while the pill is the view in sight.
 A hidden window is told of its move only when it is shown, before its pill is in sight again, and one
-shown where it was is told of no move: a pill shown again under a pointer that rests stays dark until the
-pointer moves. Not built yet: the two tests marked `NOT_BUILT` say what is wanted.
+shown where it was is told of no move: the window asks once more when it has been shown, the pill in sight.
 
 The cursor is where the test says it is, with `cursor_to()`: the harness answers for `QCursor.pos` in
 every test (tests/conftest.py, `cursor`), far from every window to begin with, and the real pointer is
@@ -289,14 +288,10 @@ def test_a_move_of_the_open_panel_does_not_light_the_pill_hidden_behind_it(pill,
 
 # --- a window that was hidden: shown again, the pill is told that it is shown and nothing else
 
-# What is wanted, and fails today. Asking in the pill's `showEvent` is not the fix: until the window is on
-# screen again its native window is where it was before the move, and `mapFromGlobal` answers for that
-# place. Then the first test here still fails and the second, which passes today, fails too.
-NOT_BUILT = pytest.mark.xfail(strict=True, reason="checklist 1.9 step 5g: a pill shown again does not ask "
-                                                  "where the cursor is")
+# The window asks, once it is shown. The pill's own `showEvent` is too early: until the window is on screen
+# again its native window is where it was before the move, and `mapFromGlobal` answers for that place.
 
 
-@NOT_BUILT
 @ROUTES
 def test_a_pill_shown_under_the_pointer_after_its_hidden_window_moved_is_lit(pill, monkeypatch, qapp, route):
     window, rest = pill.window(), shot(pill)
@@ -330,7 +325,6 @@ def test_a_lit_pill_whose_window_is_hidden_and_moved_away_is_at_rest_when_shown(
     assert not pill.property("hovered") and shot(pill) == rest
 
 
-@NOT_BUILT
 def test_a_pill_hidden_and_shown_again_under_a_pointer_that_rests_is_lit(pill):
     window, rest = pill.window(), shot(pill)
     point_at(pill)
@@ -343,3 +337,14 @@ def test_a_pill_hidden_and_shown_again_under_a_pointer_that_rests_is_lit(pill):
 
     point_away(pill)
     assert shot(pill) == rest
+
+
+def test_an_open_panel_hidden_and_shown_again_does_not_light_the_pill_hidden_behind_it(pill, qtbot):
+    window = pill.window()
+    opened(window, qtbot)
+    window.hide()
+    cursor_to(middle(pill))  # the hidden pill keeps its size, at the top left of the panel
+
+    window.show()  # still open
+    assert window.current_state == "expanded" and pill.rect().contains(pill.mapFromGlobal(QCursor.pos()))
+    assert not pill.isVisible() and not pill.property("hovered")

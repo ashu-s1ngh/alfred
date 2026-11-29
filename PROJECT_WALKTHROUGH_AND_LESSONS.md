@@ -33,7 +33,7 @@ A desktop copilot for agency sales calls. A small always-on-top "notch" at the t
 | `ui/bridge.py` | `SessionBridge`: session callbacks re-emitted as Qt signals | Implemented |
 | `ui/theme.py` | Palette tokens and `GLOBAL_STYLE` | Implemented |
 | `ui/motion.py` | The motion table (six durations, three curves), `enabled()`, `set_enabled()` and `start()`, the one call every animation is started through | Implemented (checklist §1.9 steps 2 and 3): follows the system's reduce-motion setting; `on_change()` tells a window when it changes; since 2026-11-29 also `OVERSHOOT`, how far `BOUNCE` goes past its end (§1.9 step 2a) |
-| `ui/widgets.py`, `ui/formatting.py` | Widget factories and `StatusDot`, the painted status light; `money`, `parse_money`, `clock` | Implemented |
+| `ui/widgets.py`, `ui/formatting.py` | Widget factories, `StatusDot`, the painted status light, and `Veil`, the painted fade (not used by the app yet); `money`, `parse_money`, `clock` | Implemented |
 | `ui/dashboard.py` | Workspace dashboard | Stub |
 | `core/config.py` | `Settings`, `load_settings()`, `read_env_file()`, `default_data_dir()` | Implemented |
 | `core/platform_support.py` | `set_capture_excluded()` and `HotkeyManager`; the only Windows-specific code | Written; not yet run on real Windows |
@@ -408,7 +408,7 @@ Every colour and font is a constant in `ui/theme.py`. The constants are substitu
 | `card` | `QFrame` | dark, raised, inset, ghost |
 | `state` | `#ScreenShareStatus` | hidden, unavailable |
 
-Qt does not re-read a style rule when a property changes, so `theme.set_property()` sets the value and then un-polishes and re-polishes the widget. `ui/widgets.py` has the factories (`label`, `button`, `card`, `row`), `natural_height()` for measuring, `ClickGuard`, which makes a burst of mouse clicks on one button count as one (it is on Start/Stop Listening, Mute, the screen-share toggle and the two Save buttons), and `StatusDot`, the one widget that paints itself and takes its colour from `theme.SIGNAL_COLORS` instead of the style sheet.
+Qt does not re-read a style rule when a property changes, so `theme.set_property()` sets the value and then un-polishes and re-polishes the widget. `ui/widgets.py` has the factories (`label`, `button`, `card`, `row`), `natural_height()` for measuring, `ClickGuard`, which makes a burst of mouse clicks on one button count as one (it is on Start/Stop Listening, Mute, the screen-share toggle and the two Save buttons), and `StatusDot`, the one widget that paints itself and takes its colour from `theme.SIGNAL_COLORS` instead of the style sheet. `Veil` (2026-11-29) is the second widget that paints itself: one colour over its parent, opaque and then clearing; it is described under motion and no part of the app uses it yet.
 
 `label()` sets plain-text format on every label it makes. That one line is the defence against HTML in a transcript or in model output.
 
@@ -613,12 +613,12 @@ TMPDIR="$PWD/.pytest_cache/tmp" .venv/bin/python -m pytest -q
 
 ## Testing approach
 
-The suite is pytest plus pytest-qt and runs offline: 1393 tests that pass and 6 strict expected failures (what is decided and not built: checklist §1.9 step 5g) in 42 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
+The suite is pytest plus pytest-qt and runs offline: 1406 tests that pass, none an expected failure, in 43 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
 
 | File | What it covers |
 | :--- | :--- |
 | `tests/conftest.py` | Shared fixtures (below) |
-| `tests/fakes.py` | Test doubles for everything outside the process |
+| `tests/fakes.py` | Test doubles for everything outside the process; `run_python()` for a child process and `once()`, a single-shot timer a test keeps and can stop |
 | `tests/test_quoter.py` | `quote()` totals and bad inputs; `negotiate()` arithmetic and the floor |
 | `tests/test_store.py` | Schema and version, WAL, foreign keys, every read and write method, threads, upgrade of a prototype database, closing |
 | `tests/test_config.py` | Defaults, every variable, `.env` parsing, precedence, key never echoed, data folder per platform |
@@ -660,7 +660,8 @@ The suite is pytest plus pytest-qt and runs offline: 1393 tests that pass and 6 
 | `tests/test_harness_holds_widgets.py` | The harness itself: a widget a test lets go of lives until that test's fixtures are torn down, and no longer; the harness answers for the cursor, and a cursor a test places is where the pill finds it |
 | `tests/test_motion.py` | The motion switch: the table's values, motion off and on for a plain animation, a loop, the window and the pulse; the suite's own fixtures; the system's reduce-motion setting, its absence, and a change of it while a window is open; the bounce's overshoot, written once and equal to what the curve does; the edge of the bounce check; a window ended by the quit request |
 | `tests/test_pressed_buttons.py` | A held button looks held and nothing moves: every button in view, held, hovered and at rest; disabled buttons; checked buttons |
-| `tests/test_pill_pointer.py` | The pill's border brightens under the pointer and nothing else changes; a pill hidden under the pointer is at rest when shown again; a panel closed under the pointer leaves a pill at rest; the cursor is where the test puts it; a window that moves at the same size, by hand and by a change of screen; a window that was hidden and is shown again (six of these cases are expected failures until step 5g) |
+| `tests/test_pill_pointer.py` | The pill's border brightens under the pointer and nothing else changes; a pill hidden under the pointer is at rest when shown again; a panel closed under the pointer leaves a pill at rest; the cursor is where the test puts it; a window that moves at the same size, by hand and by a change of screen; a window that was hidden and is shown again (the window asks for the pill once it is shown, step 5g; with the panel open the pill behind it stays at rest, step 5g-ii) |
+| `tests/test_veil.py` | The veil on a plain parent: hidden until lifted; a lift covers and clears; over at once with motion off; duration and curve from the table; a lift during a lift starts again |
 
 **Offscreen Qt.** `tests/conftest.py` defaults `QT_QPA_PLATFORM` to `offscreen` before anything creates a `QApplication`. No test creates its own application; pytest-qt's `qtbot` and `qapp` own it.
 
@@ -675,7 +676,7 @@ The suite is pytest plus pytest-qt and runs offline: 1393 tests that pass and 6 
 - `cursor` (automatic) and `cursor_to(point)`: `QCursor.pos()` answers for the test and not for the machine, far from every window until a test places it. The pill asks where the cursor is, so without this the pointer of whoever runs the suite on a real display would light pills in tests that know nothing of the pointer. Only the answer changes: the real pointer is never moved (`QCursor.setPos` and `QTest.mouseMove` are not used for it), and nothing is told, so a test sends the enter or makes the move itself. `cursor_to` is a plain function in `tests/conftest.py`, imported where it is needed.
 - A fixture of a class or wider is set up before these per-test ones. One that hides a module (the test of a run that never loaded Qt puts `None` at `sys.modules["PyQt6.QtCore"]`) therefore first loads what they import, or the test passes only after some other test has loaded it.
 - What a test posts to the application, it takes back: a timer is made as an object and stopped in a `finally`. A static `QTimer.singleShot` belongs to the application and outlives a test that failed before its event loop ran; a quit posted that way ends the app's run in a later test.
-- A test of what is decided and not yet built may stay in the suite as a strict expected failure (`pytest.mark.xfail(strict=True, reason=...)`, the reason naming the checklist step). The run stays green and says "6 xfailed"; the day the behaviour is built the marked cases fail until the mark is deleted, so the mark cannot be forgotten. First used on 2026-11-29 for §1.9 step 5g. It is for a decided step with its tests written, not a way to park a test that fails for a reason nobody knows.
+- A test of what is decided and not yet built may stay in the suite as a strict expected failure (`pytest.mark.xfail(strict=True, reason=...)`, the reason naming the checklist step). The run stays green and says "6 xfailed"; the day the behaviour is built the marked cases fail until the mark is deleted, so the mark cannot be forgotten. First used on 2026-11-29 for §1.9 step 5g. It is for a decided step with its tests written, not a way to park a test that fails for a reason nobody knows. Used up on 2026-11-29 (`alfred-v2`): step 5g was built, the six cases failed with the marks off, passed with the override, and the mark was deleted; the suite has no expected failure now.
 - `motion_off` (automatic) and `motion_on`: every test runs with `ui.motion` switched off, so whatever would move is at its end at once and no check lands half way. A test that is about motion asks for `motion_on`, before the window is made (`@pytest.mark.usefixtures("motion_on")`): a window shown with motion off has not started its pulse. Mark a test when it fails without motion and also when it would pass for the wrong reason ("not pulsing", "not animated").
 
 **What is faked, and why.**
@@ -1243,7 +1244,7 @@ The owner finds the app too static and asked for motion and UI animations that f
 
 | Question | Answer | Why |
 | :--- | :--- | :--- |
-| When is the pill lit | While `QCursor.pos()` is inside it, asked on enter and at every resize (`CollapsedView.sync_hover()`; the window calls it too, at a move, since step 5d) | An enter says what was true when it was sent; the window shrinks from under the pointer afterwards and nothing says so |
+| When is the pill lit | While `QCursor.pos()` is inside it, asked on enter and at every resize (`CollapsedView.sync_hover()`; the window calls it too, at a move, since step 5d, and once it has been shown, since step 5g) | An enter says what was true when it was sent; the window shrinks from under the pointer afterwards and nothing says so |
 | Why keep the clearing on hide and on leave | They are still true when they come | A leave is never wrong; a hidden pill is never pointed at |
 | How a test places the cursor | `QCursor.pos` is replaced for the file; `QCursor.setPos` is never called | On a real display `setPos` moves the owner's pointer |
 | What the test cannot show | That a display sends the enter at the panel's size and no leave after the shrink | Offscreen Qt tells nobody; the test sends that enter itself, at the moment the pill is shown |
@@ -1268,6 +1269,29 @@ The owner finds the app too static and asked for motion and UI animations that f
 | The pill asks in its `showEvent` (the lead's first design) | Wrong, by a run | A hidden window that was moved keeps its native window at the old place until `show()` is nearly done; `mapFromGlobal` answers for the old place, and a pill moved away from the cursor is then lit: the harmful direction |
 | `sync_hover()` works from the widgets' own geometry | Turned down | Right at every instant offscreen, but it replaces the accepted expression of step 5c and cannot be checked without a display for scaling or several screens |
 | The window asks for the pill at `ShowToParent`, with the guard of `moveEvent` | Chosen | The first moment the mapping is right, still inside `show()`; the expression of step 5c stays. It leans on the order of Qt's events at show, seen offscreen only, so a look on a real display joins step 13 |
+
+**Built (step 5g, 2026-11-29, `alfred-v2`).** `NotchWindow.event()` hands every event to `super().event()` first and returns its answer; when the event is `ShowToParent` and the pill is in sight, the pill asks (`sync_hover()`). Proof: the six cases failed with the marks off, pass with the override, and fail again with it taken out. `Show` in place of `ShowToParent` is too early and fails eight cases, among them the four where a lit pill is moved away while hidden: the harmful direction the table's first row names. **Not pinned:** the guard. With `isVisible()` taken out nothing fails (step 5g-ii). **Not seen:** a real display (step 13); the backend agent's read of the change is step 5g-i.
+
+**Pinned and read (steps 5g-ii and 5g-i, 2026-11-29, `alfred-v2`).** The guard is pinned now: an open panel hidden and shown again with the cursor over the hidden pill's place leaves that pill at rest, and with the guard out the test fails, because the pill would be lit behind the panel and nothing would put it back. So the guard is needed, not only tidy. The backend agent's read found the override sound (it swallows nothing, cannot run before the pill exists, and is the only `event()` override) and one way back into sight it does not cover:
+
+| The window comes back by | `ShowToParent` | The pill under a resting cursor |
+| :--- | :--- | :--- |
+| `hide()` then `show()`, `setVisible()`, `close()` then `show()`, a first `show()` | Sent | Lit |
+| `showMinimized()` then `showNormal()` | Not sent (`WindowStateChange` and `Show` only) | Dark until the pointer moves |
+
+The app never minimises its window and the window has no minimise button; whether the system can minimise a frameless `Tool` window is not known without a real display. Open as step 5g-iii, a decision first.
+
+**Built: the veil itself, used nowhere yet (step 6a, 2026-11-29, `alfred-v2`).** Step 6 ("the veil on a tab switch") was a widget, its wiring and three kinds of proof; it was cut in five and only the widget is built. `Veil(parent, color)` in `ui/widgets.py` is a child that paints one colour over the whole of its parent at `alpha`. `lift()` puts it over the parent, opaque, and runs `alpha` to zero (`STANDARD`, `SETTLE`) through `motion.start()`; when the animation finishes it hides.
+
+| Question | Answer | Why |
+| :--- | :--- | :--- |
+| Where is the animation | `veil.fade`, a child of the veil | The window's shutdown stops what it finds under itself (step 4); nothing has to name it |
+| What does motion off do | The veil is hidden when `lift()` returns | `motion.start()` plays an ending animation out inside the call and `finished` hides the veil: no second path |
+| Why does it hide itself when it is made | A child that was never hidden is shown with its parent | Without the line the veil sits opaque over the tab the first time the panel shows (three tests fail) |
+| Why does `lift()` stop the animation first | `motion.start()` leaves a running animation alone | A second lift would otherwise carry on from where the first was |
+| When are duration and curve read | When the veil is made | One place; the test patches the table and makes a veil |
+
+**Not built:** letting clicks and the focus through and following the parent's size (6b), the tab switch (6c), the capped panel's Tab walk (6d), a lift when the window ends or less motion is asked (6e). Until 6c the owner sees nothing new.
 
 **Built: the bounce's overshoot is written once (step 2a, 2026-11-29, `alfred-edit`).** `motion.OVERSHOOT = 0.1` sits under `BOUNCE` in `ui/motion.py`, and `update_geometry()` reads it when the window opens. The number is not a parameter of the curve: `BOUNCE` is Qt's bare `OutBack`, whose own parameter is 1.70158, and 0.1 is how far that curve goes past its end (0.1000041, sampled). So the two are separate facts that must agree, and a test samples the curve and compares. Turned down: building the curve from the number, which would change today's motion by a hair for no gain.
 
@@ -1603,3 +1627,6 @@ What has never been done, and so cannot be claimed: a run on Windows, a run with
 311. **Where a widget is and where its native window is are two facts until the window is shown.** A hidden window that is moved knows its new geometry at once; its native window moves when `show()` is nearly done. `mapFromGlobal` goes by the native window. Anything that maps a screen point during a show event is asking about the old place.
 312. **A safety net is also something the test posted.** Two tests each left a 3-second quit in the application every time they passed. Nothing failed, because nothing after them ran the app that long. The net is stopped like any other timer; and a net that is still active when the app returns is the proof that the app returned by itself (step 6d), which a test that only checks the return value does not give.
 313. **Count what pytest collects, and say what the run says.** With expected failures in the suite the old sentence "N tests pass" has two numbers: 1393 pass, 1399 are collected. The table of files counts what is collected, the status lines say both, and the reason string names the step, so nobody has to ask what the six are.
+314. **Take out each clause of a fix, not only the fix.** Step 5g's override has an event type and a guard. Taking the whole override out failed six tests, and changing the type failed eight; taking out only the guard failed none of 1399. The proof "the fix out, a test fails" says the fix is needed, not that every part of it is: a clause no test can miss is either unpinned or not needed, and which of the two is a question for a step of its own (5g-ii).
+315. **A mutant belongs on a copy, never in the tree two agents share.** In step 5g-ii the agent took the guard out of the real `ui/notch.py`; its backup had failed silently (the temp folder was gone and the command had no `mkdir -p`), so the restore failed too and the file stayed wrong for about 45 seconds while the other agent was reading it. Nothing was lost: the agent noticed by the run, restored by hand and compared a hash taken before it started, and the reader's copy was the right file. A mutant on a copy cannot do this at all, and a restore must be checked by a hash, not by its exit code.
+316. **Ask what keeps a thing alive before proving that stopping it matters.** The Ctrl+C line's step 6c asked for a proof that the three tests take their timers back: leave one unstopped and the app's next run ends early. It did not. A test that passes returns, its local timer is let go, and a `QTimer` nobody holds never fires. The `finally` earns its place only when the test fails, because pytest keeps the failed frame, and the timer in it, for its report. The lead wrote the proof from the comment in the test, not from a run; the agent ran it and reported what it saw (lesson 312 was about `QTimer.singleShot`, which nobody holds and nobody can take back; that one does fire).

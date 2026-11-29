@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import QApplication
 
 import ui.notch
 from core.store import Store
+from tests.fakes import once
 
 
 @pytest.fixture
@@ -54,13 +55,6 @@ def test_an_error_in_a_slot_is_logged_and_the_app_keeps_running(run_app, qapp, c
 
     def failing_slot():
         raise RuntimeError("slot failed")
-
-    def once(after_ms, slot):
-        timer = QTimer()
-        timer.setSingleShot(True)
-        timer.timeout.connect(slot)
-        timer.start(after_ms)
-        return timer
 
     # Timers the test keeps and stops, so that nothing it posted outlives it: after a run_app() that
     # failed before its loop, the quit would end the app's run in a test that follows.

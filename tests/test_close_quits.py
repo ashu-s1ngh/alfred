@@ -9,7 +9,7 @@ from PyQt6.QtGui import QCloseEvent
 from PyQt6.QtWidgets import QApplication
 
 import ui.notch
-from tests.fakes import FakeSession, run_python
+from tests.fakes import FakeSession, once, run_python
 from tests.test_review_fixes import CTRL_C_APP
 
 # The Ctrl+C script with the signal swapped for a close request on the notch.
@@ -114,13 +114,6 @@ def test_run_app_returns_when_its_window_is_closed(qapp, capture):
     def close_the_notch():
         next(w for w in QApplication.topLevelWidgets() if isinstance(w, ui.notch.NotchWindow)
              and w.isVisible()).close()
-
-    def once(after_ms, slot):
-        timer = QTimer()
-        timer.setSingleShot(True)
-        timer.timeout.connect(slot)
-        timer.start(after_ms)
-        return timer
 
     # Timers the test keeps and stops, so that nothing it posted outlives it: the net's quit would end
     # the app's run in whichever test is running one three seconds on.
