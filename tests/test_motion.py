@@ -7,6 +7,7 @@ A window that ends leaves no animation running under it, whichever step added th
 """
 
 import gc
+import math
 import weakref
 from types import SimpleNamespace
 
@@ -15,12 +16,13 @@ from PyQt6.QtCore import (
     QAbstractAnimation, QEasingCurve, QObject, QPropertyAnimation, QRect, Qt, QVariantAnimation,
 )
 from PyQt6.QtGui import QAccessibilityHints, QGuiApplication, QStyleHints
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QApplication
 
+import ui.notch as notch_module
 from tests.fakes import run_python
-from tests.test_close_quits import OS_REQUESTS
+from tests.test_close_quits import OS_REQUESTS, quit_request
 from ui import motion
-from ui.notch import BASE_SIZES, PULSE_MIN_OPACITY, SHADOW_PAD, NotchWindow
+from ui.notch import BASE_SIZES, PULSE_MIN_OPACITY, SHADOW_PAD, TOP_OFFSET, NotchWindow
 
 RUNNING, STOPPED = QAbstractAnimation.State.Running, QAbstractAnimation.State.Stopped
 FORWARD, BACKWARD = QAbstractAnimation.Direction.Forward, QAbstractAnimation.Direction.Backward
@@ -126,6 +128,93 @@ def test_the_app_takes_its_numbers_from_the_table(make_notch, on_a_desktop, monk
     assert seen == {"open": (351, Easing.InQuad), "resized": (251, Easing.OutQuad),
                     "pill": (351, Easing.OutQuad)}
     assert look(window.view_collapsed.pulse) == (2001, Easing.CosineCurve)
+
+
+def furthest_past_its_end(curve) -> float:
+    """How far past its end value a curve goes, as a share of the way there."""
+    easing = QEasingCurve(curve)
+    return max(easing.valueForProgress(step / 10000) for step in range(10001)) - 1
+
+
+def test_the_overshoot_of_the_bounce_is_written_once_in_the_table():
+    assert motion.OVERSHOOT == 0.1
+    assert not hasattr(notch_module, "OUT_BACK_OVERSHOOT")  # the window has no number of its own
+
+
+def test_the_bounce_goes_as_far_past_its_end_as_the_table_says():
+    assert furthest_past_its_end(motion.BOUNCE) == pytest.approx(motion.OVERSHOOT, abs=1e-4)
+    assert furthest_past_its_end(motion.SETTLE) == 0  # the other curve of the window stops at its end
+
+
+@pytest.mark.parametrize("spared, overshoot, curves", [(0.15, 0.2, (Easing.OutBack, Easing.OutCubic)),
+                                                       (0.07, 0.05, (Easing.OutCubic, Easing.OutBack))],
+                         ids=["a longer bounce no longer fits", "a shorter bounce fits"])
+def test_whether_the_opening_bounces_goes_by_the_overshoot_in_the_table(notch, monkeypatch, spared,
+                                                                        overshoot, curves):
+    """`spared`: the room the screen leaves below the open panel, as a share of the way the window grows.
+
+    The number is read when the window opens: it is changed here after the window was made."""
+    way = heights(notch)["open"] - heights(notch)["pill"]
+    screen = QRect(0, 0, 1366, TOP_OFFSET + heights(notch)["open"] + int(way * spared))
+    monkeypatch.setattr(QApplication, "primaryScreen",
+                        staticmethod(lambda: SimpleNamespace(availableGeometry=lambda: QRect(screen))))
+    seen = []
+    for value in (motion.OVERSHOOT, overshoot):
+        monkeypatch.setattr(motion, "OVERSHOOT", value)
+        notch.toggle_expand()
+        assert notch.height() == heights(notch)["open"]  # it fits: nothing is capped
+        seen.append(notch.anim.easingCurve().type())
+        notch.collapse()
+    assert tuple(seen) == curves
+
+
+@pytest.mark.parametrize("short, curve", [(0, Easing.OutBack), (1, Easing.OutCubic)],
+                         ids=["room for exactly the bounce", "one pixel short of it"])
+def test_a_bounce_that_just_fits_is_kept_and_one_a_pixel_too_long_is_not(notch, monkeypatch, short, curve):
+    """The edge of the rule: the opening bounces where way x overshoot <= room.
+
+    The overshoot is 1.0 here: exact in binary, and the product is then the way itself, a whole number of
+    pixels whatever the way is. The 0.1 of the table has no such edge to stand on: it is not exact in
+    binary, and the way of today, 509 pixels, times 0.1, 0.25 or 0.5 is no whole number."""
+    way = heights(notch)["open"] - heights(notch)["pill"]
+    room = way - short
+    screen = QRect(0, 0, 1366, TOP_OFFSET + heights(notch)["open"] + room)
+    monkeypatch.setattr(QApplication, "primaryScreen",
+                        staticmethod(lambda: SimpleNamespace(availableGeometry=lambda: QRect(screen))))
+    monkeypatch.setattr(motion, "OVERSHOOT", 1.0)
+    # Both sides as the window works them out, before it opens: whole pixels, compared without rounding.
+    end = notch._target_rect("expanded")
+    assert notch._target_rect("expanded", height=QWIDGETSIZE_MAX).bottom() - end.bottom() == room
+    assert (end.height() - notch.height()) * motion.OVERSHOOT == way == room + short
+    notch.toggle_expand()
+    assert notch.height() == heights(notch)["open"]  # it fits: nothing is capped
+    assert notch.anim.easingCurve().type() == curve
+
+
+@pytest.mark.parametrize("whole, curve", [(math.floor, Easing.OutCubic), (math.ceil, Easing.OutBack)],
+                         ids=["half a pixel short", "half a pixel to spare"])
+def test_a_bounce_half_a_pixel_longer_than_the_room_does_not_fit(notch, monkeypatch, whole, curve):
+    """The need is not rounded down to fit: the panel would dip below the screen by that fraction.
+
+    The overshoot is chosen for the way, so that the need is a whole number of pixels and a half on any
+    machine, and exact in binary: 0.5 for an odd way (today 509 pixels: 254.5), 0.25 for a way that is
+    twice an odd number, and so on, halved once for every two the way holds."""
+    way = heights(notch)["open"] - heights(notch)["pill"]
+    overshoot = 0.5 / (way & -way)  # `way & -way`: the largest power of two that divides the way
+    need = way * overshoot
+    room = whole(need)
+    assert need % 1 == 0.5 and abs(need - room) == 0.5
+    screen = QRect(0, 0, 1366, TOP_OFFSET + heights(notch)["open"] + room)
+    monkeypatch.setattr(QApplication, "primaryScreen",
+                        staticmethod(lambda: SimpleNamespace(availableGeometry=lambda: QRect(screen))))
+    monkeypatch.setattr(motion, "OVERSHOOT", overshoot)
+    # Both sides as the window works them out, before it opens: half a pixel apart, with no rounding.
+    end = notch._target_rect("expanded")
+    assert notch._target_rect("expanded", height=QWIDGETSIZE_MAX).bottom() - end.bottom() == room
+    assert (end.height() - notch.height()) * motion.OVERSHOOT == need
+    notch.toggle_expand()
+    assert notch.height() == heights(notch)["open"]  # it fits: nothing is capped
+    assert notch.anim.easingCurve().type() == curve
 
 
 # --- the switch ---------------------------------------------------------------------------
@@ -385,12 +474,14 @@ def test_a_window_that_is_gone_was_not_kept_by_the_connection_and_is_not_called(
 
 # --- a window that ends -------------------------------------------------------------------
 
-# By its own close(), by shutdown() alone, and by the closes the window system sends to the window. Its
-# quit request to the application is left out: sent here, the next test that waits on an event loop
-# fails and the one after it hangs.
+# By its own close(), by shutdown() alone, and by every close the window system sends: to the window, and
+# its quit request to the application. That request leaves Qt quitting, and a later test that waits on
+# an event loop would fail and the one after it hang: `quit_request` takes the quit back before it returns.
 ENDS = {"close()": lambda window, app: window.close(), "shutdown()": lambda window, app: window.shutdown(),
-        **{name: request for name, request in OS_REQUESTS.items() if "native window" in name}}
-assert len(ENDS) == 4, "tests/test_close_quits.py renamed its requests: no close from the window system here"
+        **OS_REQUESTS}
+assert len(ENDS) == 5 and ENDS.get("quit request to the application") is quit_request, (
+    "tests/test_close_quits.py renamed, dropped or added a request, or its quit request is no longer the "
+    "helper that takes the quit back: an end is missing here, or one would leave Qt quitting")
 
 
 @pytest.mark.usefixtures("motion_on")

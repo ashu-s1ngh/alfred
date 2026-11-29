@@ -4,6 +4,8 @@ pytest-qt keeps weak references only, and a window is one reference cycle. Once 
 returned, its window is garbage that is still shown. If the collector then runs inside Python code
 that Qt is calling for that window (a paintEvent, an eventFilter), the window is deleted under its own
 event and the whole run ends with exit 139. See tests/conftest.py, `held_widgets`.
+
+The harness also answers for the cursor: far from every window, until a test places it (`cursor`).
 """
 
 import gc
@@ -13,7 +15,8 @@ from types import SimpleNamespace
 
 import pytest
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, QObject
+from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QPoint
+from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QWidget
 
 import tests.conftest as harness
@@ -186,6 +189,11 @@ class TestAWidgetTheHarnessHolds:
 @pytest.fixture(scope="class")
 def qt_core_not_loaded():
     """`sys.modules` without PyQt6.QtCore, until the test's own fixtures are gone."""
+    # What the harness's per-test fixtures import (`motion_off`, `cursor`) is loaded before QtCore is hidden:
+    # they are set up after this fixture, and with this test selected alone nothing has loaded `ui.motion`.
+    import PyQt6.QtGui  # noqa: F401
+    import ui.motion  # noqa: F401
+
     with pytest.MonkeyPatch.context() as patch:
         # As `hermetic` hides the optional packages: an import would fail, not load Qt a second time.
         patch.setitem(sys.modules, "PyQt6.QtCore", None)
@@ -210,6 +218,58 @@ def test_a_run_that_loaded_qt_and_made_no_application_is_torn_down_without_faili
             "'-p', 'tests.conftest', '--basetemp', 'tmp', 'test_no_application.py']))")
     result = run_python(code, tmp_path)
     assert result.returncode == 0 and "1 passed" in result.stdout, result.stdout + result.stderr
+
+
+# ---- The cursor is where a test puts it
+#
+# The pill asks `QCursor.pos()` when it is entered, when its size changes and when its window moves. Left
+# to the machine, the pointer of whoever runs the suite on a real display would light the pill in tests
+# that know nothing of the pointer.
+
+class Machine:
+    """Stands for the pointer of whoever runs the suite: it rests at `at`, and counts who asks."""
+
+    def __init__(self):
+        self.at, self.asked = QPoint(10, 10), 0  # where the offscreen platform has it
+
+    def pos(self, *screen):
+        self.asked += 1
+        return QPoint(self.at)
+
+
+@pytest.fixture(scope="class")
+def machine():
+    """What `QCursor.pos` is when the harness comes to it. A class's fixture is set up before the
+    harness's own, which belong to each test: the harness's answer lies over this one."""
+    machine = Machine()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(QCursor, "pos", staticmethod(machine.pos))
+        yield machine
+
+
+def middle(widget) -> QPoint:
+    return widget.mapToGlobal(widget.rect().center())
+
+
+class TestAPointerThatRestsWhereThePillIs:
+    def test_it_lights_no_pill_because_the_harness_answers_for_the_cursor(self, machine, make_notch):
+        machine.at = middle(make_notch().view_collapsed)  # where every window of a test has its pill
+        pill = make_notch().view_collapsed  # made under the pointer, by the ordinary fixture
+        assert middle(pill) == machine.at
+        assert not pill.property("hovered") and machine.asked == 0
+
+
+def test_a_cursor_that_a_test_places_is_where_the_pill_finds_it(make_notch):
+    window = make_notch()
+    pill, step = window.view_collapsed, QPoint(30, 40)
+    assert QCursor.pos() == QPoint(*harness.FAR) and not pill.property("hovered")
+    harness.cursor_to(middle(pill) + step)
+    assert not pill.property("hovered")  # only the answer changes: nothing is told
+    window.move(window.pos() + step)  # under the cursor: the pill asks
+    assert QCursor.pos() == middle(pill) and pill.property("hovered") is True
+    harness.cursor_to()  # far from every window again
+    window.move(window.pos() - step)
+    assert not pill.property("hovered")
 
 
 # Last in the file: `let_go` then looks while pytest still has this test's arguments, `make_notch` among them.

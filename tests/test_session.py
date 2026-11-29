@@ -529,19 +529,21 @@ def test_build_session_refuses_a_live_session_when_the_context_folder_gives_no_f
 
 
 PLAIN, PER_USER = "the context folder was not found", "the per-user context folder was not found"
+THE_SAMPLE = "the sample context folder was not found"
 
 
 @pytest.mark.parametrize("says, reason", [
     ({"context_dir_from_variable": False, "context_is_sample": False}, PER_USER),
     ({"context_dir_from_variable": True, "context_is_sample": False}, PLAIN),  # main() names the variable
-    ({"context_dir_from_variable": True, "context_is_sample": True}, PLAIN),
-    ({"context_dir_from_variable": False, "context_is_sample": True}, PLAIN),
+    ({"context_dir_from_variable": True, "context_is_sample": True}, PLAIN),  # also when it names the sample
+    ({"context_dir_from_variable": False, "context_is_sample": True}, THE_SAMPLE),  # a damaged checkout
     ({"context_is_sample": False}, PLAIN),  # a stand-in that lacks an answer is not guessed at
     ({"context_dir_from_variable": False}, PLAIN),
+    ({"context_is_sample": True}, PLAIN),
     ({}, PLAIN),
 ], ids=["per-user", "variable", "variable and sample", "sample", "no variable field", "no sample field",
-        "neither field"])
-def test_a_refusal_says_per_user_only_when_the_settings_say_no_variable_and_not_the_sample(
+        "the sample, no variable field", "neither field"])
+def test_a_refusal_says_per_user_or_the_sample_only_when_the_settings_say_which_and_no_variable(
         store, tmp_path, monkeypatch, says, reason):
     monkeypatch.setitem(sys.modules, "groq", fake_groq_module(FakeGroqClient()))
     monkeypatch.setitem(sys.modules, "sounddevice", fake_sounddevice_module())

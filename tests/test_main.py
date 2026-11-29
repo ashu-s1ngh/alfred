@@ -259,25 +259,38 @@ def a_folder_the_system_will_not_list(folder, monkeypatch):
         iter(()) if self == folder else real_glob(self, *args, **kwargs)))
 
 
-@pytest.mark.parametrize("named_by_the_variable", [True, False], ids=["variable", "no variable"])
+@pytest.mark.parametrize("named_by_the_variable, it_is_the_sample",
+                         [(True, False), (False, True), (True, True)],
+                         ids=["variable", "no variable", "variable names the sample"])
 @pytest.mark.parametrize("arrange, line", [
     (no_folder, "ALFRED: the context folder was not found"),
     (an_empty_folder, "ALFRED: the context folder has no .md file"),
     (a_folder_the_system_will_not_list, "ALFRED: the context folder cannot be read"),
 ], ids=["missing", "empty", "unreadable"])
 def test_a_live_start_is_refused_with_one_line_when_the_context_folder_gives_no_file(
-        wiring, monkeypatch, tmp_path, capsys, arrange, line, named_by_the_variable):
+        wiring, monkeypatch, tmp_path, capsys, arrange, line, named_by_the_variable, it_is_the_sample):
     folder = tmp_path / "context"  # the folder ALFRED_CONTEXT_DIR names in `wiring`
     arrange(folder, monkeypatch)
     was_there = folder.exists()
-    if not named_by_the_variable:  # then the folder in use is the sample, and here the sample is this one
-        monkeypatch.delenv("ALFRED_CONTEXT_DIR")
+    if it_is_the_sample:  # here the sample is this folder: the repository's own is not touched
         monkeypatch.setattr(core.config, "SAMPLE_CONTEXT_DIR", folder)
+    if not named_by_the_variable:  # then the folder in use is the sample
+        monkeypatch.delenv("ALFRED_CONTEXT_DIR")
+        line = line.replace("the context folder", "the sample context folder")  # it says which folder
     live(monkeypatch)
+    settings_said, real_build_session = [], core.session.build_session
+
+    def build_session(settings, store):  # what main()'s own settings say of the folder
+        settings_said.append((settings.context_dir_from_variable, settings.context_is_sample))
+        return real_build_session(settings, store)
+
+    monkeypatch.setattr(core.session, "build_session", build_session)
     assert main_module.main([]) == 2  # was 0, on a prompt that said "(no context files found)"
+    assert settings_said == [(named_by_the_variable, it_is_the_sample)]
     captured = capsys.readouterr()
+    # With the variable the line is the plain one, also when it names the sample: the hint says what to check.
     hint = "; check ALFRED_CONTEXT_DIR" if named_by_the_variable else ""
-    assert captured.err.splitlines() == [line + hint]
+    assert captured.err.splitlines() == [line + hint] and str(tmp_path) not in captured.err  # never a path
     assert captured.out == "" and wiring.calls == [] and wiring.stopped == []  # no window, no session
     assert len(wiring.closed) == 1 and folder.exists() is was_there  # the store closed, nothing made
 

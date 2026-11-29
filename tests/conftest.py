@@ -96,6 +96,38 @@ def pytest_runtest_call(item):
             held.extend(widgets.QApplication.topLevelWidgets())  # shown or closed; none without an app
 
 
+# Where `QCursor.pos()` says the cursor is, as x and y on the screen: this module loads no Qt of its own.
+FAR = (-5000, -5000)  # on no screen, over no window
+_cursor = [FAR]
+
+
+def cursor_to(point=None) -> None:
+    """Put the cursor at `point` (a QPoint on the screen) until the test ends; with none, far from every window.
+
+    Only the answer of `QCursor.pos()` changes. The real pointer is never moved, and nothing is told:
+    no enter, no leave, no move of the mouse."""
+    _cursor[0] = FAR if point is None else (point.x(), point.y())
+
+
+@pytest.fixture(autouse=True)
+def cursor():
+    """`QCursor.pos()` answers for the test and not for the machine: far from every window, until `cursor_to()`.
+
+    The pill asks where the cursor is when it is entered, when its size changes and when its window
+    moves. With the machine's answer, the pointer of whoever runs the suite on a real display would
+    light the pill in tests that know nothing of the pointer."""
+    from PyQt6.QtGui import QCursor  # no more of Qt than `motion_off` loads with `ui.motion`
+
+    def pos(*screen):
+        from PyQt6.QtCore import QPoint  # when asked: one test hides QtCore from every import, and asks nothing
+        return QPoint(*_cursor[0])
+
+    cursor_to()
+    with pytest.MonkeyPatch.context() as patch:  # its own: what a test undoes of its patches leaves this one
+        patch.setattr(QCursor, "pos", staticmethod(pos))
+        yield
+
+
 @pytest.fixture(autouse=True)
 def motion_off():
     """Nothing animates: whatever would move is at its end at once, so no check lands half way."""

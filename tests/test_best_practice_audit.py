@@ -37,11 +37,15 @@ def test_window_survives_having_no_screen(make_notch, monkeypatch):
 def test_ctrl_c_quits_while_no_python_code_is_running(run_app):
     ctrl_c = threading.Timer(0.1, signal.raise_signal, [signal.SIGINT])  # not from a Qt slot
     started = time.monotonic()
-    ctrl_c.start()
+    # Started by the event loop: run_app() installs its handler before the loop runs, and a signal
+    # that comes before the handler is Python's own KeyboardInterrupt, which ends the whole run.
+    QTimer.singleShot(0, ctrl_c.start)
     try:
         assert run_app() == 0
     finally:
-        ctrl_c.join()
+        ctrl_c.cancel()  # a start still posted (run_app() failed before its loop) then sends no signal
+        if ctrl_c.ident is not None:  # only a timer that was started can be joined
+            ctrl_c.join()
     assert time.monotonic() - started < 2.5  # the safety net fires at 5 seconds
 
 
@@ -51,9 +55,21 @@ def test_an_error_in_a_slot_is_logged_and_the_app_keeps_running(run_app, qapp, c
     def failing_slot():
         raise RuntimeError("slot failed")
 
-    QTimer.singleShot(0, failing_slot)
-    QTimer.singleShot(100, qapp.quit)
-    assert run_app() == 0
+    def once(after_ms, slot):
+        timer = QTimer()
+        timer.setSingleShot(True)
+        timer.timeout.connect(slot)
+        timer.start(after_ms)
+        return timer
+
+    # Timers the test keeps and stops, so that nothing it posted outlives it: after a run_app() that
+    # failed before its loop, the quit would end the app's run in a test that follows.
+    fails, quits = once(0, failing_slot), once(100, qapp.quit)
+    try:
+        assert run_app() == 0
+    finally:
+        fails.stop()
+        quits.stop()
     assert sys.excepthook is hook
     assert "Unhandled error" in caplog.text and "slot failed" in caplog.text
 

@@ -25,6 +25,7 @@ PULSE = 2000  # one breath of the listening dot
 # Curves.
 SETTLE = QEasingCurve.Type.OutCubic  # whatever arrives or settles
 BOUNCE = QEasingCurve.Type.OutBack  # the opening only, where the screen has room; Qt's own overshoot
+OVERSHOOT = 0.1  # how far past its end value BOUNCE goes, as a share of the way there: the room it needs
 BREATHE = QEasingCurve.Type.SineCurve  # start -> end -> start within one loop, so a loop has no seam
 
 _override = None  # True or False once set_enabled() has said so

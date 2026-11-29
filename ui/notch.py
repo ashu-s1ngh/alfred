@@ -9,7 +9,7 @@ if __package__ in (None, ""):  # run as `python ui/notch.py`
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from PyQt6.QtCore import QAbstractAnimation, QEvent, QPropertyAnimation, QRect, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QKeySequence, QShortcut
+from PyQt6.QtGui import QColor, QCursor, QFont, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QWIDGETSIZE_MAX, QApplication, QButtonGroup, QFrame, QGraphicsDropShadowEffect, QHBoxLayout,
     QStackedWidget, QVBoxLayout, QWidget,
@@ -34,7 +34,6 @@ TAB_TITLES = ("Live copilot", "Negotiation •", "Deals CRM", "Privacy")
 BASE_SIZES = {"collapsed": (380, 42), "expanded": (560, 580)}
 SHADOW_PAD = 20
 TOP_OFFSET = 5
-OUT_BACK_OVERSHOOT = 0.1  # how far past its end value the opening bounce goes, as a share of the way there
 TOAST_MS = 3200
 TOAST_ERROR_CHARS = 160
 SIGNAL_POLL_MS = 200
@@ -209,6 +208,14 @@ class NotchWindow(QWidget):
         super().resizeEvent(event)
         self.stack.setGeometry(SHADOW_PAD, SHADOW_PAD, self.width() - 2 * SHADOW_PAD, self.height() - 2 * SHADOW_PAD)
 
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        # A window that moves and keeps its size (the screen changes under the closed pill) sends the
+        # pill no resize and no enter or leave: the pill would stay as it was until the pointer moves.
+        # Behind the open panel the pill is at rest and stays so.
+        if self.view_collapsed.isVisible():
+            self.view_collapsed.sync_hover()
+
     def _target_rect(self, state, height=None) -> QRect:
         if state == "collapsed":
             width, height = BASE_SIZES["collapsed"]
@@ -246,7 +253,7 @@ class NotchWindow(QWidget):
         # The bounce carries the window past its end size. It is kept only where that stays on the
         # screen: a capped panel, or one that nearly fills the screen, would dip below the bottom.
         room = self._target_rect(state, height=QWIDGETSIZE_MAX).bottom() - target.bottom()
-        bounce = opening and (target.height() - self.height()) * OUT_BACK_OVERSHOOT <= room
+        bounce = opening and (target.height() - self.height()) * motion.OVERSHOOT <= room
         self.anim.setDuration(motion.RESIZE if custom_height else motion.OPEN)
         self.anim.setEasingCurve(motion.BOUNCE if bounce else motion.SETTLE)
         self.anim.setStartValue(self.geometry())
@@ -780,7 +787,17 @@ class CollapsedView(QFrame):
 
     def enterEvent(self, event):
         super().enterEvent(event)
-        theme.set_property(self, "hovered", True)  # a state the stylesheet draws at once: not motion
+        self.sync_hover()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # A panel closed under the pointer shows the pill at the panel's size, and Qt says the pointer
+        # is over it. The window then shrinks away from the pointer, and nothing says it has left.
+        self.sync_hover()
+
+    def sync_hover(self):
+        """Lit only while the cursor is really over the pill. A state the stylesheet draws at once: not motion."""
+        theme.set_property(self, "hovered", self.rect().contains(self.mapFromGlobal(QCursor.pos())))
 
     def leaveEvent(self, event):
         super().leaveEvent(event)

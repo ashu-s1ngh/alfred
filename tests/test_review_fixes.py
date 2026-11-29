@@ -243,11 +243,23 @@ def test_run_app_quits_on_ctrl_c_and_restores_the_previous_handler(qapp, capture
         seen.append(signal.getsignal(signal.SIGINT))
         signal.raise_signal(signal.SIGINT)
 
-    QTimer.singleShot(0, press_ctrl_c)
-    QTimer.singleShot(3000, qapp.quit)  # safety net: never hang the suite
+    def once(after_ms, slot):
+        timer = QTimer()
+        timer.setSingleShot(True)
+        timer.timeout.connect(slot)
+        timer.start(after_ms)
+        return timer
+
+    # Timers the test keeps and stops, so that nothing it posted outlives it: the net's quit would end
+    # the app's run in whichever test is running one three seconds on, and a Ctrl+C left posted by a
+    # run_app() that failed before its loop would find Python's own handler.
+    presses = once(0, press_ctrl_c)
+    net = once(3000, qapp.quit)  # safety net: never hang the suite
     try:
         assert ui.notch.run_app() == 0
     finally:
+        presses.stop()
+        net.stop()
         qapp.setFont(font)
     assert seen and seen[0] is not before
     assert signal.getsignal(signal.SIGINT) is before

@@ -115,11 +115,22 @@ def test_run_app_returns_when_its_window_is_closed(qapp, capture):
         next(w for w in QApplication.topLevelWidgets() if isinstance(w, ui.notch.NotchWindow)
              and w.isVisible()).close()
 
-    QTimer.singleShot(0, close_the_notch)
-    QTimer.singleShot(3000, lambda: (late.append(True), qapp.quit()))  # never hang the suite
+    def once(after_ms, slot):
+        timer = QTimer()
+        timer.setSingleShot(True)
+        timer.timeout.connect(slot)
+        timer.start(after_ms)
+        return timer
+
+    # Timers the test keeps and stops, so that nothing it posted outlives it: the net's quit would end
+    # the app's run in whichever test is running one three seconds on.
+    closes = once(0, close_the_notch)
+    net = once(3000, lambda: (late.append(True), qapp.quit()))  # never hang the suite
     try:
         assert ui.notch.run_app() == 0
     finally:
+        closes.stop()
+        net.stop()
         qapp.setFont(font)
     assert late == []
 

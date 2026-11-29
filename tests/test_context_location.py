@@ -256,6 +256,46 @@ def test_a_per_user_folder_the_system_will_not_list_is_in_use_and_the_window_say
         build_session(live(monkeypatch), FakeStore())
 
 
+# --- the sample itself broken (a damaged checkout): the refusal says it is the sample --------
+
+def no_sample(folder, monkeypatch):
+    pass
+
+
+def a_sample_with_no_file(folder, monkeypatch):
+    folder.mkdir()
+
+
+def a_sample_the_system_will_not_list(folder, monkeypatch):
+    folder.mkdir()
+    (folder / "context.md").write_text(SAMPLE_TEXT, encoding="utf-8")
+    the_system_will_not_list(folder, monkeypatch)
+
+
+@pytest.mark.parametrize("damage, ending", [
+    (no_sample, "was not found"),
+    (a_sample_with_no_file, "has no .md file"),
+    (a_sample_the_system_will_not_list, "cannot be read"),
+], ids=["missing", "empty", "unreadable"])
+def test_a_broken_sample_is_named_as_the_sample_unless_the_variable_names_it(
+        fake_store, monkeypatch, tmp_path, damage, ending):
+    sample = tmp_path / "checkout" / "context"  # stands in for the repository's folder, which is not touched
+    sample.parent.mkdir()
+    monkeypatch.setattr(config, "SAMPLE_CONTEXT_DIR", sample)
+    damage(sample, monkeypatch)
+    settings = live(monkeypatch)  # no variable and nothing per-user: the sample is the folder in use
+    assert settings.context_dir == sample and settings.context_is_sample is True
+    with pytest.raises(ContextError) as caught:
+        build_session(settings, fake_store)
+    assert (caught.value.filename, caught.value.strerror) == (None, f"the sample context folder {ending}")
+    assert str(tmp_path) not in str(caught.value)  # which folder, and never its path
+    named = load_settings(env={"GROQ_API_KEY": SECRET, "ALFRED_CONTEXT_DIR": str(sample)})
+    assert named.context_is_sample is True  # the same folder, named by the owner: main() names the variable
+    with pytest.raises(ContextError) as caught:
+        build_session(named, fake_store)
+    assert (caught.value.filename, caught.value.strerror) == (None, f"the context folder {ending}")
+
+
 @pytest.mark.parametrize("locked, warnings", [(the_folder, 0), (the_data_folder_above_it, 1)])
 def test_today_start_up_changes_nothing_there_and_warns_only_when_it_cannot_get_to_the_folder(
         lock, caplog, locked, warnings):

@@ -95,6 +95,293 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 88 | 2026-11-29 | Fourth round, the same two agents, one small step each: a held button looks held (§1.9 step 5a) and the state a quit request leaves behind is named (§3, the quit-request line, step 1) | Seven `:pressed` rules in the stylesheet, one rung past hover, no pixel of geometry moved: the first step of the motion work the owner can see. A quit request answered with no event loop running makes every later event loop return at once; one turn of `app.exec()` takes it back; the app is not affected; nothing built | 1335 | not committed |
 | 89 | 2026-11-29 | Fifth round, the same two agents, one small step each: the pill answers the pointer (§1.9 step 5b) and the quit request is taken back by its own helper (§3, the quit-request line, step 2) | The pill's border brightens under the pointer and nothing else changes; one route still leaves it lit (a collapse with the pointer where the panel was), written down as step 5c and not built. The test that left the application quitting now leaves it clean, and the pair that hung passes in 0.4 seconds | 1350 | not committed |
 | 90 | 2026-11-29 | The `alfred-try` chat wrapped up | No promise was open; nothing in the background; the suite run once more and the documents read against the code; the state handed over in one entry: what is uncommitted, what is next, what waits for the owner | 1350 | none (documents only) |
+| 91 | 2026-11-29 | New checkout set up (`alfred-edit`) | A fresh environment and a proven baseline; rows 83 to 90 found committed as `b9cdb7e` (their rows above are left as written, see the entry); the commit holds the 19 files the wrap-up named; the scratch tools of `alfred-try` did not come with it; rows 57 to 62 are still not in `main` | 1350 | none (documents only) |
+| 92 | 2026-11-29 | Two tasks for each agent, one after the other, at the owner's word: the pill is not left lit after a collapse (§1.9 step 5c) and the bounce's overshoot is written once (step 2a); the Ctrl+C test's failure is a race, found (§3, step 1), and a broken sample is named as the sample (L1 step 3b-x) | The pill is lit only while the cursor is really over it, and the §1.1 line is done. `motion.OVERSHOOT` is the one place the 0.1 is written. The Ctrl+C test starts its clock before the app is ready for the signal: 0 of 40 idle, 1 of 20 beside two busy processes, 20 of 20 with every core busy; nothing changed in the tree, the fix is step 2. A refusal with no variable and the sample in use says `the sample context folder` | 1366 | none |
+| 93 | 2026-11-29 | A second round of two tasks for each agent: the pill asks when its window moves (§1.9 step 5d) and the harness answers for the cursor in every test (step 5e); the Ctrl+C test no longer races the start (§3, step 2) and `main()`'s line is pinned for a sample the variable names (L1 step 3b-xii) | A window moved at the same size leaves no stale pill, and no test depends on where the machine's pointer is. The Ctrl+C test starts its timer from the event loop and takes back what it posted: with a slowed start the old test fails every time and the new one never; its line is done. Three new cases pass today and fail when the sample rule is made too wide. One new open line: a harness test that errors when selected alone | 1383 | none |
+| 94 | 2026-11-29 | A third round, the tasks named by the owner by step, two for each agent, tests only: the edge of the bounce check pinned (§1.9 step 2b) and the quit request among the ends of a window (step 4b); the harness test that gave an error alone (§3, step 1) and the slot-error test's posted timers (§3, the Ctrl+C line, step 5) | A bounce that just fits is kept and one a pixel too long is not, shown by three mutants. A window ended by the quit request leaves nothing running, and the pair that once hung passes in under a second. The test of a run that never loaded Qt passes when selected alone; its line is done. A quit posted before a failed `run_app()` ended the app's run in a later test: the test now stops what it posted. No file of `ui/` or `core/` changed | 1387 | none |
+| 95 | 2026-11-29 | A fourth round, the tasks named by the owner: a probe of a hidden window shown under the cursor (§1.9 step 5f) and a bounce half a pixel too long (step 2c); the two tests that left a 3-second quit posted (§3, the Ctrl+C line, steps 6a and 6b) | The probe found the gap (a dark pill under a resting cursor after a hide and show; the app never hides its window) and showed the lead's planned cure wrong; no app code changed, the cure is decided as step 5g, and six tests of it wait as strict expected failures. The bounce check cannot round its need down unseen. An app run right after either of the two tests now lasts its time | 1393 (and 6 expected failures) | none |
+| 96 | 2026-11-29 | The `alfred-edit` chat wrapped up | No promise was open; no routine, background task or process of this chat existed to close, and the two agents are idle; the suite run once more and the documents read against the code (two living cells put right); the state handed over in one entry: what is uncommitted, what is next, what waits for the owner | 1393 (and 6 expected failures) | none (documents only) |
+
+## 2026-11-29 — The `alfred-edit` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
+
+The owner: "start wrapping up the project. Check for any background tasks, automations, recurring tests, scheduled tasks, or whatever you made, and don't leave any of them. ... If there is any promise you made, like you will do something and you did not do it, then just fulfill them."
+
+- **Nothing was running, and nothing was there to delete.** Asked of the tools, not assumed: no background task or monitor in this chat; no routine in this chat and none in the account; the two agents (`frontend`, `backend`) are finished and idle; `ps` shows no pytest, busy loop or runner script of this repo. No routine, scheduled test or monitor was ever made in this chat. No stash, no branch besides `main`.
+- **Promises.** None was open. What the lead said it would do (check each agent's task before sending the next, write the documents when a round was in) was done in the same round, four times. One conditional offer, to move the harness step to the frontend if the owner had meant that, was not taken up. The "Next" lists at the end of each reply are information, by the owner's own rule, and were not started.
+- **Checked at the end.** The suite once more: **1393 passed, 6 expected failures**, 19.9 seconds, peak memory 207 MB; 1399 collected; 42 test files. Checklist recounted: 193 open and 239 `[x]` lines, with the one indented line **240 done, 193 open, of 433**. The file table of §3 sums to 1399. `git status`: 17 files modified, none new, `main` still at `b9cdb7e`.
+- **The documents read against the code; two living cells put right.** The walkthrough's design table for the pill still named `CollapsedView._sync_hover()`; the method is `sync_hover()` since step 5d. Its repository map did not name `OVERSHOOT` in `ui/motion.py`. `TESTING_MANUAL.md` says nothing of the cursor fixture or of the expected failures: noted under the open §5 line, not edited.
+- **What this chat did (rows 91 to 95).** Set up the checkout. Four rounds of two tasks for each agent, sixteen tasks, each checked by the lead with mutants on a copy. The pill: lit only while the cursor is really over it (asked on enter, at a resize, at a move of the window), and the test harness answers for the cursor in every test. Motion: the bounce's overshoot written once, its check pinned at the edge and at half a pixel, the quit request among the ends of a window. A refusal about a broken sample says it is the sample, also pinned at `main()`'s line. The test suite: the Ctrl+C test's race found and fixed, four tests that left timers posted in the application made to take them back, a harness test that passed only after others made to pass alone. The suite grew from 1350 to 1393.
+- **What the owner asked for and is still not built.** The animations themselves (§1.9 steps 6 to 12): this chat built none of them. Of the motion request the app has the switch, the held buttons and the pill's answer to the pointer. Step 6 (the veil on a tab switch) is the first that would be seen.
+- **Not committed, and the commit is the owner's.** Modified, code: `ui/notch.py`, `ui/motion.py`, `core/session.py`. Tests: `tests/conftest.py`, `tests/test_best_practice_audit.py`, `tests/test_close_quits.py`, `tests/test_context_location.py`, `tests/test_harness_holds_widgets.py`, `tests/test_main.py`, `tests/test_motion.py`, `tests/test_pill_pointer.py`, `tests/test_review_fixes.py`, `tests/test_session.py`. Documents: `PREFERENCES.md` and the three living files. 13 files of code and tests, 567 lines added and 43 removed; with the documents 17 files.
+- **What does not travel.** `.pytest_cache/` (16 MB, ignored): the lead's record scripts `record_row91.py` to `record_row96.py` with their backups, the backend agent's four runner scripts and its logs. The entries of rows 92 to 95 say in words what each proof was, so a later checkout can run them again. The two agents exist in this chat only; a new chat starts its own two.
+- **Possibly outside the repo, from row 92:** macOS may hold crash reports of the fourteen runs that ended with exit 139. Nobody looked.
+
+### What is next, in the order the lead would take it
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who | Why here |
+| :--- | :--- | :--- | :--- |
+| 1 | §1.9 step 5g: the window asks for the pill once it has been shown (`ShowToParent`) | frontend; the backend reads it | Decided, its ten tests are written, six of them wait as expected failures |
+| 2 | The Ctrl+C line, step 6d: `assert net.isActive()` | backend | One line; today a handler that does nothing passes that test |
+| 3 | The Ctrl+C line, step 6c: one `once()` in `tests/fakes.py` | backend | Three copies of the same six lines |
+| 4 | §1.9 step 6: the veil on a tab switch | frontend | The first animation of the owner's motion request that would be seen |
+| 5 | §1.9 steps 4c and 4a; the harness line's step 2; L1 3b-xi (read first) and 3b-xiii | either | Small, each written to be done cold |
+| 6 | The Ctrl+C line, steps 3 (the lead decides first) and 4 (a search); the pile-up line's steps 3 and 4; font steps 3 to 7 | either | Older, none urgent; the pile-up tools must be written again first |
+
+### What waits for the owner
+
+- The choice on L1 step 3b-vii (a live call on the sample's demo prices: leave it, mark it during a call, or refuse the start; the lead's pick is to mark it).
+- The commit of rows 91 to 96, and a push, so that the next checkout has this work.
+- A look on a real display: the held buttons, the lit pill, and what a real `show()` does (step 5g); a real Mac with "Reduce motion" on.
+- The commit of `alfred-next` (rows 57 to 62 are still not in `main`).
+
+### Status at the end of the session
+
+- Suite: **1393 passed, 6 expected failures**, 42 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: the journal (this row and entry), one paragraph and one note in the checklist, two cells in the walkthrough. No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and no agent is at work.
+
+## 2026-11-29 — A fourth round: a probe that stopped a wrong design, half a pixel of bounce, and two safety nets taken back (checklist §1.9 steps 5f and 2c; §3, the Ctrl+C line, steps 6a and 6b)
+
+The owner: "front end gets 1.9, step 5F, and step 2C and the backend gets Control+C line, step 6A, and 6B." The same two agents, by message; each second task after the lead had checked the first. No file under `ui/`, `core/` or `main.py` changed in this round.
+
+### Frontend, first: a hidden window shown under the cursor (§1.9 step 5f, a probe)
+
+- **The step as written:** tests first; `ui/notch.py` only if they fail, and then the pill's `showEvent` asks where the cursor is (the lead's design).
+- **What the probe showed (runs).** The app never hides its window: the only `show()` is in `run_app()`; the hotkey opens and closes the panel. `reposition()` does move a hidden window. Hidden, moved under the cursor, shown: the pill stays dark (the window's move arrives at `show()` while the pill is not yet in sight, so the guard of step 5d skips it; the pill then gets a show event and no resize). Hidden, moved away from the cursor, shown: at rest, by the pill's `hideEvent`. Hidden and shown at the same place under a resting cursor: dark.
+- **The lead's design is wrong, by a run.** With `sync_hover()` in the pill's `showEvent`, the same-place cases pass, the moved-under cases still fail, and the four moved-away cases, which pass today, fail: the pill is lit with nothing over it. The cause, from a second probe: a hidden window that was moved keeps its native window at the old place until `show()` is nearly done, and `mapFromGlobal` goes by the native window. It is right from the window's `ShowToParent` event on.
+- **The agent stopped there,** with the suite green and two designs tried on a copy only (each makes all ten cases and the whole suite pass): X, `sync_hover()` works from the widgets' own geometry; Y, the window asks for the pill at `ShowToParent`, with the guard of `moveEvent`.
+- **The lead's decision: Y, as a new step 5g, not built in this round.** Y leaves the accepted expression of step 5c alone; X replaces it and cannot be checked offscreen for scaling or several screens. Y leans on the order of Qt's events at show, seen offscreen only: a look on a real display joins step 13. The gap errs to dark and heals at the first move of the pointer, and the app does not hide its window, so it can wait for its own step.
+- **In the suite now.** `tests/test_pill_pointer.py`, 31 to 41 collected. `test_a_lit_pill_whose_window_is_hidden_and_moved_away_is_at_rest_when_shown` (4 cases) passes and guards. `test_a_pill_shown_under_the_pointer_after_its_hidden_window_moved_is_lit` (4) and `test_a_pill_hidden_and_shown_again_under_a_pointer_that_rests_is_lit` (2) are marked `NOT_BUILT`: `pytest.mark.xfail(strict=True)`, new to this repo. The run says "6 xfailed" and stays green; the day step 5g is built those cases fail until the two marks are deleted. The lead changed one word in the reason string, so that it names step 5g.
+- **Checked by the lead.** With the `showEvent` line on a copy: 6 failed (the four guard cases, and the two same-place cases as unexpected passes of a strict mark), 31 passed, 4 expected failures: the agent's table. The agent's mutant: with `hideEvent` no longer putting the pill at rest, the guard fails with 14 other cases.
+
+### Backend, first: the window-close test takes back its timers (§3, the Ctrl+C line, step 6a)
+
+- **The change, `tests/test_close_quits.py`, one test.** `test_run_app_returns_when_its_window_is_closed` makes its two timers with a local `once(after_ms, slot)` and stops both in the `finally`, beside the font. Its assertions are unchanged.
+- **Proofs, on copies.** A 4-second app run right after the test: 3067 and 3059 ms before, 3983 and 3966 ms after. With a `run_app()` that raises once before its loop: `close_the_notch` raised `StopIteration` in the same test's own event processing (a second report on that test) and reached no later test, before or after the change; after it, no extra error. Alone 10 of 10, the file 5 of 5. With the quit taken out of `closeEvent`: the test fails on `[True] == []` after 2.9 seconds.
+- **The agent's full-suite runs failed in `tests/test_pill_pointer.py` only** (8, then 6): the frontend's probe half-done, as the brief had said it might. With that file left out: 1356 passed.
+- **Checked by the lead,** when both were out: a 4-second app run after the test, 2 passed as built and cut at about 3 seconds with the old test; the `closeEvent` mutant, 1 failed after 2.92 seconds.
+
+### Frontend, second: a bounce half a pixel longer than the room (§1.9 step 2c)
+
+- **The test.** `test_a_bounce_half_a_pixel_longer_than_the_room_does_not_fit` in `tests/test_motion.py` (48 to 50): the room is the need rounded down (expects `OutCubic`) and rounded up (expects `OutBack`).
+- **No skip, on any machine.** The brief offered 0.5 for an odd way, 0.25 for a way that is 2 mod 4, or a skip. The agent wrote the rule in one line: the overshoot is `0.5 / (way & -way)`, half of one over the largest power of two that divides the way. It is always a power of two, so exact in binary, and the need is always a whole number of pixels and a half. Today: way 509, overshoot 0.5, need 254.5, rooms 254 and 255. The test asserts before the window opens that the need's fraction is exactly 0.5, that the code's room expression gives the room, and that the code's left side equals the need.
+- **Proof.** Both cases pass on today's code. On a copy: `int(...)` on the left side fails the short case; `math.ceil(...)` fails nothing, as expected (the same rule for whole-pixel rooms); `round(...)` fails the short case; `<` still fails the edge case of step 2b. The lead's two: `int(...)` and `<= room + 0.5` each fail the short case. Suite 1393.
+
+### Backend, second: the Ctrl+C test of `run_app()` takes back its timers (§3, the Ctrl+C line, step 6b)
+
+- **The change, `tests/test_review_fixes.py`, one test.** `test_run_app_quits_on_ctrl_c_and_restores_the_previous_handler`: the same cure, the helper local again. Its three assertions are unchanged.
+- **Proofs, on copies.** A 4-second app run right after it: 2888 and 3027 ms before, 4147 and 3943 ms after. With a `run_app()` that raises once: the Ctrl+C posted at 0 ms did not interrupt the run, as had been read; it fired in the same test's event processing, was swallowed there and reported as an error on that test, and the process ended with exit code 130 under a normal pytest summary (3 of 3). After the change: one failure, exit code 1. Alone 10 of 10, the file 5 of 5. With `run_app()` not installing its handler: the test fails on `seen[0] is not before`, at the 3-second net.
+- **Checked by the lead.** A 4-second app run after the test: 2 passed as built, cut at 2.9 seconds with the old test.
+- **Found by a run:** a handler that is installed and does nothing passes this test, at the net (step 6d).
+
+### Found and not built
+
+- **§1.9 step 5g:** the window asks for the pill at `ShowToParent` (decided above).
+- **The Ctrl+C line, step 6c:** one `once()` in `tests/fakes.py` for the three tests that each have their own. **Step 6d:** `assert net.isActive()` after `run_app()` returns.
+- **Not on the checklist, said here:** exit code 130 with a normal pytest summary whenever a `KeyboardInterrupt` is swallowed inside a Qt slot (5 of 5 in the agent's runs; the two unexplained 130s of rows 92 and 93 have this shape; where the code is set was not looked for, and it only shows when something has already failed). In `tests/test_close_quits.py`, `take_back_the_quit` and `an_event_loop_runs` post a zero-delay shot and run the loop at once; a leftover is possible only if that loop does not run, and is harmless as read. The bounce test stands on halves: a need with another fraction (50.3 rounded down) is caught by the same rule but not by a case of its own. `reposition()` moves a hidden window, which harms nothing while the app never hides it.
+
+### Status at the end of the session
+
+- Suite: **1393 passed, 6 expected failures** (1399 collected), 42 test files, about 20 seconds, peak memory 208 MB. Checklist: **240 done, 193 open, of 433**.
+- Changed since row 94, tests only: `tests/test_pill_pointer.py`, `tests/test_motion.py`, `tests/test_close_quits.py`, `tests/test_review_fixes.py`. Documents: the three living files. `PREFERENCES.md` is unchanged: no rule was given or changed.
+- Not committed; the commit is the owner's (rows 91 to 95 are in the working tree: 3 code files, 10 files under `tests/`, the four documents). Nothing is running in the background. The two agents are idle and get more work only at the owner's word.
+
+## 2026-11-29 — A third round, the tasks named by the owner, tests only: the edge of the bounce, the quit request among a window's ends, a harness test that needed others before it, timers a test takes back (checklist §1.9 steps 2b and 4b; §3, the harness line, step 1; §3, the Ctrl+C line, step 5)
+
+The owner: "1. Step 2B and Step 4B to frontend, and Step 1 of the new harness line. 2. Control c line Step 5 to backend." Read as the lead's last list, two tasks for each agent: 2b and 4b to the frontend, the harness step and step 5 to the backend. The owner was told this reading in the first reply, with the offer to move the harness step; no correction came. The same two agents, by message. Each second task went out after the lead had checked the first. The lead's decision for the harness step was written on its checklist line before the task went out. Every task was tests only: no file under `ui/`, `core/` or `main.py` changed in this round.
+
+### Frontend, first: the edge of the bounce check (§1.9 step 2b)
+
+- **Why.** `bounce = opening and (way) * motion.OVERSHOOT <= room`. With `<=` made `<` no test failed (row 92).
+- **The test.** `test_a_bounce_that_just_fits_is_kept_and_one_a_pixel_too_long_is_not` in `tests/test_motion.py` (44 to 46): room for exactly the bounce expects `OutBack`, one pixel short expects `OutCubic`.
+- **The numbers, and why not the brief's.** The way (open 591 minus pill 82) is 509 pixels, an odd number: 509 times 0.25 or 0.5, which the brief suggested, is no whole number, and 509 times 0.1 is 50.900000000000006. The agent set the overshoot to 1.0: exact in binary, and the product is then the way itself, whatever the way is on another machine. Room 509 and 508; the stand-in screen is 1105 and 1104 pixels high. The test asserts, before the window opens, that the code's own room expression gives the room and that the left side equals the way without rounding; after opening, that nothing was capped.
+- **Proof.** Both cases pass on today's code, as they should. On a copy: `<` fails the edge case; `<= room + 1` fails the one-pixel-short case (the agent's two); `<= room - 1` fails the edge case (the lead's third). Suite **1385**.
+- **Found:** the left side rounded down with `int(...)` passes every test (step 2c).
+
+### Backend, first: a harness test that passed only after others (§3, the harness line, step 1)
+
+- **The fault.** `-k NeverLoadedQt` gave 1 error: `ModuleNotFoundError` at `ui/motion.py` line 14. The test's class fixture `qt_core_not_loaded` puts `None` at `sys.modules["PyQt6.QtCore"]`; it is set up before the per-test fixtures, and `motion_off` then imports `ui.motion` for the first time. `--setup-show` gives the order: `qt_core_not_loaded`, `cursor`, `held_widgets`, `hermetic`, `motion_off`.
+- **The decision (the lead).** The fixture loads what the harness's per-test fixtures need before it hides Qt; `tests/conftest.py` is not made to forgive a missing Qt for one test's sake.
+- **The change.** Two imports in `qt_core_not_loaded` (`tests/test_harness_holds_widgets.py`): `PyQt6.QtGui` and `ui.motion`. The second is the cure. The first is for the `cursor` fixture and is not needed today, because the test file loads QtGui at its top; in a process where QtGui is not loaded and QtCore is hidden, `cursor`'s import fails the same way (a scratch run).
+- **Checks.** The command: 1 error before, 1 passed after. Each of the file's 15 tests alone, one process each: 15 pass. The file: 15 passed. With the `ui.motion` line out the error is back (also the lead's rerun). The test still tests something: with `held_widgets`' teardown made to use `sys.modules["PyQt6.QtCore"]` without asking for `None`, or to import it, the test errors, alone and in the file.
+- **Found:** `from PyQt6 import QtCore as core` in the teardown gets past the test (step 2 of the line).
+
+### Frontend, second: the quit request among the ends of a window (§1.9 step 4b)
+
+- **One rule narrowed for this task.** "Never send a quit request in a test" became "only through `OS_REQUESTS` / `quit_request`", the helper of row 89 that takes the quit back.
+- **The change, `tests/test_motion.py` only.** `ENDS` is `close()`, `shutdown()` and all of `OS_REQUESTS`: five ends. The guard: `len(ENDS) == 5` and the quit request is `quit_request` itself, so a request renamed, dropped or added, or a quit request that is no longer the helper, fails at import. The comment says what is true now. Two new cases (46 to 48).
+- **What the tests need.** Nothing more. By runs: a plain `app.quit()` with no loop running does no harm; the quit request does, and the helper takes it back (an event loop runs afterwards; with the take-back patched out for one call, none does).
+- **Checks.** The two tests for all ends: 10 passed. `tests/test_motion.py` right before `tests/test_nonblocking_stop.py`: 61 passed in 0.72 seconds (the lead: 0.79). The full suite in the default order and with `tests/test_motion.py` first: **1387 passed**, about 20 seconds. On a copy with `shutdown()` stopping no animation: `test_a_window_that_ends_leaves_no_animation_running_under_it` fails for all five ends (the lead's rerun too). On a copy with `take_back_the_quit` a no-op: the pair passes 58, fails `test_stop_button_does_not_wait_for_a_slow_call`, and the test after it hangs until the 100-second limit.
+- **Found:** the pulse test fails without `set_pulsing(False)` only for the `shutdown()` end; for the four closing ends the pill's own hide puts the dot right (step 4c).
+
+### Backend, second: the slot-error test takes back what it posts (§3, the Ctrl+C line, step 5)
+
+- **The fault, run before it was fixed.** `test_an_error_in_a_slot_is_logged_and_the_app_keeps_running` posted `QTimer.singleShot(0, failing_slot)` and `QTimer.singleShot(100, qapp.quit)` before `run_app()`. On a copy where `run_app()` raises once before its loop: the failing slot does not reach a later test (it fires in the same test's own event processing and shows as a second report on that test); the quit does nothing to following tests that only wait (3 of 3); it ends the app's run in a following test that runs the app within 100 ms (at 103, 100 and 88 ms where 300 was asked). In today's order the next two tests run no app loop, so nothing is disturbed as things stand.
+- **The change, `tests/test_best_practice_audit.py` only.** A local `once(after_ms, slot)` makes a single-shot `QTimer` object; `run_app()` is in a `try` and the `finally` stops both timers. The three assertions and their order are unchanged.
+- **Proofs.** On the failing copy after the change the next test runs 316, 305 and 288 ms. Unchanged code: the test alone 10 of 10, the file 5 of 5. With the exception hook not installed in `run_app()`: the test fails 3 of 3 ("Unhandled error" not logged). Suite 1387, twice.
+- **Checked by the lead.** A scratch pair on a copy (the slot test's body with a `run_app` that raises, its exception kept as pytest keeps a failed test's traceback; then an app run that asks for 300 ms): as built, 2 passed; with the two stops taken out the app run ends at about 90 ms; with the old test the same. The lead's first try kept no reference to the exception, and then the timers died with the frame and nothing leaked: the stops matter exactly when a test fails, which is when pytest keeps the frame. The hook mutant rerun: 1 failed, 1 error.
+- **Found:** two passing tests in other files leave a 3-second safety-net quit posted on every run (steps 6a and 6b).
+
+### Found and not built
+
+- **§1.9 step 2c:** a bounce a fraction of a pixel too long (`int(...)` on the left side passes).
+- **§1.9 step 4c:** what the pulse test checks for each end.
+- **The harness line, step 2:** `from PyQt6 import QtCore` gets past the test of a run that never loaded Qt.
+- **The Ctrl+C line, steps 6a and 6b (by a run):** `tests/test_close_quits.py::test_run_app_returns_when_its_window_is_closed` and `tests/test_review_fixes.py::test_run_app_quits_on_ctrl_c_and_restores_the_previous_handler` each leave a 3-second quit posted: a 4-second app run right after either ended at about 3.04 seconds. The second also posts a Ctrl+C at 0 ms (read).
+- **Not on the checklist, said here:** the quit-safety of the suite rests on one helper's `finally`; the subprocess scripts (`tests/fakes.py`, `tests/test_review_fixes.py`) post inside a child process and reach no other test (read); whether other files have tests that fail when selected alone was not searched.
+
+### Status at the end of the session
+
+- Suite: **1387 passed**, 42 test files, about 20 seconds, peak memory 201 MB. Checklist: **240 done, 193 open, of 433**.
+- Changed since row 93, tests only: `tests/test_motion.py`, `tests/test_harness_holds_widgets.py`, `tests/test_best_practice_audit.py`. Documents: the three living files. `PREFERENCES.md` is unchanged: no rule was given or changed.
+- Scratch, ignored: `.pytest_cache/backend/` now holds only the runner scripts and the logs (the agent deleted its copies of the tree); the lead's record scripts and backups.
+- Not committed; the commit is the owner's (rows 91 to 94 are in the working tree: 3 code files, 8 files under `tests/`, the four documents). Nothing is running in the background. The two agents are idle and get more work only at the owner's word.
+
+## 2026-11-29 — A second round of two tasks for each agent: the pill asks when its window moves, the harness answers for the cursor, the Ctrl+C test no longer races, `main()`'s line pinned for a named sample (checklist §1.9 steps 5d and 5e; §3, the Ctrl+C line, step 2; §4, L1 step 3b-xii)
+
+The owner: "assign the two tasks to frontend and the two to backend and carry on. Also keep the documents updated." The same two agents, by message; no new agent. The tasks were named to the owner first. Each agent's second task went out after the lead had checked its first. The lead's decision for step 5d was written on its checklist line before the task went out. The lead ran nothing in the tree while an agent was in it.
+
+### Frontend, first: the pill asks when its window moves (§1.9 step 5d)
+
+- **The gap.** A window moved to a place of the same size (the screen changes under a closed pill) sends the pill no resize, no enter and no leave: a lit pill stayed lit with nothing over it, a dark one stayed dark under the cursor.
+- **The decision (the lead).** The window's `moveEvent` asks, not `reposition()`, so every way a window moves is covered; only while the pill is in sight.
+- **The change.** `NotchWindow.moveEvent` in `ui/notch.py` calls `view_collapsed.sync_hover()` if the pill `isVisible()`. The pill's method is now public (`sync_hover`), with its two call sites of step 5c.
+- **A probe first.** Offscreen, `move()` and `setGeometry()` to a new place deliver the window's `moveEvent` at once, before any `processEvents()`. A hidden window gets it only when it is shown again.
+- **The tests.** `tests/test_pill_pointer.py`, 19 to 31. Three tests, each with motion off and on and by two routes: a bare `window.move()`, and the real one (the primary screen replaced, `availableGeometryChanged` emitted, `reposition()` moves the window; the helpers come from `tests/test_screen_changes.py`). A lit pill moved away is at rest with no leave sent; a pill moved under the cursor is lit with no enter sent; a move of the open panel does not light the pill behind it.
+- **Failed first.** 8 failed, 23 passed against the old code. The four hidden-pill cases passed then (nothing asked at a move) and failed once `moveEvent` existed without its guard, together with two cases of step 5c.
+- **Checked by the lead.** Suite **1378 passed**. Four mutants on a copy: `moveEvent` asks nobody (8 fail), the guard removed (6 fail), the guard inverted (14 fail), the resize check of step 5c removed (2 fail, the motion-off cases).
+
+### Backend, first: the Ctrl+C test starts its clock when the app is ready (§3, the Ctrl+C line, step 2)
+
+- **The change, `tests/test_best_practice_audit.py` only.** `QTimer.singleShot(0, ctrl_c.start)` in place of `ctrl_c.start()`: the 0.1 seconds count from inside the event loop, after `run_app()` has installed its handler, and the signal still comes from a thread that is not Qt's. In the `finally`: `ctrl_c.cancel()`, then `join()` only for a timer that was started. The `< 2.5` bound is measured as before, from before `run_app()`.
+- **The `cancel()` is the agent's addition, and it is right.** The brief asked for "join only if started". With only that, a `run_app()` that fails before its loop leaves the start posted in the application; the next event loop starts the timer, and 0.1 seconds later SIGINT reaches a later test with no handler. Shown on a copy where `run_app()` raises once: without `cancel()` the run is cut off with exit 2 (3 of 3); with it one test fails and the others run, exit 1 (3 of 3).
+- **Where the slot fires.** Inside `app.exec()` (`ui/notch.py`, `return app.exec()`), handler installed, window shown, 78 to 95 ms after the post (5 of 5, a scratch test). `core/`, `ui/` and `main.py` have no `processEvents`, `sendPostedEvents`, `QEventLoop` or second `exec` (read), so nothing during construction can deliver it early.
+- **The agent's proofs, on copies of HEAD with the new test file.** With a 50 ms sleep before the handler is installed: the old test passes 0 of 10 (exit 2 nine times, exit 130 once), the new one 10 of 10. On unchanged code: 20 of 20 alone, 20 of 20 beside two busy loops (the brief's bound). With the wake timer taken out of `run_app()`: 0 of 3, failing the bound at about 5 seconds.
+- **Checked by the lead, on a copy of the working tree.** New test 5 of 5; with the sleep 5 of 5; old test with the sleep exit 2 three times of three; wake timer out, 1 failed at 5.28 seconds; the timer started at once again with the sleep, exit 2. Suite 1378.
+
+### Frontend, second: the cursor is where a test says, in every file (§1.9 step 5e; tests only)
+
+- **Why.** The pill asks `QCursor.pos()` on enter, at a resize and at a move. Only the pill's test file answered for it; every other file got the machine's cursor, which on a real display is the pointer of whoever runs the suite.
+- **The change.** `tests/conftest.py`: `FAR`, the plain helper `cursor_to(point=None)`, and the autouse fixture `cursor`, which puts the cursor far away and replaces `QCursor.pos` through its own `MonkeyPatch.context()`. The place is kept as plain x and y, so the module still loads no Qt of its own; the `QPoint` is built when the cursor is asked. `tests/test_pill_pointer.py` lost its own fixture and imports `cursor_to`; no assertion changed, still 31.
+- **Two new tests, in `tests/test_harness_holds_widgets.py` (13 to 15).** A stand-in for the machine's pointer rests where the pill is: a window made there has an unlit pill and the machine was never asked. A cursor a test places is where the pill finds it (placing alone lights nothing; a move under it does). Both failed first.
+- **One point of the brief not met to the letter.** "`QCursor.pos` replaced only in `tests/conftest.py`": the stand-in for the machine is a second replacement, in the harness's own test file, set up under the harness's. The other way to move the machine's cursor is `QTest.mouseMove`, which sets the cursor's position. Accepted.
+- **Tests with no window.** `tests/test_quoter.py` and `tests/test_store.py` alone: 123 passed with the old and the new harness, the same six `PyQt6` modules loaded (the autouse `motion_off` already imports `ui.motion`), no application. The suite is not slower (about 20 seconds).
+- **Checked by the lead.** Suite **1383 passed**, peak memory 199 MB. Three mutants on a copy, harness and pill files: the replacement taken out (31 fail, both new tests among them), the cursor not put far away at a test's start (18 fail), `cursor_to` placing nothing (30 fail).
+
+### Backend, second: `main()`'s line for a sample that the variable names (§4, L1 step 3b-xii; tests only)
+
+- **The change, `tests/test_main.py` only.** The parameter of `test_a_live_start_is_refused_with_one_line_when_the_context_folder_gives_no_file` is the pair (named by the variable, it is the sample): the old two values keep their names, and the third is `variable names the sample`. 26 to 29. A spy on `core.session.build_session` records what `main()`'s own settings say, asserted in all nine cases; the output carries no temp path.
+- **"Failing first" for a rule that is already right.** The three new cases pass on today's code. On a copy with the rule made too wide (`if sample is True:`), exactly those three fail (`ALFRED: the sample context folder was not found; check ALFRED_CONTEXT_DIR`), and the file without them passes. With the rule taken out, the three old no-variable cases fail and the new ones pass.
+- **Checked by the lead.** Both mutants rerun on a copy: 3 failed, 26 passed each. Suite 1381 with it.
+
+### Found and not built
+
+- **§1.9 step 5f (read):** a hidden window that is moved and then shown under the cursor; a probe first.
+- **The Ctrl+C line, step 5 (read):** `test_an_error_in_a_slot_is_logged_and_the_app_keeps_running` posts two timers before `run_app()` and takes neither back.
+- **A new open line in §3 (run, by the agent and by the lead):** `TestARunThatNeverLoadedQt` gives an error when selected alone (`-k NeverLoadedQt`), because `motion_off` imports `ui.motion` while the test hides `PyQt6.QtCore`. Older than this round.
+- **L1 3b-xiii (read):** the per-user folder at `main()`'s line is checked for the unreadable case only.
+- **Not on the checklist, said here:** the window still reaches into the pill for `_sync_pulse()`, the pattern the rename removed for `sync_hover`; `cursor_to` keeps its place in a module global, which is fine for one process; on a real display Qt's own enter and leave come from the real pointer, but the pill then asks the harness, so nothing is lit (read, not run on a display); the one exit 130 among the old test's failures is an interrupt swallowed in a Python event filter (`ui/widgets.py` line 94), the same shape as in row 92.
+
+### Status at the end of the session
+
+- Suite: **1383 passed**, 42 test files, about 20 seconds, peak memory 199 MB. Checklist: **239 done, 194 open, of 433**.
+- Changed since row 92, code: `ui/notch.py`. Tests: `tests/conftest.py`, `tests/test_pill_pointer.py`, `tests/test_harness_holds_widgets.py`, `tests/test_best_practice_audit.py`, `tests/test_main.py`. Documents: the three living files and `PREFERENCES.md` (section 5, two tasks said again; section 6, the documents said again).
+- Scratch, ignored: `.pytest_cache/backend/` (seven copies of HEAD for the Ctrl+C proofs, the runner scripts, the logs), the lead's record scripts and backups.
+- Not committed; the commit is the owner's (rows 91 to 93 are in the working tree: 3 code files, 8 files under `tests/`, the four documents). Nothing is running in the background. The two agents are idle and get more work only at the owner's word.
+
+## 2026-11-29 — Two tasks for each agent, one after the other: the pill at rest, the overshoot written once, the Ctrl+C race found, the sample named (checklist §1.9 steps 5c and 2a; §3, the Ctrl+C line, step 1; §4, L1 step 3b-x)
+
+The owner: "assign frontend and backend two tasks each instead of one this time." Read as an order to start the round, and as an exception for this round to the rule of one step per agent (it is written into `PREFERENCES.md` section 5 that way). The tasks were named to the owner before anything was sent. Two agents were started, the only two of this chat: `frontend` and `backend`. Each got its first task, the lead checked it, and only then its second. The first two ran side by side with the backend on a snapshot of HEAD (`git archive`), because its task changed no tracked file; the second two ran in the working tree on files that do not overlap. The lead ran nothing in the tree while an agent was in it.
+
+### Frontend, first: the pill is not left lit after a collapse (§1.9 step 5c)
+
+- **What was wrong (problem 149).** A panel closed with the pointer where the panel was showed a lit pill with nothing over it: the pill is shown at the panel's size, is told the pointer is over it, shrinks, and is never told the pointer has left.
+- **The change.** `CollapsedView._sync_hover()` in `ui/notch.py` sets `hovered` to whether `QCursor.pos()` is inside the pill. `enterEvent` calls it in place of setting the property, and a new `resizeEvent` calls it too. `hideEvent` and `leaveEvent` are as they were. No size, no animation, no stylesheet rule changed.
+- **The tests.** `tests/test_pill_pointer.py`, 11 to 19. An autouse fixture replaces `QCursor.pos` for the file (far away until a test places it; `QCursor.setPos` is never called). The collapse is the real one: Escape, or a click on the close button, through `window.collapse()` and its geometry animation, with motion off and on. The one hand-made part is the enter that a display would send: the test sends it when `stack.currentChanged` fires, when the pill is 560 by 551 (the agent's probe), before the shrink. Two older tests got one line each that puts the cursor away; their assertions are unchanged.
+- **Failed first.** Against the old `ui/notch.py`: 6 failed, 13 passed (the lead's rerun on a copy gives the same six). The 2 new cases that passed first are the guard against clearing too much: a panel closed with the pointer where the pill lands leaves it lit.
+- **Checked by the lead.** The diff read; the suite: **1358 passed**. Four mutants on a copy, pill file only: enter lights without asking (2 fail, `test_an_enter_that_arrives_once_the_pointer_has_gone_lights_nothing`); the resize check removed (4 fail, `test_a_panel_closed_under_the_pointer_leaves_a_pill_at_rest`); the cursor's place not mapped into the pill (17 fail); never lit (17 fail). The agent's own five mutants also all failed.
+
+### Backend, first: why the Ctrl+C test fails on some starts (§3, the Ctrl+C line, step 1; scratch only)
+
+- **The cause, by runs (problem 147).** `test_ctrl_c_quits_while_no_python_code_is_running` starts a timer that raises SIGINT after 0.1 seconds and then calls `run_app()`. `run_app()` installs its SIGINT handler only after it has built `NotchWindow`. Measured from the timer's start, the handler is in place after 77 to 82 ms on an idle machine and after 88 to 105 ms beside two busy processes. A signal that arrives first is Python's default: `KeyboardInterrupt` in the middle of `NotchWindow.__init__` (`ui/notch.py` line 120 in the one failure on unchanged code). pytest prints "KeyboardInterrupt", "no tests ran", and ends with exit code 2: not a failed test but an interrupted session, so in a full run every later test is skipped.
+- **The counts.** Alone in a fresh process, idle: 0 of 40. A fresh copy of the tree for each run: 0 of 20. Beside two busy loops: 1 of 20 (exit 2). Beside twelve, one for each core: 20 of 20 (exit 139 fourteen times, exit 2 five times, exit 130 once). With `time.sleep(0.05)` before the handler is installed, on a copy: 10 of 10 (exit 2). One run takes about 0.7 seconds.
+- **The two failures seen in `alfred-try`** fit a slow first start (the Qt libraries read from disk). That is read, not run: the disk cache cannot be emptied from inside the repo.
+- **A fix, tried on a copy and not built:** the test starts its timer from inside the event loop (`QTimer.singleShot(0, ctrl_c.start)`), and joins it only if it was started. 20 of 20 pass idle, beside two loops and beside twelve; with the wake timer taken out of `run_app()` it fails 3 of 3, so it still guards what it was written for. It is step 2 of the line.
+- **Checked by the lead.** The logs read (`.pytest_cache/backend/logs/`); rerun on the agent's copies: unchanged 3 of 3 pass, the 50 ms sleep 3 of 3 exit 2, the proposed test 5 of 5 pass. `git status` showed no file of the backend's.
+
+### Frontend, second: the bounce's overshoot is written once (§1.9 step 2a)
+
+- **The change.** `OVERSHOOT = 0.1` in `ui/motion.py`, under `BOUNCE`. `OUT_BACK_OVERSHOOT` is gone from `ui/notch.py`, and `update_geometry()` reads `motion.OVERSHOOT` when the window opens.
+- **The lead's brief was wrong on one point, and the agent said so by a run.** The brief said `BOUNCE` is built with 0.1. It is Qt's bare `OutBack`, parameter 1.70158; 0.1 is how far that curve goes past its end (0.1000041, sampled at 10,001 points). So the number cannot be the curve's parameter, and the test that holds them together samples the curve.
+- **The tests.** `tests/test_motion.py`, 40 to 44: the name is 0.1 in the table and `ui.notch` has no number of its own; the curve goes as far past its end as the table says, and `SETTLE` does not go past it; whether an opening bounces follows the number, both ways (room for 15% of the way: bounces at 0.1, settles at 0.2; room for 7%: settles at 0.1, bounces at 0.05), with the number changed after the window was made.
+- **Failed first.** All 4 before any code; 3 with only the constant added.
+- **Checked by the lead.** Two mutants on a copy: a literal 0.1 back in `ui/notch.py` (2 fail, the bounce test) and the table at 0.12 (3 fail, one of them `test_the_bounce_is_kept_where_the_screen_has_room_for_it` in `tests/test_panel_fits_screen.py`). A third, `<=` made `<`, fails nothing: the edge of the check was never pinned, before this step or by it. It is step 2b.
+
+### Backend, second: a broken sample is named as the sample (§4, L1 step 3b-x)
+
+- **The decision, written on the checklist line before the task went out (the lead).** With no variable and the sample in use, the subject of a refusal is `the sample context folder`. With the variable set every line stays as it is, also when the variable names the sample. A settings object that lacks either field gets the plain wording. No path. `main.py` is not edited.
+- **The change.** `_context_folder_named()` in `core/session.py`: three returns where there were two.
+- **The tests.** `tests/test_session.py`: the table's row for the sample expects the new subject, and the test's name says "per-user or the sample". `tests/test_context_location.py`, 43 to 46: a sample that is missing, empty or unreadable, through `load_settings()` and `build_session()` with `config.SAMPLE_CONTEXT_DIR` pointed at a temp folder (the repository's `context/` is not touched), and the same folder named by the variable keeps the plain line. `tests/test_main.py`: its three no-variable cases point the sample at their temp folder, so they are the sample case; their expected line changed, nothing else.
+- **Failed first.** 7 failed, 107 passed in the three files.
+- **Checked by the lead.** The rule taken out: 7 fail. The rule made too wide (the sample subject also with the variable set): 4 fail. A third mutant passed every test: a stand-in that says it is the sample and has no variable field got the sample subject, against the decision. The lead added that row to the table in `tests/test_session.py` (42 to 43); the mutant now fails it. A fourth (`sample` truthy and not `True`) passes and is left: the real settings give a bool.
+
+### Found and not built
+
+Each is a step on the checklist, written so it can be done cold.
+
+- **§1.9 step 2b:** the edge of the bounce check (`<=`) is not pinned by a test.
+- **§1.9 step 5d (read):** a window moved without a change of size asks nobody where the cursor is.
+- **§1.9 step 5e:** only the pill's test file replaces `QCursor.pos`; the other files leave the cursor where the platform has it (offscreen: 10, 10).
+- **The Ctrl+C line, step 2:** the test's clock starts when the app is ready. **Step 3 (read):** the app itself has the same window of about 80 ms at start; the lead decides first whether it is worth a change. **Step 4:** a search for other tests that race a timer against the start.
+- **L1 3b-xi (read):** what the Privacy tab says of a broken sample. **3b-xii:** a test at `main()`'s line for a sample named by the variable.
+- **Not on the checklist, said here:** a pill made where the cursor already rests is lit from the start; that follows from the design. The many places in these documents that quote "the context folder" in older entries are left as written.
+
+### Two things that touched the outside of the repo, or may have
+
+- **Fourteen runs ended with exit 139** under the twelve busy loops: the interrupt landed in a Qt constructor (`ui/tabs.py` line 433) and pytest-qt's exception hook crashed the interpreter. macOS may have written crash reports for them outside the repo. Nobody looked. The second brief forbade load runs, and step 2 of the line says to keep them to two loops.
+- **Those loops kept every core busy** for about 20 seconds three times while the frontend agent was testing step 5c. Its results were rerun by the lead afterwards on a quiet machine and hold.
+
+### Status at the end of the session
+
+- Suite: **1366 passed**, 42 test files, about 20 seconds, peak memory 207 MB. Checklist: **238 done, 194 open, of 432**.
+- Changed, code: `ui/notch.py`, `ui/motion.py`, `core/session.py`. Tests: `tests/test_pill_pointer.py`, `tests/test_motion.py`, `tests/test_session.py`, `tests/test_context_location.py`, `tests/test_main.py`. Documents: the three living files and `PREFERENCES.md` (section 5, the exception for this round; section 8, motion).
+- Scratch, ignored: `.pytest_cache/backend/` (five copies of the tree, the run scripts, the logs), the lead's `record_row91.py`, `record_row92.py` and their backups.
+- Not committed; the commit is the owner's. Nothing is running in the background. The two agents are idle and get more work only at the owner's word.
+
+## 2026-11-29 — New checkout set up (`alfred-edit`); the `alfred-try` rounds are in `main`, and their scratch tools are not (no code changed)
+
+A setup session in a fresh checkout, `alfred-edit` (origin `ashu-s1ngh/alfred`), `main` at `b9cdb7e`, clean working tree. No code file was edited. The owner sent three messages: "we have a preferences.md file in the repo. Check that out and we will continue based on those rules", then "What is our progress? Give me the numbers", then "let's speed things up. Set up the environment and all first".
+
+- **The rules were read, not restated.** `PREFERENCES.md` (92 lines, eight sections) was read whole in the first turn and applies here as written. Nothing in it was edited: no rule was given or changed. The first turn did only that, the second counted the checklist, and the environment was made in the third.
+- **What `b9cdb7e` contains.** Timeline rows 83 to 90, the whole working tree of `alfred-try` (`git show --stat b9cdb7e`: 19 files, 1,519 lines added, 38 removed): the 15 modified files and the 4 new ones (`ui/motion.py`, `tests/test_motion.py`, `tests/test_pressed_buttons.py`, `tests/test_pill_pointer.py`) that the wrap-up entry listed, file for file. `origin/main` is at the same commit, `git fetch --dry-run` printed nothing, there is no other branch and no stash.
+- **Rows above are left as written.** Rows 83 to 90 keep "not committed", which was true when they were written. The commit is recorded in row 91, this entry, a new row and a new bullet in Appendix A, and a new paragraph in the checklist.
+- **Found: the scratch tools of `alfred-try` did not travel (lesson 277 again).** `.pytest_cache/` is ignored, so this checkout has no `.pytest_cache/crash/` (`leakcount.py`, `chains.py`, `measure.py`, `crashcheck.py`, `quitstate.py`, `quitpair.py`), no copies of the tree and none of the lead's record and mutant scripts. What that costs: the pile-up line's steps 3 and 4 (§3) need the counter and the threshold runner written again first; the entries of rows 84 to 89 say in words what each tool does. The two candidates below need none of them.
+- **Found: `main` still lacks rows 57 to 62 (unchanged since row 63).** Checked here against the code: `DEFAULT_LLM_MODEL` (`core/config.py` line 25) is still `llama-3.3-70b-versatile`, there is no `tests/test_accessible_names.py` and no `QT_WINDOW_REVIEW_2026-11-28.md`. **Not verified:** the `alfred-next` folder was not opened (everything stays inside this repo root). This row is 91 and the next lesson 296; 57 to 62 and 198 to 209 stay free.
+- **Read against the code.** 42 test files; 3,891 lines in `core/`, `ui/` and `main.py`. `ui/motion.py` is there, as the checklist says (§1.9 steps 2 to 5b done, 5c and 6 to 13 open).
+- **Dependency files.** Unchanged: `requirements.txt` (PyQt6 only), `requirements-dev.txt` (adds pytest and pytest-qt), `pyproject.toml`. `requirements-dev.txt` was installed; the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root by the walkthrough's recipe (`TMPDIR` in `.venv-tmp` inside the repo, deleted afterwards; `pip --isolated --no-cache-dir`, `PIP_CONFIG_FILE=/dev/null`): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the versions of the earlier checkouts.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`, under a 300-second hard limit: **1350 passed, 0 failed, 0 skipped**, offline, 15.8 seconds, peak memory 200 MB. It matches row 90. The suite was run twice; the first run's result line was cut off by the lead's own filter, so only the second is counted.
+- **No rule exception.** Install and suite ran in the foreground; nothing was written or read outside the repo. No agent was started, nothing was looked up online about models or anything else (the install fetched the packages, as at every setup), nothing was committed.
+- **Checklist totals recounted.** 195 open and 236 `[x]` lines, which with the one indented line is 237: **237 done, 195 open, of 432**, the figures row 90 gave for `alfred-try`, now the committed ones. By section, open lines: §1 47, §2 56, §3 25, §4 58, §5 8, §7 1.
+- **The walkthrough was read and not changed.** Its repository map, run commands and counts (1350, 42) agree with the tree; no new lesson.
+
+### Candidates for the next item
+
+The first two are the tasks named at the end of the `alfred-try` wrap-up. The owner chooses; nothing is started before that, and no agent exists in this chat yet.
+
+| Rank | Candidate | Where | Read today | Offline |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Motion step 5c: the pill is not left lit after a collapse with the pointer where the panel was (the cursor's place asked on enter and at each resize) | §1.9; `ui/notch.py` (`CollapsedView`), `tests/test_pill_pointer.py` | The step is written out with the lead's design; `QCursor.pos` is patched in tests, never `QCursor.setPos` | Yes |
+| 2 | The Ctrl+C test that failed twice when first in a process, step 1: 40 cold runs, scratch only, to see how often and with what output | §3; `tests/test_best_practice_audit.py::test_ctrl_c_quits_while_no_python_code_is_running` | Not chased since it was found | Yes |
+| 3 | L1 step 3b-vii: the owner's choice for a live call on the sample's demo prices (leave it, mark it during a call, or refuse the start; the lead's pick is to mark it) | §4, under the L1 line | Asked in `alfred-base` round 6 and not yet answered; not to be built before an answer that names an option | The owner's decision |
+
+### Status at the end of the session
+
+- Suite: **1350 passed**, 42 test files. Checklist: **237 done, 195 open, of 432**.
+- Changed: the journal (this row and entry, Appendix A) and one paragraph in the checklist. No code, no test, no rule.
+- Not committed; the commit is the owner's. Nothing is running in the background; no agent exists in this chat.
 
 ## 2026-11-29 — The `alfred-try` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
 
@@ -3389,6 +3676,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `0941428` | 2026-11-29 01:42 | 2026-11-28 12:12 | `1a30cce` | Sync A.L.F.R.E.D. updates from alfred-lab | The quiet microphone (F12 steps 1 to 4), the tab that opens at the focus (6a, 6a-i, 6a-ii, 6a-vi, 6a-iii) and the context location (L1 step 1): `core/audio.py`, `core/config.py`, `core/session.py`, `ui/notch.py`, `.env.example`, `.gitignore`, `context/context.md`, `tests/fakes.py`, `tests/test_providers.py`, five new test files, the three living files; 1103 tests |
 | `07a20ad` | 2026-11-29 03:18 | 2026-11-28 13:48 | `0941428` | Sync A.L.F.R.E.D. updates from alfred-base | The context folder made at start-up and named on the Privacy tab, what is wrong with a context folder and the refused live starts (L1 steps 2, 3a, 3a-i, 3b-i to 3b-v, 3c, 4), no home folder at start-up, the tab bar's mouse rule and the shorter screen (6a-v, 6a-vii): `core/config.py`, `core/llm.py`, `core/session.py`, `main.py`, `ui/formatting.py`, `ui/notch.py`, `ui/tabs.py`, three new test files, `TESTING_MANUAL.md`, `PREFERENCES.md`, the three living files; 1255 tests |
 | `71c7f41` | 2026-11-29 12:14 | 2026-11-28 22:44 | `07a20ad` | Sync A.L.F.R.E.D. updates from alfred-core | A refusal that says which kind of folder (L1 step 3b-viii), no button narrower than its text (font step 2), the harness that holds what a test lets go of (the crash's fix), the motion request and its survey, the rule that the docs are kept updated: `core/session.py`, `ui/tabs.py`, `tests/conftest.py`, `tests/test_buttons_fit_text.py`, `tests/test_harness_holds_widgets.py`, three test files that grew, `MOTION_SURVEY_2026-11-28.md`, `PREFERENCES.md`, the three living files; 1281 tests |
+| `b9cdb7e` | 2026-11-29 14:56 | 2026-11-29 01:26 | `71c7f41` | Sync A.L.F.R.E.D. updates from alfred-try | The motion switch that follows the system's setting (§1.9 steps 2 and 3), animations stopped under a window that ends (step 4), held buttons (5a), the pill under the pointer (5b), the harness that deletes a test's closed windows, the quit request that takes itself back, the rule on size: `ui/motion.py`, `ui/notch.py`, `ui/theme.py`, `tests/conftest.py`, `tests/test_motion.py`, `tests/test_pressed_buttons.py`, `tests/test_pill_pointer.py`, `tests/test_close_quits.py`, `tests/test_harness_holds_widgets.py`, six test files that got `motion_on`, `PREFERENCES.md`, the three living files; 1350 tests |
 
 Things a reader of `git log` should know:
 
@@ -3406,6 +3694,7 @@ Things a reader of `git log` should know:
 - **Timeline rows 63 to 68 are committed as `0941428`** (checked 2026-11-28 in the `alfred-base` checkout). From this check on, the timeline rows and the entries are not corrected afterwards (the owner's rule: records are append-only), so rows 64 to 68 still say "not committed"; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 69 is the `alfred-base` setup.
 - **Timeline rows 69 to 76 are committed as `07a20ad`** (checked 2026-11-28 in the `alfred-core` checkout). Rows 70 to 76 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 77 is the `alfred-core` setup.
 - **Timeline rows 77 to 82 are committed as `71c7f41`** (checked 2026-11-28 in the `alfred-try` checkout). Rows 78, 79 and 81 still say "not committed", which was true when they were written; this table and these bullets are where to look. The scratch tools those rows name under `.pytest_cache/` are ignored and are not in the commit. Rows 57 to 62 are still not in `main`; row 83 is the `alfred-try` setup.
+- **Timeline rows 83 to 90 are committed as `b9cdb7e`** (checked 2026-11-29 in the `alfred-edit` checkout). Rows 83 to 90 still say "not committed", which was true when they were written; this table and these bullets are where to look. The scratch tools those rows name under `.pytest_cache/` are ignored and are not in the commit. Rows 57 to 62 are still not in `main`; row 91 is the `alfred-edit` setup.
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -3558,6 +3847,21 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 147 | `test_ctrl_c_quits_while_no_python_code_is_running` ended with exit 2 twice when first in a process, then not in 8 runs | Not known | Nothing changed; a new open line in §3 |
 | 148 | Problems 144 and 146 fixed: the quit request takes itself back (checklist §3, the quit-request line, step 2) | As in 146 | `quit_request()` in `tests/test_close_quits.py` sends the request and then runs one turn of `app.exec()` ended by `app.exit(0)`, also when sending raises. Proof: four new tests, two seen failing first; the pair that hung passes in 0.4 seconds; three mutants of the lead each fail a named test |
 | 149 | After a collapse with the pointer where the panel was, the pill is lit with nothing pointing at it (found while building §1.9 step 5b) | The pill is shown at the panel's size, Qt sends it an enter, the window shrinks, and no leave comes until the cursor moves | Not fixed: step 5c. A probe that clears the state in `resizeEvent` when the cursor is outside mended it with motion off |
+| 150 | The cause of problem 147, found: the Ctrl+C test races the app's start | The test's timer raises SIGINT 0.1 seconds after the test starts; `run_app()` installs its handler only after the window is built, 77 to 82 ms later when idle and 88 to 105 ms beside two busy processes. A signal that comes first is a `KeyboardInterrupt` inside `NotchWindow.__init__`, and pytest ends the session with exit code 2 | Nothing changed in the tree. Shown by runs: 0 of 40 idle, 1 of 20 beside two busy loops, 20 of 20 beside twelve, 10 of 10 with a 50 ms sleep before the handler. Step 2 of the line starts the test's timer from inside the event loop |
+| 151 | Problem 149 fixed: the pill is not left lit after a collapse (checklist §1.9 step 5c) | As in 149 | The pill asks where the cursor is, on enter and at every resize, and is lit only while it is inside. Proof: 6 of 8 new test cases failed first; the lead's four mutants each fail a named test; suite 1358 with it |
+| 152 | Load runs with every core busy crashed the interpreter fourteen times (exit 139) and ran beside the other agent's tests | The interrupt landed in a Qt constructor and pytest-qt's exception hook crashed; the brief had allowed runs "under load" without a bound | The second brief forbade load runs; the other agent's results were rerun on a quiet machine. Crash reports may exist outside the repo; nobody looked |
+| 153 | A rule made wrong passed every test of step 3b-x: a stand-in that says "sample" and has no variable field got the sample wording | The table had rows for three stand-ins and not this one | One row added by the lead to the table in `tests/test_session.py`; the mutant fails it |
+| 154 | Problems 147 and 150 fixed: the Ctrl+C test no longer races the start (checklist §3, the Ctrl+C line, step 2) | As in 150 | The test's timer is started by the event loop (`QTimer.singleShot(0, ctrl_c.start)`). Proof: with a 50 ms sleep before the handler the old test fails every time (exit 2) and the new one passes every time; it still fails at the safety net when the wake timer is taken out |
+| 155 | The first form of that fix could send Ctrl+C into a later test | "Join only if started" left the start posted when `run_app()` failed before its loop; the next event loop would start the timer | `ctrl_c.cancel()` in the `finally`. Shown on a copy where `run_app()` raises once: without it the run is cut off with exit 2, with it one test fails and the rest run |
+| 156 | A window moved at the same size left the pill as it was: lit with nothing over it, or dark under the cursor (found in step 5c, by reading) | The pill is told of a resize, an enter and a leave; a move of its window is none of them | The window's `moveEvent` has the pill ask, while the pill is in sight (§1.9 step 5d). Proof: 8 of 12 new cases failed first; four mutants each fail named tests |
+| 157 | `TestARunThatNeverLoadedQt` gives an error when it is the first test selected | It hides `PyQt6.QtCore` from every import, and the autouse `motion_off` then imports `ui.motion` for the first time; in the full suite an earlier test has loaded it | Not fixed: a new open line in §3 |
+| 158 | Problem 157 fixed: the test of a run that never loaded Qt passes when selected alone (checklist §3, the harness line, step 1) | As in 157: a class's fixture is set up before the per-test ones | The fixture imports `ui.motion` (and `PyQt6.QtGui`) before it hides `PyQt6.QtCore`. Proof: 1 error before, 1 passed after; the line taken out brings the error back; all 15 tests of the file pass alone |
+| 159 | A quit posted before a `run_app()` that fails would end the app's run in a later test (`test_an_error_in_a_slot_is_logged_and_the_app_keeps_running`) | A static `QTimer.singleShot` belongs to the application and outlives the test; a failed test's frame is kept by pytest | The test makes its timers as objects and stops them in a `finally` (the Ctrl+C line, step 5). Proof on a copy: the following app run ended at about 100 ms before and lasts its 300 ms after |
+| 160 | Two passing tests leave a 3-second quit posted in the application on every run (`tests/test_close_quits.py`, `tests/test_review_fixes.py`) | The same static `singleShot`, as a safety net that is never taken back | Not fixed: steps 6a and 6b of the Ctrl+C line. Today no test runs the app for 3 seconds right after them |
+| 161 | A window that was hidden and is shown with the cursor resting on the pill has a dark pill until the pointer moves (found by the probe of §1.9 step 5f) | At `show()` the window's move arrives while the pill is not yet in sight, and the pill gets a show event and no resize; nothing asks where the cursor is | Not fixed: step 5g (the window asks at `ShowToParent`). The app never hides its window; six strict expected failures in the suite say what is wanted |
+| 162 | The cure written on step 5f, asking in the pill's `showEvent`, lit a pill that had been moved away from the cursor | A hidden window that was moved keeps its native window at the old place until `show()` is nearly done, and `mapFromGlobal` goes by the native window | Not built. Shown by the agent on a copy and rerun by the lead; the design was changed before any code was |
+| 163 | Problem 160 fixed: the two tests stop the timers they start (the Ctrl+C line, steps 6a and 6b) | As in 160 | Timers as objects, stopped in a `finally`. Proof on copies: a 4-second app run right after either test ended at about 3 seconds before and lasts its time after |
+| 164 | A SIGINT handler that does nothing passes `test_run_app_quits_on_ctrl_c_and_restores_the_previous_handler` | The app runs on to the test's own 3-second net, which quits it, and the test checks only the return value and the handlers | Not fixed: step 6d |
 
 ### Problems with tools and process
 
@@ -3668,5 +3972,15 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | A held button looks held (§1.9 step 5a) | 1335 | 9 | `test_pressed_buttons.py` |
 | The quit request takes itself back (the quit-request line, step 2) | 1339 | 4 | none (`test_close_quits.py`: 8 to 12) |
 | The pill answers the pointer (§1.9 step 5b) | 1350 | 11 | `test_pill_pointer.py` |
+| The pill is not left lit after a collapse (§1.9 step 5c) | 1358 | 8 | none (`test_pill_pointer.py`: 11 to 19) |
+| The bounce's overshoot written once (§1.9 step 2a) | 1362 | 4 | none (`test_motion.py`: 40 to 44) |
+| A broken sample named as the sample (L1 step 3b-x) | 1366 | 4 | none (`test_context_location.py`: 43 to 46; `test_session.py`: 42 to 43, the lead's row) |
+| The pill asks when its window moves (§1.9 step 5d) | 1378 | 12 | none (`test_pill_pointer.py`: 19 to 31) |
+| `main()`'s line for a sample the variable names (L1 step 3b-xii) | 1381 | 3 | none (`test_main.py`: 26 to 29) |
+| The harness answers for the cursor (§1.9 step 5e) | 1383 | 2 | none (`test_harness_holds_widgets.py`: 13 to 15) |
+| The edge of the bounce check (§1.9 step 2b) | 1385 | 2 | none (`test_motion.py`: 44 to 46) |
+| The quit request among a window's ends (§1.9 step 4b) | 1387 | 2 | none (`test_motion.py`: 46 to 48) |
+| A hidden window shown again, a probe (§1.9 step 5f) | 1391 | 4 | none (`test_pill_pointer.py`: 31 to 41 collected, 6 of them strict expected failures that are not in this column) |
+| A bounce half a pixel too long (§1.9 step 2c) | 1393 | 2 | none (`test_motion.py`: 48 to 50) |
 
 The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). The 913 tests of the `alfred-work` checkout took 12.0 seconds (14.1 for the first run of 869 in its new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.

@@ -349,14 +349,18 @@ _NO_CONTEXT = {
 def _context_folder_named(settings: Any) -> str:
     """The folder a refusal is about, by its kind. One rule for every problem.
 
-    "per-user" only when the settings say both that no variable named the folder and that it is not
-    the sample. With a variable `main()` names the variable to check, the sample is left as it was,
-    and settings that lack either answer (a stand-in) are not guessed at.
+    "per-user" or "sample" only when the settings say both that no variable named the folder and
+    which of the two it is: a broken sample is a damaged checkout, not the owner's own folder. With
+    a variable `main()` names the variable to check, also when it names the sample, and settings
+    that lack either answer (a stand-in) are not guessed at.
     """
     by_variable = getattr(settings, "context_dir_from_variable", None)
     sample = getattr(settings, "context_is_sample", None)
-    per_user = by_variable is False and sample is False
-    return "the per-user context folder" if per_user else "the context folder"
+    if by_variable is False and sample is False:
+        return "the per-user context folder"
+    if by_variable is False and sample is True:
+        return "the sample context folder"
+    return "the context folder"
 
 
 def build_session(settings: Any, store: Any) -> Session:
