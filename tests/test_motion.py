@@ -447,17 +447,20 @@ def test_when_the_system_asks_for_less_in_the_middle_of_a_lift_the_veil_is_off_t
     assert veil.fade.state() == STOPPED and not veil.isVisible()
 
 
-def test_when_the_system_asks_for_less_an_animation_the_window_does_not_know_is_at_its_end(system, notch):
+@pytest.mark.parametrize("direction, end", [(FORWARD, TO), (BACKWARD, FROM)])
+def test_when_the_system_asks_for_less_an_animation_the_window_does_not_know_is_at_its_end(
+        system, notch, direction, end):
     """Found and not named, as at the window's end: the planted one stands for those of later steps."""
     planted = QVariantAnimation(notch.copilot.cue_text)  # deep in the panel, unknown to the window
     planted.setDuration(motion.NOTICE)
     planted.setStartValue(FROM)
     planted.setEndValue(TO)
+    planted.setDirection(direction)  # before start(): one that runs backward then starts at its last moment
     planted.start()
     planted.setCurrentTime(planted.duration() // 2)
     assert planted.state() == RUNNING and TO < planted.currentValue() < FROM
     system.change(REDUCED)
-    assert planted.state() == STOPPED and planted.currentValue() == TO
+    assert planted.state() == STOPPED and planted.currentValue() == end
 
 
 def test_after_shutdown_a_change_of_the_system_does_not_reach_the_window_and_starts_nothing(

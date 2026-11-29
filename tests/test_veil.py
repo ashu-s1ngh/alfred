@@ -152,6 +152,21 @@ def test_a_parent_resized_during_a_lift_is_covered_to_its_new_size(veil, parent)
     assert parent.resized_to == parent.size()  # the parent still has its own resize
 
 
+@pytest.mark.usefixtures("motion_on")
+@pytest.mark.xfail(strict=True, reason="step 6b-iv: a parent resized while hidden has a veil of the old size")
+def test_a_parent_hidden_and_resized_during_a_lift_is_covered_to_its_new_size_when_shown_again(veil, parent):
+    veil.lift()
+    veil.fade.pause()  # held: the lift is not to end while the parent is out of sight
+    parent.hide()
+    # Out of sight with its parent, not hidden itself, and the lift not over: it comes back with the parent
+    assert not veil.isVisible() and not veil.isHidden() and veil.fade.state() != STOPPED
+
+    parent.resize(90, 70)  # the parent hears of it only when it is shown, before its children are
+    parent.show()
+    assert veil.isVisible() and veil.fade.state() != STOPPED and parent.resized_to == parent.size()
+    assert veil.geometry() == parent.rect() and colours(parent) == {COLOR.name()}
+
+
 def test_a_hidden_veil_leaves_its_parent_s_resize_alone(veil, parent):
     veil.lift()
     covered = veil.geometry()
