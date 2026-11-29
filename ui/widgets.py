@@ -81,6 +81,8 @@ class Veil(QWidget):
         self.fade.setStartValue(1.0)
         self.fade.setEndValue(0.0)
         self.fade.finished.connect(self.hide)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        parent.installEventFilter(self)
         self.hide()  # a child that was never hidden is shown with its parent
 
     def _get_alpha(self) -> float:
@@ -100,6 +102,11 @@ class Veil(QWidget):
         self.alpha = 1.0
         self.show()
         motion.start(self.fade)
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Resize and self.isVisible():
+            self.setGeometry(watched.rect())
+        return False
 
     def paintEvent(self, event):
         painter = QPainter(self)

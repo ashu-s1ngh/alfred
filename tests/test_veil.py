@@ -4,20 +4,27 @@ It is a widget of its own, on a plain parent here. With motion off a lift is ove
 An animation is stepped with `setCurrentTime`, never waited for."""
 
 import pytest
-from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QPoint
+from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QPoint, Qt
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QLabel, QWidget
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QLabel, QPushButton, QWidget
 
-from ui import motion
+from ui import motion, theme
+from ui.notch import TAB_COPILOT, TAB_DEALS, TAB_PRIVACY
 from ui.widgets import Veil
 
 RUNNING, STOPPED = QAbstractAnimation.State.Running, QAbstractAnimation.State.Stopped
 COLOR = QColor("#204060")
 
 
+class Parent(QWidget):
+    def resizeEvent(self, event):
+        self.resized_to = event.size()
+
+
 @pytest.fixture
 def parent(qtbot):
-    widget = QWidget()
+    widget = Parent()
     widget.resize(60, 40)
     inside = QLabel("under", widget)
     inside.setStyleSheet("background: #c08040; color: white")
@@ -31,6 +38,16 @@ def veil(parent):
     veil = Veil(parent, COLOR)
     parent.show()  # after the veil is made: a child that was never hidden is shown with its parent
     return veil
+
+
+@pytest.fixture
+def buttons(veil, parent) -> list:
+    """Two buttons under the veil, left and right."""
+    made = [QPushButton(text, parent) for text in ("one", "two")]
+    for button, left in zip(made, (0, 30)):
+        button.setGeometry(left, 0, 30, 40)
+        button.show()
+    return made
 
 
 def picture(parent):
@@ -88,3 +105,108 @@ def test_a_lift_during_a_lift_starts_from_opaque_again(veil, parent):
     veil.lift()
     assert veil.alpha == 1.0 and veil.fade.state() == RUNNING and veil.fade.currentTime() == 0
     assert veil.isVisible() and colours(parent) == {COLOR.name()}
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_click_under_a_lifting_veil_reaches_the_button_beneath(veil, parent, buttons):
+    clicks = []
+    buttons[1].clicked.connect(lambda: clicks.append("two"))
+    veil.lift()
+    spot = buttons[1].geometry().center()
+    assert veil.isVisible() and veil.geometry().contains(spot)
+
+    # On the window, as from the mouse: Qt finds the widget under the point
+    QTest.mouseClick(parent.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, spot)
+    assert clicks == ["two"]
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_tab_moves_the_focus_as_with_no_veil(veil, parent, buttons):
+    first, second = buttons
+    veil.lift()
+    first.setFocus()
+    taken = []
+    for _ in range(4):
+        QTest.keyClick(parent.focusWidget(), Qt.Key.Key_Tab)
+        taken.append(parent.focusWidget())
+    assert veil.isVisible() and taken == [second, first, second, first]
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_parent_resized_during_a_lift_is_covered_to_its_new_size(veil, parent):
+    veil.lift()
+    parent.resize(90, 70)
+    assert veil.geometry() == parent.rect() and colours(parent) == {COLOR.name()}
+    assert parent.resized_to == parent.size()  # the parent still has its own resize
+
+
+def test_a_hidden_veil_leaves_its_parent_s_resize_alone(veil, parent):
+    veil.lift()
+    covered = veil.geometry()
+    parent.resize(90, 70)
+    assert not veil.isVisible() and veil.geometry() == covered and parent.size().width() == 90
+
+
+# In the app: one veil over the tab area, lifted when a tab is switched in the open panel.
+
+def tab_area(notch):
+    return notch.view_expanded.tab_stack
+
+
+def open_panel(notch) -> Veil:
+    """The panel open and at its size, with nothing moving; its veil."""
+    notch.toggle_expand()
+    settle(notch)
+    return notch.view_expanded.tab_veil
+
+
+def settle(notch):
+    """The window at the size it is on its way to: only the veil is left moving."""
+    notch.anim.setCurrentTime(notch.anim.duration())
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_tab_switch_in_the_open_panel_lifts_the_veil_over_the_tab_area(notch):
+    veil = open_panel(notch)
+    notch.show_tab(TAB_DEALS)
+    settle(notch)
+    assert veil.isVisible() and veil.fade.state() == RUNNING and veil.geometry() == tab_area(notch).rect()
+    assert picture(tab_area(notch)).pixelColor(0, 0).getRgb() == theme.PANEL_RGBA
+
+    veil.fade.setCurrentTime(veil.fade.duration() // 2)
+    half_way = picture(tab_area(notch))
+    veil.fade.setCurrentTime(veil.fade.duration())
+    at_the_end = picture(tab_area(notch))
+    assert not veil.isVisible() and veil.fade.state() == STOPPED and half_way != at_the_end
+
+    motion.set_enabled(False)  # the same switch with nothing moving
+    notch.show_tab(TAB_COPILOT)
+    notch.show_tab(TAB_DEALS)
+    assert picture(tab_area(notch)) == at_the_end
+
+
+def test_with_motion_off_a_tab_switch_shows_no_veil(notch):
+    veil = open_panel(notch)
+    for tab in (TAB_DEALS, TAB_PRIVACY, TAB_COPILOT):
+        notch.show_tab(tab)
+        assert not veil.isVisible() and veil.fade.state() == STOPPED
+    assert tab_area(notch).count() == 4  # the veil is no page of the stack
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_switch_to_the_tab_already_shown_lifts_nothing(notch):
+    veil = open_panel(notch)
+    notch.show_tab(notch.current_tab())
+    assert not veil.isVisible() and veil.fade.state() == STOPPED
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_tab_chosen_while_the_notch_is_collapsed_lifts_nothing(notch):
+    veil = notch.view_expanded.tab_veil
+    notch.show_tab(TAB_DEALS)
+    assert (notch.current_state, notch.current_tab()) == ("expanded", TAB_DEALS)
+    assert not veil.isVisible() and veil.fade.state() == STOPPED
+
+
+def test_the_panel_s_fill_is_the_same_in_the_stylesheet_and_as_numbers():
+    assert theme.PANEL == "rgba(14, 14, 18, 250)" == "rgba(%d, %d, %d, %d)" % theme.PANEL_RGBA

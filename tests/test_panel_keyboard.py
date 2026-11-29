@@ -3,7 +3,7 @@ Tab goes through the controls of the open tab and brings each into view, the Pag
 a field and a dropdown keep their own keys, and Esc, Enter and the toggle shortcut work from inside it."""
 
 import pytest
-from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtCore import QAbstractAnimation, QPoint, Qt
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QScrollArea, QWidget
@@ -149,6 +149,33 @@ def test_shift_tab_goes_back_through_them(window, qapp, monkeypatch, tab, screen
     view = window.view_expanded
     assert walk(window, view.close_btn, SHIFT) == names(controls(window, tab))[::-1]
     assert window.focusWidget() in view.tab_buttons
+
+
+@pytest.mark.usefixtures("motion_on")
+@pytest.mark.parametrize("modifiers", [NONE, SHIFT], ids=["Tab", "Shift+Tab"])
+@pytest.mark.parametrize("tab", TABS, ids=TAB_TITLES)
+def test_the_walk_is_the_same_while_the_veil_lifts_over_a_capped_tab(window, qapp, monkeypatch, tab,
+                                                                     modifiers):
+    """A tab switched to and Tab pressed within the veil's 200 ms."""
+    open_on(window, qapp, monkeypatch, SHORT, (tab + 1) % len(TABS))
+    view, veil = window.view_expanded, window.view_expanded.tab_veil
+    window.show_tab(tab)
+    veil.fade.pause()  # held for the whole walk: events take real time, and the lift is not to end in them
+    settle(window, qapp)
+
+    def lifting():
+        return veil.isVisible() and veil.fade.state() == QAbstractAnimation.State.Paused
+
+    start, stops, area = view.tab_buttons[tab], controls(window, tab), shown_area(window)
+    if modifiers == SHIFT:
+        start, stops = view.close_btn, stops[::-1]
+    assert lifting() and walk(window, start, modifiers) == names(stops)
+    assert window.focusWidget() in (view.close_btn, *view.tab_buttons)  # past the tab, not on the veil
+    focus(window, start)
+    for stop in stops:
+        press(window, Qt.Key.Key_Tab, modifiers)
+        assert window.focusWidget() is stop and in_view(area, stop), names([stop])[0]
+    assert lifting()
 
 
 def test_no_part_of_a_scroll_area_is_a_focus_stop(notch):

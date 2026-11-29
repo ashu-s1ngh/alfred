@@ -3,7 +3,8 @@
 from string import Template
 
 PILL = "#0a0a0d"
-PANEL = "rgba(14, 14, 18, 250)"
+PANEL_RGBA = (14, 14, 18, 250)  # as numbers for what is painted in the panel's fill
+PANEL = "rgba(%d, %d, %d, %d)" % PANEL_RGBA
 CARD = "#141418"
 CARD_RAISED = "#1b1c22"
 INSET = "rgba(0, 0, 0, 0.4)"

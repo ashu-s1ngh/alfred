@@ -241,9 +241,9 @@ def test_run_app_quits_on_ctrl_c_and_restores_the_previous_handler(qapp, capture
         seen.append(signal.getsignal(signal.SIGINT))
         signal.raise_signal(signal.SIGINT)
 
-    # Timers the test keeps and stops, so that nothing it posted outlives it: the net's quit would end
-    # the app's run in whichever test is running one three seconds on, and a Ctrl+C left posted by a
-    # run_app() that failed before its loop would find Python's own handler.
+    # Stopped in the `finally` for the test that fails (see `once()`): the net's quit would end the
+    # app's run in whichever later test is running one three seconds on, and a Ctrl+C left posted by
+    # a run_app() that failed before its loop would find Python's own handler.
     presses = once(0, press_ctrl_c)
     net = once(3000, qapp.quit)  # safety net: never hang the suite
     try:

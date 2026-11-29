@@ -22,7 +22,7 @@ from ui import motion, theme
 from ui.bridge import SessionBridge
 from ui.formatting import money, money_short
 from ui.tabs import CopilotTab, DealsTab, NegotiationTab, PrivacyTab
-from ui.widgets import StatusDot, button, label, natural_height, row, scrolling
+from ui.widgets import StatusDot, Veil, button, label, natural_height, row, scrolling
 
 log = logging.getLogger(__name__)
 
@@ -833,6 +833,7 @@ class ExpandedView(QFrame):
         self.tab_stack = QStackedWidget()
         for page in (self.copilot_tab, self.negotiation_tab, self.deals_tab, self.privacy_tab):
             self.tab_stack.addWidget(scrolling(page))
+        self.tab_veil = Veil(self.tab_stack, QColor(*theme.PANEL_RGBA))  # a child, not a page
         self.copilot_tab.content_changed.connect(self.refresh_size)
         self.negotiation_tab.content_changed.connect(self.refresh_size)
 
@@ -913,11 +914,14 @@ class ExpandedView(QFrame):
         return footer
 
     def switch_tab(self, idx):
+        arrives = idx != self.tab_stack.currentIndex() and self.isVisible()
         self.tab_stack.setCurrentIndex(idx)
         self.tab_buttons[idx].setChecked(True)
         self.scroll_to_top()
         self.refresh_size()
         self.scroll_to_focus()
+        if arrives:  # another tab in the open panel; an opening panel is not veiled
+            self.tab_veil.lift()
 
     def scroll_to_focus(self) -> None:
         """The open tab scrolled to the control with the keyboard focus, where Qt has just put the focus

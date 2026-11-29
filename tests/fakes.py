@@ -39,8 +39,10 @@ def run_python(code, cwd, timeout=60, **env):
 
 
 def once(after_ms, slot):
-    """A started single-shot timer for `slot`, returned so that the test can stop it: `QTimer.singleShot`
-    gives nothing to take back, and what it posted would fire in a test that follows."""
+    """A started single-shot timer for `slot`, returned so that the test can stop it in a `finally`
+    (`QTimer.singleShot` gives nothing to take back). The stop is for the test that fails: a test that
+    passes drops its timers at its return, and a timer nobody holds never fires, but pytest keeps the
+    frame of a failed test and with it the timer, which would then fire in a later test."""
     from PyQt6.QtCore import QTimer  # here: this module is imported by runs that never load Qt
 
     timer = QTimer()

@@ -22,7 +22,7 @@ import ui.notch as notch_module
 from tests.fakes import run_python
 from tests.test_close_quits import OS_REQUESTS, quit_request
 from ui import motion
-from ui.notch import BASE_SIZES, PULSE_MIN_OPACITY, SHADOW_PAD, TOP_OFFSET, NotchWindow
+from ui.notch import BASE_SIZES, PULSE_MIN_OPACITY, SHADOW_PAD, TAB_DEALS, TOP_OFFSET, NotchWindow
 
 RUNNING, STOPPED = QAbstractAnimation.State.Running, QAbstractAnimation.State.Stopped
 FORWARD, BACKWARD = QAbstractAnimation.Direction.Forward, QAbstractAnimation.Direction.Backward
@@ -510,3 +510,19 @@ def test_a_window_that_ends_in_the_middle_of_a_pulse_leaves_the_dot_at_full_opac
     assert pill.pulse.state() == RUNNING and pill.dot.opacity == pytest.approx(PULSE_MIN_OPACITY)
     ENDS[end](wired_notch, qapp)
     assert pill.pulse.state() == STOPPED and pill.dot.opacity == 1.0
+
+
+@pytest.mark.xfail(strict=True, reason="§1.9 step 6e-ii, not built: shutdown() stops the fade, a stop emits "
+                   "no `finished`, and the veil stays shown as it was; the end of the window must hide it")
+@pytest.mark.usefixtures("motion_on")
+@pytest.mark.parametrize("end", ENDS)
+def test_a_window_that_ends_in_the_middle_of_a_lift_leaves_no_veil_over_the_tab(wired_notch, qapp, end):
+    veil = wired_notch.view_expanded.tab_veil
+    wired_notch.toggle_expand()
+    wired_notch.anim.setCurrentTime(wired_notch.anim.duration())  # the panel at its size, nothing moving
+    wired_notch.show_tab(TAB_DEALS)
+    veil.fade.setCurrentTime(veil.fade.duration() // 2)
+    assert veil.fade.state() == RUNNING and veil.isVisible() and 0 < veil.alpha < 1
+    ENDS[end](wired_notch, qapp)
+    # isHidden() and not isVisible(): no child of a closed window is visible, whatever is left over it.
+    assert veil.fade.state() == STOPPED and veil.isHidden()

@@ -115,8 +115,8 @@ def test_run_app_returns_when_its_window_is_closed(qapp, capture):
         next(w for w in QApplication.topLevelWidgets() if isinstance(w, ui.notch.NotchWindow)
              and w.isVisible()).close()
 
-    # Timers the test keeps and stops, so that nothing it posted outlives it: the net's quit would end
-    # the app's run in whichever test is running one three seconds on.
+    # Stopped in the `finally` for the test that fails (see `once()`): the net's quit would end the
+    # app's run in whichever later test is running one three seconds on.
     closes = once(0, close_the_notch)
     net = once(3000, lambda: (late.append(True), qapp.quit()))  # never hang the suite
     try:

@@ -56,8 +56,8 @@ def test_an_error_in_a_slot_is_logged_and_the_app_keeps_running(run_app, qapp, c
     def failing_slot():
         raise RuntimeError("slot failed")
 
-    # Timers the test keeps and stops, so that nothing it posted outlives it: after a run_app() that
-    # failed before its loop, the quit would end the app's run in a test that follows.
+    # Stopped in the `finally` for the test that fails (see `once()`): after a run_app() that failed
+    # before its loop, the quit still posted would end the app's run in a later test.
     fails, quits = once(0, failing_slot), once(100, qapp.quit)
     try:
         assert run_app() == 0
