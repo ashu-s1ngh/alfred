@@ -113,8 +113,8 @@ class CopilotTab(QWidget):
         level, directive = DEMO_LEVERAGE
         self.leverage_badge = label(level, name="LeverageBadge", tone=_leverage_tone(level))
         self.leverage_text = label(directive, name="LeverageText", wrap=True)
+        # Its width comes from its text, as the mockup's does: a width in pixels fits one font only.
         self.open_matrix_btn = button("Open Matrix →", "OpenMatrixBtn")
-        self.open_matrix_btn.setFixedWidth(110)
         text = QVBoxLayout()
         text.setSpacing(4)
         text.addLayout(row(label("LEVERAGE DETECTED", "caption"), self.leverage_badge, None))

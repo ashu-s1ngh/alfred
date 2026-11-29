@@ -40,6 +40,7 @@ Given at the start of every checkout, last on 2026-11-28 for `alfred-base`, in t
 ## 6. The three living documents
 
 - `TODO_CHECKLIST.md`, `PROJECT_JOURNAL.md` and `PROJECT_WALKTHROUGH_AND_LESSONS.md` at the repo root are kept up to date in detail with every change: decisions, trade-offs, debugging steps, lessons (2026-11-26; "keep the docs updated" said again on 2026-11-28 with each "continue").
+- **The docs are always kept updated, and that rule is kept in this file** (2026-11-28, in `alfred-core`: "keep it in prefrences to keep the docs upadted, like add this in prefrences.md"). **How it is read:** a turn that changes code, tests, plans, rules or wishes is not finished until the documents say so, in the same turn: the three living documents above, and this file whenever the owner gives or changes a rule or asks for something about the product. Agents do not write the documents; the lead does, after checking their work.
 - **History is never changed or contaminated** (2026-11-28, stated as a standing rule). **How it is read:** no rewriting of git history (no amend, rebase, reset, force-push or squash of existing commits); journals and logs are append-only, so earlier rows and entries keep their wording and a later fact is added in a new line; no scratch files, stray commits or unrelated changes mixed in. The owner did not say which history was meant; this reading was told to them.
 
 ## 7. Commits, agents, lookups, background work
@@ -70,6 +71,7 @@ Full text and build state: `TODO_CHECKLIST.md`, "Standing project decisions".
 - **Screen awareness:** decided, off until switched on, and not to be implemented yet (2026-11-27).
 - **Lint:** ruff's standard rules plus the security rules at 110 columns, no formatter, mypy standard on `core/` only (2026-11-28).
 - **The wheel** never changes a dropdown in the tabs; **a tab always opens at its top** when opened with the mouse (2026-11-28).
+- **Motion:** the app looks too static; it needs motion and UI animations that fit it (2026-11-28: "i need motion and animations like ui animations which fit our app cus it looks too static rn"). **How it is read:** short, quiet motion with a job (what changed, where it came from, that a press was felt), nothing that distracts in a call, every animation ending in today's layout, all of it off when the system asks for less motion, nothing bundled. Requested, not built: the steps are in `TODO_CHECKLIST.md` §1.9. After the survey of 2026-11-28 the reading has two corrections: a new cue is marked by a ring and its text is never faded, and a press is answered at once, not eased. The motion table is in the walkthrough ("Planned, not built: motion") and the measurements in `MOTION_SURVEY_2026-11-28.md`.
 
 The ten decisions of 2026-11-28 ("go with ur recommendations"). They were recorded in the `alfred-next` checkout, whose work is not in `main` yet, so they are repeated here from the lead's notes:
 

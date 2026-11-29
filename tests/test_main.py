@@ -290,7 +290,8 @@ def test_a_per_user_folder_that_cannot_be_listed_refuses_a_live_start_and_names_
     a_folder_the_system_will_not_list(folder, monkeypatch)  # with the owner's file in it
     live(monkeypatch)
     assert main_module.main([]) == 2  # was 0: a live session on the sample's prices
-    assert capsys.readouterr().err.splitlines() == ["ALFRED: the context folder cannot be read"]
+    # No variable to check and no window: the line itself says which folder, and never its path.
+    assert capsys.readouterr().err.splitlines() == ["ALFRED: the per-user context folder cannot be read"]
     assert wiring.calls == [] and len(wiring.closed) == 1
 
 

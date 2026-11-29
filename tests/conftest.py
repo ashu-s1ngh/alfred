@@ -60,6 +60,35 @@ def hermetic(monkeypatch, tmp_path_factory):
     assert not alive, f"threads still running after the test: {alive}"
 
 
+# The top-level widgets a test left behind, kept alive until its fixtures are torn down. pytest-qt
+# keeps weak references only and a window is one reference cycle, so a window the body has let go
+# of is garbage that Qt still sends events to. A collection that starts inside such an event (the
+# pill dot's paintEvent, an eventFilter) deletes the window under it and ends the run with exit 139.
+HELD = pytest.StashKey[list]()
+
+
+@pytest.fixture(autouse=True)
+def held_widgets(request):
+    """The list `pytest_runtest_call` fills, emptied when the test's fixtures go.
+
+    pytest-qt closes the widgets and processes their events before any fixture is torn down, so
+    what is let go of here is closed, has no event waiting, and can be collected at any moment.
+    """
+    held = request.node.stash[HELD] = []
+    yield held
+    held.clear()  # an item lives as long as the session: nothing stays behind on it
+
+
+@pytest.hookimpl(wrapper=True, trylast=True)  # innermost: before pytest-qt processes the body's events
+def pytest_runtest_call(item):
+    try:
+        return (yield)
+    finally:  # also when the body raised: a failing test must not take the run down
+        held, widgets = item.stash.get(HELD, None), sys.modules.get("PyQt6.QtWidgets")
+        if held is not None and widgets is not None:  # not a test function, or a run that never loaded Qt
+            held.extend(widgets.QApplication.topLevelWidgets())  # shown or closed; none without an app
+
+
 @pytest.fixture
 def db_path(tmp_path):
     return tmp_path / "alfred.db"
@@ -119,13 +148,17 @@ def make_notch(qtbot, capture):
     """Build NotchWindow instances that pytest-qt closes after the test."""
     from ui.notch import NotchWindow
 
+    made = []  # kept from the start: a window the body drops half way (`make_notch().privacy`) lives on
+
     def factory(**kwargs):
         window = NotchWindow(**kwargs)
+        made.append(window)
         qtbot.addWidget(window)
         window.show()
         return window
 
-    return factory
+    yield factory
+    made.clear()
 
 
 @pytest.fixture

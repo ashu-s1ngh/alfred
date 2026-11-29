@@ -337,12 +337,26 @@ class Session:
                     self._emit("error", exc)
 
 
-# Why a live session is refused, for each answer of `context_problem`. No path: it holds the account's name.
+# Why a live session is refused, for each answer of `context_problem`: what is said of the folder.
+# No path, which holds the account's name: `_context_folder_named` says which folder instead.
 _NO_CONTEXT = {
-    CONTEXT_MISSING: "the context folder was not found",
-    CONTEXT_EMPTY: "the context folder has no .md file",
-    CONTEXT_UNREADABLE: "the context folder cannot be read",
+    CONTEXT_MISSING: "was not found",
+    CONTEXT_EMPTY: "has no .md file",
+    CONTEXT_UNREADABLE: "cannot be read",
 }
+
+
+def _context_folder_named(settings: Any) -> str:
+    """The folder a refusal is about, by its kind. One rule for every problem.
+
+    "per-user" only when the settings say both that no variable named the folder and that it is not
+    the sample. With a variable `main()` names the variable to check, the sample is left as it was,
+    and settings that lack either answer (a stand-in) are not guessed at.
+    """
+    by_variable = getattr(settings, "context_dir_from_variable", None)
+    sample = getattr(settings, "context_is_sample", None)
+    per_user = by_variable is False and sample is False
+    return "the per-user context folder" if per_user else "the context folder"
 
 
 def build_session(settings: Any, store: Any) -> Session:
@@ -358,7 +372,8 @@ def build_session(settings: Any, store: Any) -> Session:
     prompt = build_system_prompt(settings.context_dir)
     problem = context_problem(settings.context_dir)
     if problem is not None:
-        raise ContextError(None, _NO_CONTEXT[problem])  # no file name: the folder gives no file
+        # No file name: the folder gives no file.
+        raise ContextError(None, f"{_context_folder_named(settings)} {_NO_CONTEXT[problem]}")
     return Session(
         store,
         audio=SoundDeviceAudioSource(chunk_seconds=settings.chunk_seconds),

@@ -200,8 +200,8 @@ def test_a_per_user_folder_that_cannot_be_read_is_the_one_in_use_and_not_the_sam
 
 
 @pytest.mark.parametrize("locked, file_named, reason", [
-    (the_folder, None, "the context folder cannot be read"),
-    (the_data_folder_above_it, None, "the context folder cannot be read"),
+    (the_folder, None, "the per-user context folder cannot be read"),  # which folder, and never its path
+    (the_data_folder_above_it, None, "the per-user context folder cannot be read"),
     (one_file_of_two, "pricing.md", "Permission denied"),
 ])
 def test_a_live_session_is_then_refused_and_does_not_run_on_the_sample(fake_store, monkeypatch, lock, locked,
@@ -211,6 +211,21 @@ def test_a_live_session_is_then_refused_and_does_not_run_on_the_sample(fake_stor
     with pytest.raises(ContextError) as caught:
         build_session(live(monkeypatch), fake_store)
     assert (caught.value.filename, caught.value.strerror) == (file_named, reason)
+    assert str(default_data_dir()) not in str(caught.value)
+
+
+@pytest.mark.parametrize("change, reason", [
+    (lambda: shutil.rmtree(per_user()), "the per-user context folder was not found"),
+    (lambda: (per_user() / "pricing.md").unlink(), "the per-user context folder has no .md file"),
+], ids=["missing", "empty"])
+def test_a_per_user_folder_that_loses_its_file_after_it_was_chosen_is_named_the_same_way(
+        fake_store, monkeypatch, change, reason):
+    write_real()
+    settings = live(monkeypatch)  # the per-user folder is the one in use, and then it changes
+    change()
+    with pytest.raises(ContextError) as caught:
+        build_session(settings, fake_store)
+    assert (caught.value.filename, caught.value.strerror) == (None, reason)  # one rule, not one case
 
 
 def the_system_will_not_list(folder, monkeypatch):
@@ -237,7 +252,7 @@ def test_a_per_user_folder_the_system_will_not_list_is_in_use_and_the_window_say
     said = (privacy.context_status.text() + " " + privacy.context_where.text()).replace("\u200b", "")
     assert privacy.context_status.property("signal") == "red"
     assert "could not be read" in said and str(per_user()) in said and "Sample" not in said
-    with pytest.raises(ContextError, match="the context folder cannot be read"):
+    with pytest.raises(ContextError, match="the per-user context folder cannot be read"):
         build_session(live(monkeypatch), FakeStore())
 
 

@@ -47,6 +47,7 @@ A desktop copilot for agency sales calls. A small always-on-top "notch" at the t
 | `.env.example` | Template listing every environment variable | New |
 | `TESTING_MANUAL.md` | A developer's manual for testing every feature: setup, what is automated by test file, what could be, what needs a person, an edge-case index, a manual run sheet; written by an agent on 2026-11-28 | Tracked since `cf2bab8`; **not yet checked against the code by anyone but its author** (checklist §5) |
 | `PREFERENCES.md` | Every preference and rule the owner has given, each with its date, and how it is read where the words left room; the product decisions, including the ten of 2026-11-28 that are in no other file of this checkout | Written 2026-11-28 by the lead at the owner's request; untracked |
+| `MOTION_SURVEY_2026-11-28.md` | The motion survey behind checklist §1.9: what changes on the screen and what moves, what each candidate costs in Qt, the motion table, the switch, what the suite waits for, the order; every claim marked run or read | Written 2026-11-28 by the frontend agent, copied from its scratch file by the lead; untracked |
 | `AUDIO_CAPTURE_REVIEW_2026-11-28.md` | `core/audio.py` read beside the sounddevice and PortAudio documentation: fifteen findings, first that neither library announces a dead microphone, so F12 needs ALFRED's own check; the callback timed; checklist §7 step 5 | Record; tracked since `1a30cce`; checked by the lead |
 | `LLM_SECURITY_PRIVACY_REVIEW_2026-11-28.md` | The model calls, the key, the database and the logs read beside OWASP's list for LLM applications, Groq's data page and the Python and SQLite documentation: fourteen findings, none high; the ten OWASP entries against ALFRED; what each log line can carry; file modes measured; checklist §7 step 7 | Record; tracked since `1a30cce`; checked by the lead |
 | `GROQ_CALLS_REVIEW_2026-11-28.md` | The two Groq calls read beside Groq's documentation: twelve findings, the retired default model first, the request arithmetic against the rate limits; checklist §7 step 4 | Record; tracked since `cf2bab8` |
@@ -1098,6 +1099,73 @@ Step 1 of the security review's main finding moved real prices out of the reposi
 
 **Changed in the seventh round (step 3b-iii):** the chooser asks the same function. `_context_dir_in_use()` takes the sample only when `context_problem()` says the per-user folder is missing or empty; a folder that could not be read stays the one in use, so the tab shows it in red and a live start is refused. One function now answers for the chooser, the loader's check, the tab and the start; there is no second listing left to disagree with it.
 
+**Changed in `alfred-core` (step 3b-viii):** the refusal says which kind of folder. With no variable and the per-user folder in use, `main()` prints `ALFRED: the per-user context folder cannot be read`; with the variable set the line and its hint are as they were; the sample's lines are unchanged for now (step 3b-x). `_context_folder_named(settings)` in `core/session.py` chooses the subject and `_NO_CONTEXT` holds only what is said of the folder, so one rule words all three reasons. Still no path in any line.
+
+### Fonts: measured before changed (2026-11-28)
+
+The owner's decision is system fonts, Inter and SF Pro preferred, nothing bundled. Before `ui/theme.py` was touched, one step measured what the change would do on the one machine there is (checklist §1.8, step 1; scripts in `.pytest_cache/fonts/`).
+
+| Question | Measured | What follows |
+| :--- | :--- | :--- |
+| Can "SF Pro" be asked for by name | No. Qt knows no such family; `.AppleSystemUIFont` is the name that reaches the system font. Unknown names reach it too, by fallback and at the price of a warning | The stack names `.AppleSystemUIFont`, not "SF Pro" |
+| Is Inter there | Not on this Mac. It stays first in the stack because the owner prefers it where it is installed | The start-up warning names it until the stacks are filtered to installed families (step 6) |
+| What draws the text today | Helvetica Neue for body text, the system font for the pill's title, Menlo for mono | The visible change is body text moving to the system font |
+| What moves | Pill content 243 to 255 pixels wide; Copilot 551 to 548 high; three tabs not at all | The panel's sizes are not at risk |
+| What breaks | One button 4 pixels too narrow, one test off by one pixel | Each is a step of its own, done before the stacks change (steps 2 and 3) |
+
+**Trade-off:** a whole step that changes nothing. It paid at once: the two things that would have broken are known and small, and the obvious way to write the stack ("SF Pro") is known not to work.
+
+**Changed in the second round (font step 2):** `OpenMatrixBtn` lost its fixed 110 pixels and takes its width from its text. The test that guards it names no font: it builds the window from the stylesheet with every size 2 pixels larger and asks that no button in view be narrower than its size hint. A second test asks that the button grow with its text, since a larger fixed number would have passed the first.
+
+### A window the test let go of: the suite's crash (2026-11-28, diagnosed, not fixed)
+
+The suite sometimes ended in a segmentation fault in its first test. The cause is in how tests hold windows, not in the app.
+
+| Question | Answer | How it is known |
+| :--- | :--- | :--- |
+| What is deleted | The whole window, 223 Python objects, with its C++ side | A collection forced inside the dot's `paintEvent` reports it |
+| Why then | The test returned and kept no reference; the window is a cycle only the collector frees, and the collector may run inside a method Qt is calling on it | With the window kept, the same forced collection frees 0 objects |
+| Can the app do it | No: `run_app()` holds the window through `app.exec()` | A kept window under threshold 1, pulsing and toggled, survives |
+| Why the first test | It is the first of 94 that leave a window behind | A census plugin |
+| The fix chosen | The harness keeps every top-level widget until the test's fixtures are torn down | The whole suite passes under forced collection with it; not built yet |
+
+**Fixed in the third round (the crash line's step 2):** `tests/conftest.py` now holds what a test lets go of. A wrapper around the test call, registered so that it is the innermost, puts every top-level widget into a list on the test item when the body ends, before pytest-qt processes the body's events; an autouse fixture empties the list when the test's fixtures go; `make_notch` keeps its own windows from the moment they are made. The proof is the whole suite passing while a collection is forced inside every paint of the dot and every event filter, and the same forced run ending in a segmentation fault with the old file. **Trade-off:** a window now lives a little longer than the test that made it, to the teardown of that test's fixtures; a test that wants to see a window die must ask after that, and the suite's four runs were about 2 seconds slower, cause not found.
+
+### Planned, not built: motion (requested 2026-11-28)
+
+The owner finds the app too static and asked for motion and UI animations that fit it. The steps are in checklist §1.9; this is the reasoning to keep.
+
+| Question | Answer | Why |
+| :--- | :--- | :--- |
+| What "fits" | Short, quiet motion with a job: what changed, where it came from, that a press was felt | ALFRED is watched sideways during a sales call; the design text says "stoic, immediate" |
+| What never moves | Text being read in a call; the end layout | A cue that slides while it is read costs the sentence; the pixel tests pin the end states |
+| What loops | Only the listening pulse | A loop is a claim on the eye, and only "the microphone is on" earns one |
+| What turns it off | One switch, which follows the system's reduce-motion setting and which tests can set | One place to honour the setting; a suite that does not wait for animations |
+| With what | Qt's own animation classes | Nothing bundled or downloaded; a Qt stylesheet has no transitions, so hover and pressed need code |
+| In what order | A survey, then the switch, then one animation a step | The survey sizes the rest; an animation added before the switch has to be opened again |
+
+**Trade-off:** the first three steps add nothing the owner can see. They are what lets each later step be one small, tested change.
+
+**Decided after the survey (checklist §1.9 step 1, `MOTION_SURVEY_2026-11-28.md`):**
+
+| Name | Value | For |
+| :--- | :--- | :--- |
+| `QUICK` | 120 ms | something small: the dot's colour |
+| `STANDARD` | 200 ms | content arriving: veils, the tab marker, the range bar |
+| `RESIZE` | 250 ms | the panel changing height (today) |
+| `OPEN` | 350 ms | opening and closing (today) |
+| `NOTICE` | 600 ms | a mark that something new is there, decaying |
+| `PULSE` | 2000 ms | the listening pulse (today) |
+| `SETTLE`, `BOUNCE`, `BREATHE` | `OutCubic`; `OutBack` 0.1; `SineCurve` | what arrives; the opening where there is room; the pulse |
+
+| Choice | Turned down | Why |
+| :--- | :--- | :--- |
+| A painted veil for every fade | `QGraphicsOpacityEffect` | Inside the panel's drop shadow the effect draws the tab displaced as soon as anything changes; the veil changes no layout and passes clicks and focus |
+| A ring marks a new cue, the text drawn at once | Fading the cue in | A fade delays the sentence the owner is about to say |
+| A pressed state, instant | Easing hover and pressed | A press must answer at once, and today nothing answers; the eased hover is a change nobody sees |
+| The range bar eases | Figures counting | Moving digits are hard to read and one label pushes its neighbour |
+| The header badge's pulse last | Building it with the rest | In the panel every frame re-blurs the shadow; an endless pulse needs that decided first |
+
 ## How the project was built
 
 The order of work is itself something to learn from. The dated detail is in `PROJECT_JOURNAL.md`; this is the shape.
@@ -1372,3 +1440,16 @@ What has never been done, and so cannot be claimed: a run on Windows, a run with
 261. **Measure the number in an old sentence before building on it.** "Qt's 50-pixel margin" had been repeated since an earlier checkout. Measured, the room was 5 to 50 pixels depending on how the focus had arrived. A test now pins the pixel where the cut starts, and the sentence is corrected where the step is ticked.
 262. **A mutant that survives is a result to report.** One mutant failed no test. The agent said so, with the reason it changes nothing here. A table of only killed mutants proves less than one that names its survivor: the reader learns where the tests stop.
 263. **A go-ahead is not an answer to a question with options.** "Go ahead if yes" covered the two tasks that had been named. It did not choose among three ways to treat a live call on demo prices, so that step stayed where it was. Carry on with what was promised, and keep the open choice visibly open.
+264. **Rules kept in the repo arrive with the clone, so a setup can begin with one word; still check the file against what was said elsewhere.** Every earlier setup began with the owner typing the four rules again. This one began with "check the preferences file" and "setup", because round 6 had put the rules in `PREFERENCES.md` and the commit carried them here. Reading it against the lead's notes showed one rule the file does not hold (end every reply by saying what comes next, as information and not as a promise): it had been said in other projects only. A rules file is as complete as the conversations it was written from, so compare, apply the wider set, and tell the owner which line is missing.
+265. **A crash that comes and goes with the garbage collector is found by turning the collector's dial, not by rerunning.** Both agents met a segmentation fault in the suite's first test and the lead met it once in three runs. Rerunning could only say "sometimes". Running that one test with `gc.set_threshold(N)` for a range of N made it crash on demand, and the same dial on a copy of the committed tree answered the question that mattered: it is older than the round. Say which tree, which N, and what was not found out.
+266. **Measure a change of look before making it.** The font step that edits nothing found that the name the decision uses ("SF Pro") is not one Qt can be asked for, that the preferred font is not installed, and that exactly one button and one test would break. Each became a small step with its test named. Without it the first font commit would have been a font change, a clipped button and a red test in one.
+267. **A stand-in that lacks an answer is not guessed at.** The new wording needed two facts from the settings. Tests pass objects that have neither. The agent said "per-user" only when both are present and exactly `False`, and wrote a test for each missing field; `not x` would have called every stand-in a per-user folder. When code reads a field that fakes may not have, decide what absence means and pin it.
+268. **Ask first whose fault a crash is: the program's or the test's.** A segmentation fault in a paint method looked like a bug in the window. The agent kept the window referenced and forced the same collection: nothing was freed and nothing crashed. The fault was a test that had let go of a window Qt was still showing. One control run, the same code with the reference kept, moved the fix from `ui/` to `tests/conftest.py` and took the urgency out of it.
+269. **A test of a rule about fonts should name no font.** The clipped button was found with a Mac's system font, and the obvious test would have patched that font in; on Windows it would have tested nothing. Making every size in the stylesheet 2 pixels larger is wider on any system. And a second test (the button grows with its text) was needed because a bigger fixed number passed the first: ask what the cheapest wrong fix is, and write the test that fails it.
+270. **A survivor can be a second right answer.** A floor of 110 pixels on the button failed no test. It also clips nothing, so the rule allows it; the mutant is listed as a survivor with that reason and the rule was not tightened to kill it. A mutant that survives is a question about the rule before it is a hole in the tests.
+271. **A wish that was never written down cannot be found; say so, and write it down the moment it is said again.** The owner asked whether there was anything about animations, sure of having asked before. No file and no note held it. The honest answer was "no record, and here is what exists", not a guess at what had been meant. One message later the wish came in plain words, and it went into the checklist, the preferences file and the walkthrough in the same turn, in the owner's words first and the reading second.
+272. **When an agent stops without a report, the tree is the report; read it, and prove it yourself.** Both agents ended in the middle of a round. One had left a whole fix and its tests, the other half a survey. The fix was recorded only after the lead had run every proof the agent would have reported: fail-first against the committed file, the forced runs, the mutants. The half survey was not read as a finding at all. What an agent meant to say is not evidence; what is in the working tree can be tested.
+273. **Prove a fix for a fault of chance by taking the chance out.** A crash that came once in three runs cannot be shown fixed by three green runs. The diagnosis had left a plugin that forces the collection at the exact moment that kills; the fix is proved by the whole suite passing under it, and the plugin is proved by the old file crashing under it. Keep the tool that makes the fault certain; it is the test of the fix.
+274. **Probe the obvious tool before a plan rests on it.** Every step of the motion plan that said "fades" meant Qt's opacity effect. Run inside the real panel, it draws the tab in the wrong place, because the panel already has an effect of its own. A plan written from what a class is for, and not from what it does here, would have met that in step 4 with three steps built on top.
+275. **Ask the one who measured where your reading is thin.** The brief gave the lead's reading of "motion that fits" and asked for its faults. Two came back: a cue that fades in breaks the rule that text being read is not moved, and "ease the press" hid that there is no pressed state at all. A rule written before the measurement is a guess; say so in the brief, and take the corrections.
+276. **Count what a design does, not what it is labelled with.** The Template's 34 `transition` classes were written down as its motion. Read line by line, it shows and hides at once; the classes have nothing to act on. A count from a search is a count of words.
