@@ -11,6 +11,7 @@ INSET = "rgba(0, 0, 0, 0.4)"
 CHROME = "rgba(0, 0, 0, 0.2)"
 FILL = "rgba(255, 255, 255, 0.06)"
 HOVER = "rgba(255, 255, 255, 0.1)"
+HOVER_RGBA = (255, 255, 255, 25)  # as numbers for what is painted in that fill: Qt reads the 0.1 as 25
 BORDER = "rgba(255, 255, 255, 0.1)"
 HAIRLINE = "rgba(255, 255, 255, 0.06)"
 

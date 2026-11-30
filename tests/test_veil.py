@@ -4,7 +4,8 @@ It is a widget of its own, on a plain parent here. With motion off a lift is ove
 An animation is stepped with `setCurrentTime`, never waited for."""
 
 import pytest
-from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QPoint, Qt
+from PyQt6 import sip
+from PyQt6.QtCore import QAbstractAnimation, QCoreApplication, QEasingCurve, QEvent, QPoint, Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QLabel, QPushButton, QWidget
@@ -14,6 +15,7 @@ from ui.notch import TAB_COPILOT, TAB_DEALS, TAB_PRIVACY
 from ui.widgets import Veil
 
 RUNNING, STOPPED = QAbstractAnimation.State.Running, QAbstractAnimation.State.Stopped
+PAUSED = QAbstractAnimation.State.Paused
 COLOR = QColor("#204060")
 
 
@@ -136,12 +138,13 @@ def test_a_click_under_a_lifting_veil_reaches_the_button_beneath(veil, parent, b
 def test_tab_moves_the_focus_as_with_no_veil(veil, parent, buttons):
     first, second = buttons
     veil.lift()
+    veil.fade.pause()  # held: the key clicks take real time, and the lift is not to end in them
     first.setFocus()
     taken = []
     for _ in range(4):
         QTest.keyClick(parent.focusWidget(), Qt.Key.Key_Tab)
         taken.append(parent.focusWidget())
-    assert veil.isVisible() and taken == [second, first, second, first]
+    assert veil.isVisible() and veil.fade.state() == PAUSED and taken == [second, first, second, first]
 
 
 @pytest.mark.usefixtures("motion_on")
@@ -153,7 +156,6 @@ def test_a_parent_resized_during_a_lift_is_covered_to_its_new_size(veil, parent)
 
 
 @pytest.mark.usefixtures("motion_on")
-@pytest.mark.xfail(strict=True, reason="step 6b-iv: a parent resized while hidden has a veil of the old size")
 def test_a_parent_hidden_and_resized_during_a_lift_is_covered_to_its_new_size_when_shown_again(veil, parent):
     veil.lift()
     veil.fade.pause()  # held: the lift is not to end while the parent is out of sight
@@ -172,6 +174,29 @@ def test_a_hidden_veil_leaves_its_parent_s_resize_alone(veil, parent):
     covered = veil.geometry()
     parent.resize(90, 70)
     assert not veil.isVisible() and veil.geometry() == covered and parent.size().width() == 90
+
+
+def later(widget):
+    widget.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)  # no event loop runs: it would wait
+
+
+@pytest.mark.usefixtures("motion_on")
+@pytest.mark.parametrize("delete", [sip.delete, later])
+def test_a_parent_deleted_during_a_lift_takes_the_veil_and_its_running_fade_and_nothing_is_raised(
+        qtbot, qtlog, delete):
+    parent = Parent()  # its own: pytest-qt closes the fixture's at teardown, and this one is gone by then
+    veil = Veil(parent, COLOR)
+    parent.show()
+    veil.lift()
+    veil.fade.setCurrentTime(veil.fade.duration() // 2)
+    fade, logged = veil.fade, len(qtlog.records)
+    assert fade.state() == RUNNING and veil.isVisible()
+
+    with qtbot.captureExceptions() as raised:  # in a slot too: Qt changes the state of a fade it destroys
+        delete(parent)
+    assert sip.isdeleted(parent) and sip.isdeleted(veil) and sip.isdeleted(fade)
+    assert raised == [] and len(qtlog.records) == logged
 
 
 # In the app: one veil over the tab area, lifted when a tab is switched in the open panel.

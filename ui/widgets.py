@@ -2,7 +2,7 @@
 
 import time
 
-from PyQt6.QtCore import QAbstractAnimation, QEvent, QObject, QPropertyAnimation, Qt, pyqtProperty
+from PyQt6.QtCore import QAbstractAnimation, QEvent, QObject, QPropertyAnimation, QRect, Qt, pyqtProperty
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton,
                              QScrollArea, QVBoxLayout, QWidget)
@@ -108,7 +108,8 @@ class Veil(QWidget):
         motion.start(self.fade)
 
     def eventFilter(self, watched, event):
-        if event.type() == QEvent.Type.Resize and self.isVisible():
+        # A parent out of sight hears of its new size as it is shown, before its children count as visible
+        if event.type() == QEvent.Type.Resize and not self.isHidden():
             self.setGeometry(watched.rect())
         return False
 
@@ -116,6 +117,44 @@ class Veil(QWidget):
         painter = QPainter(self)
         painter.setOpacity(self._alpha)
         painter.fillRect(self.rect(), self._color)
+
+
+class TabMarker(QWidget):
+    """The mark of the active tab on its way to another tab: `color` as a rounded rect of `radius` that
+    travels from one place in its parent to another. It is in sight only while it travels."""
+
+    def __init__(self, parent: QWidget, color: QColor, radius: int):
+        super().__init__(parent)
+        self._color = QColor(color)
+        self._radius = radius
+        self.travel = QPropertyAnimation(self, b"geometry", self)
+        self.travel.setDuration(motion.STANDARD)
+        self.travel.setEasingCurve(motion.SETTLE)
+        self.travel.stateChanged.connect(self._on_travel_state)  # not `finished`: a stop() emits none
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.hide()  # a child that was never hidden is shown with its parent
+
+    def _on_travel_state(self, state) -> None:
+        if state == QAbstractAnimation.State.Stopped:  # at its end or stopped on the way, as by a shutdown
+            self.hide()
+
+    def slide(self, start: QRect, end: QRect) -> None:
+        """Travel from `start` to `end`, both in the parent's coordinates. With motion off it is over, and
+        the marker hidden and at `end`, when this returns."""
+        self.travel.stop()  # a slide during a slide starts again: `motion.start()` leaves a running one alone
+        self.setGeometry(start)
+        self.travel.setStartValue(start)
+        self.travel.setEndValue(end)
+        self.lower()  # under its siblings: what they draw, a tab's title, is drawn over it
+        self.show()
+        motion.start(self.travel)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self._color)
+        painter.drawRoundedRect(self.rect(), self._radius, self._radius)
 
 
 def button(text, name=None, variant=None, checkable=False) -> QPushButton:
