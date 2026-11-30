@@ -22,7 +22,7 @@ from ui import motion, theme
 from ui.bridge import SessionBridge
 from ui.formatting import money, money_short
 from ui.tabs import CopilotTab, DealsTab, NegotiationTab, PrivacyTab
-from ui.widgets import StatusDot, Veil, button, label, natural_height, row, scrolling
+from ui.widgets import StatusDot, TabMarker, Veil, button, label, natural_height, row, scrolling
 
 log = logging.getLogger(__name__)
 
@@ -895,11 +895,19 @@ class ExpandedView(QFrame):
             self.tab_buttons.append(tab)
             bar_layout.addWidget(tab)
         self.tab_group.idClicked.connect(self.switch_tab)
+        self.tab_marker = TabMarker(bar, QColor(*theme.HOVER_RGBA), 6)  # 6: the tab rule's border-radius
+        self.tab_marker.travel.stateChanged.connect(self._on_marker_travel)  # bound: it goes with the view
 
         layout = QHBoxLayout(nav)
         layout.setContentsMargins(16, 8, 16, 8)
         layout.addWidget(bar)
         return nav
+
+    def _on_marker_travel(self, state) -> None:
+        """While the marker travels the checked tab paints no fill of its own: the marker is that fill."""
+        travelling = state != QAbstractAnimation.State.Stopped
+        for tab in self.tab_buttons:
+            theme.set_property(tab, "sliding", travelling and tab.isChecked())
 
     def build_footer(self):
         footer = QFrame()
@@ -918,7 +926,8 @@ class ExpandedView(QFrame):
         return footer
 
     def switch_tab(self, idx):
-        arrives = idx != self.tab_stack.currentIndex() and self.isVisible()
+        shown = self.tab_stack.currentIndex()
+        arrives = idx != shown and self.isVisible()
         self.tab_stack.setCurrentIndex(idx)
         self.tab_buttons[idx].setChecked(True)
         self.scroll_to_top()
@@ -926,6 +935,9 @@ class ExpandedView(QFrame):
         self.scroll_to_focus()
         if arrives:  # another tab in the open panel; an opening panel is not veiled
             self.tab_veil.lift()
+            self.tab_marker.slide(  # a marker on its way goes on from where it is: no jump
+                (self.tab_marker if self.tab_marker.isVisible() else self.tab_buttons[shown]).geometry(),
+                self.tab_buttons[idx].geometry())
 
     def scroll_to_focus(self) -> None:
         """The open tab scrolled to the control with the keyboard focus, where Qt has just put the focus

@@ -130,6 +130,7 @@ QPushButton[variant="tab"] { background-color: transparent; border: none; border
 QPushButton[variant="tab"]:hover { background-color: rgba(255, 255, 255, 0.05); color: $strong; }
 QPushButton[variant="tab"]:enabled:pressed { background-color: rgba(255, 255, 255, 0.2); color: $strong; }
 QPushButton[variant="tab"]:checked { background-color: $hover; color: $strong; font-weight: 600; }
+QPushButton[variant="tab"][sliding="true"]:checked { background-color: transparent; }
 QPushButton[variant="tab"]:checked:enabled:pressed { background-color: rgba(255, 255, 255, 0.3); }
 #CloseBtn { border-radius: 12px; padding: 0px; font-weight: 700; color: $muted; }
 #CloseBtn:hover { color: $strong; }
