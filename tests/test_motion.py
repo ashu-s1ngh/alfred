@@ -21,8 +21,11 @@ from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QApplication
 import ui.notch as notch_module
 from tests.fakes import run_python
 from tests.test_close_quits import OS_REQUESTS, quit_request
+from tests.test_tab_marker import beside_the_title, marker_and_places, sliding
 from ui import motion
-from ui.notch import BASE_SIZES, PULSE_MIN_OPACITY, SHADOW_PAD, TAB_DEALS, TOP_OFFSET, NotchWindow
+from ui.notch import (
+    BASE_SIZES, PULSE_MIN_OPACITY, SHADOW_PAD, TAB_COPILOT, TAB_DEALS, TOP_OFFSET, NotchWindow,
+)
 
 RUNNING, STOPPED = QAbstractAnimation.State.Running, QAbstractAnimation.State.Stopped
 FORWARD, BACKWARD = QAbstractAnimation.Direction.Forward, QAbstractAnimation.Direction.Backward
@@ -447,6 +450,22 @@ def test_when_the_system_asks_for_less_in_the_middle_of_a_lift_the_veil_is_off_t
     assert veil.fade.state() == STOPPED and not veil.isVisible()
 
 
+def test_when_the_system_asks_for_less_in_the_middle_of_a_slide_the_fill_is_back_on_the_new_tab(system,
+                                                                                                notch):
+    notch.toggle_expand()
+    notch.anim.setCurrentTime(notch.anim.duration())  # the panel at its size, nothing else moving
+    unchecked, checked = beside_the_title(notch, TAB_DEALS), beside_the_title(notch, TAB_COPILOT)
+    notch.show_tab(TAB_DEALS)
+    marker, places = marker_and_places(notch)
+    old, new = places[TAB_COPILOT], places[TAB_DEALS]
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    assert marker.travel.state() == RUNNING and marker.isVisible() and marker.geometry() not in (old, new)
+    assert sliding(notch) == [TAB_DEALS] and checked != unchecked
+    system.change(REDUCED)
+    assert marker.travel.state() == STOPPED and marker.isHidden() and marker.geometry() == new
+    assert sliding(notch) == [] and beside_the_title(notch, TAB_DEALS) == checked
+
+
 @pytest.mark.parametrize("direction, end", [(FORWARD, TO), (BACKWARD, FROM)])
 def test_when_the_system_asks_for_less_an_animation_the_window_does_not_know_is_at_its_end(
         system, notch, direction, end):
@@ -551,3 +570,18 @@ def test_a_window_that_ends_in_the_middle_of_a_lift_leaves_no_veil_over_the_tab(
     ENDS[end](wired_notch, qapp)
     # isHidden() and not isVisible(): no child of a closed window is visible, whatever is left over it.
     assert veil.fade.state() == STOPPED and veil.isHidden()
+
+
+@pytest.mark.usefixtures("motion_on")
+@pytest.mark.parametrize("end", ENDS)
+def test_a_window_that_ends_in_the_middle_of_a_slide_leaves_no_marker_and_no_tab_sliding(wired_notch, qapp,
+                                                                                         end):
+    wired_notch.toggle_expand()
+    wired_notch.anim.setCurrentTime(wired_notch.anim.duration())  # the panel at its size, nothing moving
+    wired_notch.show_tab(TAB_DEALS)
+    marker, _ = marker_and_places(wired_notch)
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    assert marker.travel.state() == RUNNING and marker.isVisible() and sliding(wired_notch) == [TAB_DEALS]
+    ENDS[end](wired_notch, qapp)
+    # isHidden() and not isVisible(), as for the veil: no child of a closed window is visible.
+    assert marker.travel.state() == STOPPED and marker.isHidden() and sliding(wired_notch) == []

@@ -131,7 +131,7 @@ def test_a_click_under_a_lifting_veil_reaches_the_button_beneath(veil, parent, b
 
     # On the window, as from the mouse: Qt finds the widget under the point
     QTest.mouseClick(parent.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, spot)
-    assert clicks == ["two"] and veil.isVisible() and veil.fade.state() == QAbstractAnimation.State.Paused
+    assert clicks == ["two"] and veil.isVisible() and veil.fade.state() == PAUSED
 
 
 @pytest.mark.usefixtures("motion_on")

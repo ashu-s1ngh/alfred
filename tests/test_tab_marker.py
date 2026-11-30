@@ -4,13 +4,14 @@ It is a widget of its own, on a plain parent here. With motion off a slide is ov
 An animation is stepped with `setCurrentTime`, never waited for."""
 
 import pytest
+from PyQt6 import sip
 from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QPoint, QRect, Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QPushButton, QWidget
 
-from tests.test_veil import open_panel, settle
+from tests.test_veil import later, open_panel, settle
 from ui import motion, theme
-from ui.notch import TAB_COPILOT, TAB_DEALS, TAB_PRIVACY
+from ui.notch import TAB_COPILOT, TAB_DEALS, TAB_PRIVACY, NotchWindow
 from ui.widgets import TabMarker, button
 
 RUNNING, STOPPED = QAbstractAnimation.State.Running, QAbstractAnimation.State.Stopped
@@ -106,6 +107,25 @@ def test_on_its_way_it_is_its_colour_and_the_parent_beside_it_is_the_parent_s(ma
 
 
 @pytest.mark.usefixtures("motion_on")
+@pytest.mark.parametrize("radius", [RADIUS, 0])  # 0: the corners are the marker's: the radius cuts them
+def test_on_its_way_its_corners_are_cut_by_its_radius_and_the_parent_is_seen_in_them(parent, radius):
+    under = "#607080"
+    parent.setStyleSheet("background-color: %s" % under)
+    marker = TabMarker(parent, COLOR, radius)
+    parent.show()
+    marker.slide(START, END)
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    marker.travel.pause()  # held half way
+    place = marker.geometry()
+    corners = [place.topLeft(), place.topRight(), place.bottomLeft(), place.bottomRight()]
+    assert marker.isVisible() and all(parent.rect().contains(corner) for corner in corners)
+
+    image = parent.grab().toImage()
+    assert image.pixelColor(place.center()).name() == COLOR.name() != under
+    assert {image.pixelColor(corner).name() for corner in corners} == {under if radius else COLOR.name()}
+
+
+@pytest.mark.usefixtures("motion_on")
 def test_on_its_way_it_lies_under_a_sibling_made_before_it_and_takes_no_click(parent, qtbot):
     tab = QPushButton("Brief", parent)
     tab.setStyleSheet("background: transparent; border: none; color: #ffffff")
@@ -125,6 +145,29 @@ def test_on_its_way_it_lies_under_a_sibling_made_before_it_and_takes_no_click(pa
     seen = {image.pixelColor(x, y).name() for x in across for y in down}
     assert image.pixelColor(at.topLeft()).name() == COLOR.name()  # the marker, seen through the tab
     assert seen - {COLOR.name()}  # and the tab's title, drawn over the marker
+
+    # On the window, not on the tab: Qt itself finds the widget under the point
+    qtbot.mouseClick(parent.windowHandle(), Qt.MouseButton.LeftButton, pos=at.center())
+    assert clicks == ["tab"]
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_on_its_way_it_takes_no_click_even_when_it_is_raised_over_a_sibling(parent, qtbot):
+    under = "#607080"
+    tab = QPushButton("Brief", parent)
+    tab.setStyleSheet("background-color: %s; border: none; color: #ffffff" % under)  # nothing seen through it
+    tab.setGeometry(60, 4, 80, 30)
+    clicks = []
+    tab.clicked.connect(lambda: clicks.append("tab"))
+    marker = TabMarker(parent, COLOR, RADIUS)
+    parent.show()
+    marker.slide(QRect(0, 0, 150, 40), QRect(50, 0, 150, 40))
+    marker.raise_()  # slide() put it under the tab: over it, only the attribute keeps it from a click
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    marker.travel.pause()  # held on its way, over the whole tab
+    place, at, order = marker.geometry(), tab.geometry(), parent.children()
+    assert marker.isVisible() and place.contains(at) and order.index(marker) > order.index(tab)
+    assert parent.grab().toImage().pixelColor(at.center()).name() == COLOR.name() != under  # tab covered
 
     # On the window, not on the tab: Qt itself finds the widget under the point
     qtbot.mouseClick(parent.windowHandle(), Qt.MouseButton.LeftButton, pos=at.center())
@@ -307,6 +350,27 @@ def test_with_motion_off_a_tab_switch_leaves_the_new_tab_with_its_fill(notch):
     assert beside_the_title(notch, TAB_COPILOT) != checked
 
 
+@pytest.mark.usefixtures("motion_on")
+def test_in_the_panel_the_marker_is_the_checked_fill_and_its_corners_are_cut_as_the_tab_rule_s_are(notch):
+    open_panel(notch)
+    unchecked, checked = beside_the_title(notch, TAB_DEALS), beside_the_title(notch, TAB_COPILOT)
+    notch.show_tab(TAB_DEALS)
+    settle(notch)
+    marker, places = marker_and_places(notch)
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    marker.travel.pause()  # held half way: the tab is still `sliding`, the marker is the only fill
+    place = marker.geometry()
+    inside = QPoint(place.center().x(), place.top() + 1)  # under its top edge: clear of every title
+    edge = QPoint(place.left() + 6, place.top())  # on its top edge, the first that a radius of 6 leaves whole
+    corners = [place.topLeft(), place.topRight(), place.bottomLeft(), place.bottomRight()]
+    assert marker.isVisible() and sliding(notch) == [TAB_DEALS] and place not in places
+    assert all(marker.parentWidget().rect().contains(corner) for corner in corners)
+
+    image = marker.parentWidget().grab().toImage()
+    seen = [image.pixelColor(at).name(QColor.NameFormat.HexArgb) for at in [inside, edge, *corners]]
+    assert seen == [checked] * 2 + [unchecked] * 4 and checked != unchecked  # a corner: the bar, no fill
+
+
 def test_at_the_end_of_a_slide_the_bar_is_the_picture_the_stylesheet_gives_with_no_motion(notch):
     notch.show_tab(TAB_DEALS)  # chosen while collapsed: the panel opens on it and nothing has ever slid
     settle(notch)
@@ -349,3 +413,25 @@ def test_a_second_switch_during_a_slide_starts_from_where_the_marker_is(notch, s
     marker.travel.setCurrentTime(marker.travel.duration())
     assert marker.isHidden() and marker.travel.state() == STOPPED
     assert marker.geometry() == places[second] == marker_and_places(notch)[1][second]
+
+
+@pytest.mark.usefixtures("motion_on", "capture")
+@pytest.mark.parametrize("delete", [sip.delete, later])
+def test_a_window_deleted_during_a_slide_takes_the_marker_and_its_running_travel_and_nothing_is_raised(
+        qtbot, qtlog, delete):
+    window = NotchWindow()  # its own: pytest-qt raises at teardown on a window of its own that is gone
+    window.show()
+    open_panel(window)
+    window.show_tab(TAB_DEALS)
+    marker = window.view_expanded.tab_marker
+    travel, heard = marker.travel, []
+    travel.setCurrentTime(travel.duration() // 2)
+    travel.stateChanged.connect(lambda state: heard.append((state, sliding(window))))  # after the view's
+    logged = len(qtlog.records)
+    assert travel.state() == RUNNING and marker.isVisible() and sliding(window) == [TAB_DEALS]
+
+    with qtbot.captureExceptions() as raised:  # in a slot too: Qt changes the state of a travel it destroys
+        delete(window)  # with no shutdown() before it: that stops the travel, and none is left to destroy
+    assert sip.isdeleted(window) and sip.isdeleted(marker) and sip.isdeleted(travel)
+    assert heard == [(STOPPED, [TAB_DEALS])]  # said, and the view's slot was not run: the tab is as it was
+    assert raised == [] and len(qtlog.records) == logged
