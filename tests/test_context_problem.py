@@ -223,3 +223,60 @@ def test_a_context_file_that_cannot_be_opened_refuses_a_live_start_without_a_tra
     assert capsys.readouterr().err.splitlines() == [
         "ALFRED: cannot read the context file pricing.md (Operation not permitted)"]
     assert llm.context_problem(folder) == UNREADABLE  # the word the tab has for the same folder
+
+
+# --- steps 3b-ix, 3b-xviii: a *.md name that is a link is one of the folder's files if it leads nowhere ---
+
+def link(path, target, **kwargs):
+    """A symbolic link. Skips where this account may not make one (Windows without the right)."""
+    try:
+        path.symlink_to(target, **kwargs)
+    except (OSError, NotImplementedError):
+        pytest.skip("this account cannot make a symbolic link")
+
+
+def to_nothing(folder):
+    return folder / "gone.md"
+
+
+def to_itself(folder):
+    return folder / "services.md"
+
+
+@pytest.mark.parametrize("beside", [(), ("pricing.md",)], ids=["alone", "beside a file that is read"])
+@pytest.mark.parametrize("target", [to_nothing, to_itself])
+def test_a_link_that_cannot_be_opened_is_a_file_that_cannot_be_read_and_the_loader_names_it(tmp_path, target,
+                                                                                            beside):
+    folder = folder_with(tmp_path, *beside)
+    link(folder / "services.md", target(folder))
+    assert llm.context_problem(folder) == UNREADABLE  # was "empty" alone, and no problem beside the file
+    with pytest.raises(llm.ContextError) as caught:  # was {} alone, and part of the context beside the file
+        load_context(folder)
+    assert caught.value.filename == "services.md" and str(tmp_path) not in str(caught.value)
+
+
+def test_a_link_to_a_file_is_read_as_that_file_under_the_name_of_the_link(tmp_path):
+    folder = folder_with(tmp_path)
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "elsewhere" / "prices-2026.md").write_text(REAL, encoding="utf-8")
+    link(folder / "pricing.md", tmp_path / "elsewhere" / "prices-2026.md")
+    assert llm.context_problem(folder) is None and load_context(folder) == {"pricing.md": REAL}
+
+
+def test_a_link_to_a_folder_is_no_file_as_a_sub_folder_named_like_one_is_not(tmp_path):
+    folder = one_file(tmp_path)
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "elsewhere" / "pricing.md").write_text(REAL, encoding="utf-8")
+    link(folder / "archive.md", tmp_path / "elsewhere", target_is_directory=True)
+    assert llm.context_problem(folder) is None and load_context(folder) == {"pricing.md": REAL}
+
+
+def test_a_link_to_a_pipe_is_no_file_as_a_pipe_named_like_one_is_not(tmp_path):
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("no named pipes here")  # Windows
+    folder = one_file(tmp_path)
+    os.mkfifo(tmp_path / "pipe")
+    os.mkfifo(folder / "notes.md")
+    link(folder / "services.md", tmp_path / "pipe")
+    # The listing alone is asked: were the link kept, opening it would wait for ever for a writer.
+    assert llm._context_files(folder) == [folder / "pricing.md"]

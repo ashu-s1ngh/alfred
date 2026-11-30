@@ -558,6 +558,7 @@ def test_a_window_that_ends_in_the_middle_of_a_pulse_leaves_the_dot_at_full_opac
     assert pill.pulse.state() == STOPPED and pill.dot.opacity == 1.0
     # So far the pill's own hide gives it too, for the ends that close the window. That it stays so in a
     # window shown again is shutdown()'s alone: the pulse is not wanted any more.
+    wired_notch.hide()  # shutdown() alone leaves the window on the screen, where show() would show nothing
     wired_notch.show()
     assert pill.isVisible() and pill.pulse.state() == STOPPED and pill.dot.opacity == 1.0
 

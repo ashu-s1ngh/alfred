@@ -543,12 +543,22 @@ class PrivacyTab(QWidget):
         """`folder` is the one that is read, and `from_variable` says that ALFRED_CONTEXT_DIR named it.
         `real_folder` is the per-user one, for the owner's own file: None where a file put there would
         not be read, and on an account with no home folder. `problem` is `core.llm.context_problem`'s
-        answer for `folder`: the model has nothing, which is said before anything else."""
+        answer for `folder`: the model has nothing, which is said before anything else. The folder is then
+        called the sample folder if it is the sample and no variable named it: a damaged checkout, under
+        which `real_folder` is named as it is under a sample in use."""
         restart = "ALFRED reads it the next time it is opened."  # the folder is chosen once, at start-up
         named = wrappable(folder) + ("\nSet by ALFRED_CONTEXT_DIR." if from_variable else "")
+        own_file = None  # the place for the owner's own file: said under a sample that no variable named
+        if real_folder is not None:
+            own_file = f"Put your own .md file in:\n{wrappable(real_folder)}\n{restart}"
         if problem:
             status = "ALFRED has no context to advise from."
-            where = f"{self.CONTEXT_PROBLEMS[problem]}\n{named}"
+            reason, remedy = self.CONTEXT_PROBLEMS[problem], ""
+            if is_sample and not from_variable:  # with the variable, the variable is what to check
+                reason = reason.replace("This folder", "The sample folder", 1)
+                if own_file is not None:  # the remedy: a file put there is read at the next start
+                    remedy = f"\n{own_file}"
+            where = f"{reason}\n{named}{remedy}"
         elif not is_sample:
             status = "Your context is read from:"
             where = named
@@ -559,7 +569,7 @@ class PrivacyTab(QWidget):
             elif real_folder is None:
                 where = f"Set ALFRED_CONTEXT_DIR to the folder with your own .md file. {restart}"
             else:
-                where = f"Put your own .md file in:\n{wrappable(real_folder)}\n{restart}"
+                where = own_file
         self.context_status.setText(status)
         set_property(self.context_status, "signal", "red" if problem else "amber" if is_sample else "neutral")
         self.context_where.setText(where)

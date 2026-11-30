@@ -206,6 +206,7 @@ class TestARunThatNeverLoadedQt:
     def test_it_has_nothing_to_delete_and_its_teardown_does_not_fail(self, qt_core_not_loaded):
         # The harness's teardown comes after this body: an error there is this test's.
         assert sys.modules["PyQt6.QtCore"] is None
+        assert not hasattr(sys.modules["PyQt6"], "QtCore")
 
 
 def test_a_run_that_loaded_qt_and_made_no_application_is_torn_down_without_failing(tmp_path):

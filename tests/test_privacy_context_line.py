@@ -2,7 +2,9 @@
 per-user folder as the place for the owner's own file where a file put there would be read: not when
 ALFRED_CONTEXT_DIR chose the folder, which the card then says. A path of any length is shown whole inside
 the card, the tab has the same Tab stops as before, and with no settings there is no card at all.
-A folder that gives the model nothing is said in red, with the reason, before anything else."""
+A folder that gives the model nothing is said in red, with the reason, before anything else: as the sample
+folder when it is the sample and no variable named it, which is a damaged checkout and not the owner's,
+and under it the per-user folder is named for the owner's own file as it was before the sample broke."""
 
 import os
 from pathlib import Path
@@ -11,6 +13,7 @@ import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QAbstractButton, QLabel
 
+import core.config
 import ui.notch
 from core.config import SAMPLE_CONTEXT_DIR, Settings, default_context_dir
 from tests.test_panel_fits_screen import SHORT, needed, settle, shown_area
@@ -20,11 +23,17 @@ from ui.notch import TAB_PRIVACY, TOP_OFFSET
 VARIABLE = "ALFRED_CONTEXT_DIR"
 SAMPLE_IN_USE = "Sample services and prices are in use."
 READ_FROM = "Your context is read from:"
+OWN_FILE = "Put your own .md file in:"
 NEXT_START = "ALFRED reads it the next time it is opened."
 NO_CONTEXT = "ALFRED has no context to advise from."
 REASONS = {"missing": "This folder was not found when ALFRED was opened:",
            "empty": "This folder had no .md file when ALFRED was opened:",
            "unreadable": "This folder, or a file in it, could not be read when ALFRED was opened:"}
+SAMPLE_REASONS = {  # the same three, of a sample that no variable named
+    "missing": "The sample folder was not found when ALFRED was opened:",
+    "empty": "The sample folder had no .md file when ALFRED was opened:",
+    "unreadable": "The sample folder, or a file in it, could not be read when ALFRED was opened:",
+}
 NAMES = [f"folder{n:02d}" for n in range(20)]
 LONG_PATHS = {  # plain strings of 120 characters, given to the tab itself: nothing is made or looked for
     "slashes": ("/" + "/".join(NAMES))[:120],
@@ -197,9 +206,40 @@ def test_a_sample_that_gives_the_model_nothing_is_said_in_red_and_not_as_the_sam
     window = make_notch()
     window.privacy.show_context(SAMPLE_CONTEXT_DIR, True, by_variable, "/a/per-user/folder", "empty")
     reopened(window, qapp)
-    assert lines(window) == (NO_CONTEXT, f"{REASONS['empty']}\n{SAMPLE_CONTEXT_DIR}"
-                             + (f"\nSet by {VARIABLE}." if by_variable else ""))
+    if by_variable:  # the variable is what to check: a file in the per-user folder would not be read
+        where = f"{REASONS['empty']}\n{SAMPLE_CONTEXT_DIR}\nSet by {VARIABLE}."
+    else:  # a file put in the per-user folder is read at the next start, as before the sample broke
+        where = (f"{SAMPLE_REASONS['empty']}\n{SAMPLE_CONTEXT_DIR}\n"
+                 f"{OWN_FILE}\n/a/per-user/folder\n{NEXT_START}")
+    assert lines(window) == (NO_CONTEXT, where)
     assert signal(window) == "red"
+
+
+@pytest.mark.parametrize("arrange, word", [
+    (no_such_folder, "missing"), (a_folder_with_no_markdown_file, "empty"),
+    (a_folder_this_account_may_not_read, "unreadable")], ids=lambda value: getattr(value, "__name__", None))
+def test_a_broken_sample_that_no_variable_named_is_called_the_sample_folder(
+        opened, tmp_path, monkeypatch, lock, arrange, word):
+    """As the printed refusal calls it: a damaged checkout, not a folder the owner filled. The remedy
+    follows: a file put in the per-user folder is read at the next start."""
+    folder = another(tmp_path)  # stands in for the repository's folder, which is not touched
+    monkeypatch.setattr(core.config, "SAMPLE_CONTEXT_DIR", folder)
+    arrange(folder, lock)
+    settings = reading(folder)
+    assert settings.context_is_sample is True
+    window = opened(settings)
+    assert lines(window) == (
+        NO_CONTEXT, f"{SAMPLE_REASONS[word]}\n{folder}\n{OWN_FILE}\n{default_context_dir()}\n{NEXT_START}")
+    assert signal(window) == "red" and whole(window.privacy.context_where)
+
+
+def test_a_broken_sample_ends_at_its_path_where_there_is_no_per_user_folder_to_name(make_notch, qapp):
+    """An account with no home folder: the window gives no folder, and none is made up."""
+    window = make_notch()
+    window.privacy.show_context(SAMPLE_CONTEXT_DIR, True, False, None, "missing")
+    reopened(window, qapp)
+    assert lines(window) == (NO_CONTEXT, f"{SAMPLE_REASONS['missing']}\n{SAMPLE_CONTEXT_DIR}")
+    assert signal(window) == "red" and "None" not in tab_text(window)
 
 
 def test_the_folder_is_asked_about_once_when_the_window_is_built_and_never_without_settings(
@@ -226,6 +266,8 @@ LONG_STATES = {  # what show_context() is given after the path
     "in use": lambda path: (path, False, True),
     "the place for the real file": lambda path: (SAMPLE_CONTEXT_DIR, True, False, path),
     "giving the model nothing": lambda path: (path, False, True, None, "unreadable"),
+    "the place for the real file under a broken sample": lambda path: (
+        SAMPLE_CONTEXT_DIR, True, False, path, "unreadable"),
 }
 
 
