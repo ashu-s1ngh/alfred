@@ -54,12 +54,13 @@ class Advice:
 def _context_files(folder: Path) -> list[Path]:
     """The *.md files by name. One listing, so `context_problem` and `load_context` cannot disagree.
 
-    A link that leads nowhere is one of them, so that it is found unreadable and not left out;
-    one that leads to a folder or a pipe is not, as a sub-folder or a pipe is not.
+    A link that leads nowhere is one of them, and so is a name that is listed and cannot be looked at
+    (a folder that may be listed and not entered), so that it is found unreadable and not left out;
+    a link that leads to a folder or a pipe is not, as a sub-folder or a pipe is not.
     """
     if not folder.is_dir():
         return []
-    return sorted(p for p in folder.glob("*.md") if p.is_file() or (p.is_symlink() and not p.exists()))
+    return sorted(p for p in folder.glob("*.md") if p.is_file() or not p.exists())
 
 
 class ContextError(OSError):

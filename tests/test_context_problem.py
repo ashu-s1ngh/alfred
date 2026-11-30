@@ -280,3 +280,17 @@ def test_a_link_to_a_pipe_is_no_file_as_a_pipe_named_like_one_is_not(tmp_path):
     link(folder / "services.md", tmp_path / "pipe")
     # The listing alone is asked: were the link kept, opening it would wait for ever for a writer.
     assert llm._context_files(folder) == [folder / "pricing.md"]
+
+
+# --- step 3b-xix: a *.md name that is listed and cannot be looked at is one of the folder's files ---
+
+def test_a_folder_that_is_listed_and_not_entered_is_unreadable_not_empty_and_the_loader_names_the_file(
+        tmp_path, lock):
+    folder = one_file(tmp_path)
+    lock(folder)  # skips where permissions stop nobody, and gives the folder back at the end
+    folder.chmod(0o444)  # listed again, and still not entered: the name is seen, the file is not
+    assert [p.name for p in folder.glob("*.md")] == ["pricing.md"]
+    assert llm.context_problem(folder) == UNREADABLE  # was "empty": the sample would stand in
+    with pytest.raises(llm.ContextError) as caught:  # was {}
+        load_context(folder)
+    assert caught.value.filename == "pricing.md" and str(tmp_path) not in str(caught.value)

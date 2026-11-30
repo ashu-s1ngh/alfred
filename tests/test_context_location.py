@@ -228,6 +228,24 @@ def test_a_per_user_folder_that_loses_its_file_after_it_was_chosen_is_named_the_
     assert (caught.value.filename, caught.value.strerror) == (None, reason)  # one rule, not one case
 
 
+@pytest.mark.parametrize("beside", [(), ("pricing.md",)], ids=["alone", "beside a file that is read"])
+def test_a_broken_link_in_the_per_user_folder_keeps_it_in_use_and_a_live_start_is_refused_naming_it(
+        fake_store, monkeypatch, beside):
+    per_user().mkdir(parents=True)
+    for name in beside:
+        write_real(name)
+    try:
+        (per_user() / "services.md").symlink_to(per_user() / "gone.md")
+    except (OSError, NotImplementedError):
+        pytest.skip("this account cannot make a symbolic link")
+    settings = live(monkeypatch)
+    assert settings.context_dir == per_user() and settings.context_is_sample is False  # alone too
+    with pytest.raises(ContextError) as caught:  # beside a file too: all of the context or none
+        build_session(settings, fake_store)
+    assert (caught.value.filename, caught.value.strerror) == ("services.md", "No such file or directory")
+    assert str(default_data_dir()) not in str(caught.value)
+
+
 def the_system_will_not_list(folder, monkeypatch):
     """What permissions cannot show everywhere: listing is refused, and glob() then shows nothing."""
     real_scandir, real_glob = os.scandir, Path.glob

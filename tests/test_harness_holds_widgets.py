@@ -32,13 +32,17 @@ class Looped(QWidget):
 
 
 class Asker(QObject):
-    """Says, when Qt delivers the event posted to it, whether a widget outlives a collection."""
+    """Says, when Qt delivers the event posted to it, whether a widget outlives a collection.
+
+    It keeps the widget until then: held by nothing, a collection before the harness's hook would take it.
+    """
 
     def __init__(self, widget):
         super().__init__()
-        self.widget, self.answers = weakref.ref(widget), []
+        self.kept, self.widget, self.answers = widget, weakref.ref(widget), []
 
     def customEvent(self, event):
+        self.kept = None  # let go of here, and not before: the harness alone holds it now
         gc.collect()  # safe: the event is this object's, not the widget's
         self.answers.append(self.widget() is not None)
 
@@ -94,9 +98,11 @@ def test_a_body_that_raises_has_its_widgets_held_too(qapp, request, let_go):
     """A failing test must show its failure, not take the run down at the next paint."""
     call = harness.pytest_runtest_call(request.node)
     next(call)  # the body starts
-    let_go.append(weakref.ref(Looped()))
+    widget = Looped()  # named until the hook has run: with no name, a collection before it would take it
+    let_go.append(weakref.ref(widget))
     with pytest.raises(ZeroDivisionError):
         call.throw(ZeroDivisionError())  # the body raises
+    del widget  # let go of, as the end of a body does: the harness alone holds it now
     gc.collect()
     assert let_go[-1]() is not None
 

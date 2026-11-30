@@ -242,6 +242,15 @@ def test_a_broken_sample_ends_at_its_path_where_there_is_no_per_user_folder_to_n
     assert signal(window) == "red" and "None" not in tab_text(window)
 
 
+def test_nothing_is_added_under_a_folder_that_is_not_the_sample(make_notch, qapp):
+    """By hand: the window never gives the per-user folder for a folder that is not the sample."""
+    window = make_notch()
+    window.privacy.show_context("/an/agency/folder", False, False, "/a/per-user/folder", "empty")
+    reopened(window, qapp)
+    assert lines(window) == (NO_CONTEXT, f"{REASONS['empty']}\n/an/agency/folder")
+    assert signal(window) == "red"
+
+
 def test_the_folder_is_asked_about_once_when_the_window_is_built_and_never_without_settings(
         opened, qapp, monkeypatch, tmp_path):
     asked = []

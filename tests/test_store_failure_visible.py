@@ -18,6 +18,14 @@ ADVICE = Advice(cue="Hold the price.", bullets=("Anchor first",))
 LOCKED = sqlite3.OperationalError("database is locked")
 
 
+@pytest.fixture(autouse=True)
+def locked_keeps_no_frame():
+    """`LOCKED` is one object, raised by name: its traceback would keep the frames of the last test that
+    raised it, and with them that test's window, to the end of the session."""
+    yield
+    LOCKED.__traceback__ = None
+
+
 class Events:
     def __init__(self, session):
         self.seen = []

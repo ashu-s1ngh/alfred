@@ -220,7 +220,9 @@ class NotchWindow(QWidget):
         handled = super().event(event)
         # A window shown again with the cursor resting on the pill sends it no enter. Asked here, not in
         # the pill's showEvent: a window moved while hidden is at its new place only once it is shown.
-        if event.type() == QEvent.Type.ShowToParent and self.view_collapsed.isVisible():
+        # A window restored from minimised gets a Show from the system and no ShowToParent.
+        if (event.type() in (QEvent.Type.ShowToParent, QEvent.Type.Show)
+                and self.view_collapsed.isVisible()):
             self.view_collapsed.sync_hover()
         return handled
 
