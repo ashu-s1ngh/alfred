@@ -5,11 +5,11 @@ An animation is stepped with `setCurrentTime`, never waited for."""
 
 import pytest
 from PyQt6 import sip
-from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QPoint, QRect, Qt
+from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QEvent, QObject, QPoint, QRect, Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QPushButton, QWidget
 
-from tests.test_veil import later, open_panel, settle
+from tests.test_veil import Parent, later, open_panel, settle
 from ui import motion, theme
 from ui.notch import TAB_COPILOT, TAB_DEALS, TAB_PRIVACY, NotchWindow
 from ui.widgets import TabMarker, button
@@ -88,6 +88,79 @@ def test_a_travel_stopped_half_way_leaves_it_hidden(marker):
 
     marker.travel.stop()  # as a window that shuts down does: no `finished` comes of it
     assert marker.travel.state() == STOPPED and not marker.isVisible()
+
+
+class Heard(QObject):
+    """The kinds of the events that reach `widget`, in order."""
+
+    def __init__(self, widget):
+        super().__init__(widget)
+        self.kinds = []
+        widget.installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        self.kinds.append(event.type())
+        return False
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_parent_resized_half_way_through_a_travel_stops_it_and_leaves_it_hidden(marker, parent):
+    marker.slide(START, END)
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    before, heard = parent.size(), Heard(parent)
+    assert parent.isVisible() and marker.isVisible() and marker.travel.state() == RUNNING
+
+    parent.resize(before.width() + 40, before.height())  # wider, as the bar of a panel that is opening
+    assert QEvent.Type.Resize in heard.kinds and QEvent.Type.Move not in heard.kinds  # told at once, of that
+    assert marker.travel.state() == STOPPED and marker.isHidden()
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_parent_moved_half_way_through_a_travel_leaves_it_running_where_it_is(marker, parent):
+    marker.slide(START, END)
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    on_its_way, at, size = marker.geometry(), parent.pos(), parent.size()
+    heard = Heard(parent)
+    assert parent.isVisible() and marker.isVisible() and marker.travel.state() == RUNNING
+
+    parent.move(at.x() + 40, at.y() + 30)  # as the bar is with its window: every place in it is as it was
+    assert parent.pos() != at and parent.size() == size
+    assert QEvent.Type.Move in heard.kinds and QEvent.Type.Resize not in heard.kinds  # told at once, of that
+    assert marker.travel.state() == RUNNING and marker.isVisible() and marker.geometry() == on_its_way
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_parent_resized_out_of_sight_stops_the_travel_as_it_is_shown_again(marker, parent):
+    marker.slide(START, END)
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    parent.hide()
+    before, heard = parent.size(), Heard(parent)
+    assert marker.travel.state() == RUNNING and not marker.isVisible() and not marker.isHidden()  # on its way
+
+    parent.resize(before.width() + 40, before.height())
+    assert parent.size() != before and QEvent.Type.Resize not in heard.kinds  # a hidden one is told later
+    assert marker.travel.state() == RUNNING
+
+    parent.show()
+    assert heard.kinds.index(QEvent.Type.Resize) < heard.kinds.index(QEvent.Type.Show)  # told, and first
+    assert marker.travel.state() == STOPPED and marker.isHidden()  # not back in sight, its places stale
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_the_resize_that_stops_a_travel_reaches_the_parent_s_own_resize_event_all_the_same(qtbot):
+    parent = Parent()  # the veil's: it keeps the size its own resizeEvent() was told last
+    parent.resize(200, 40)
+    qtbot.addWidget(parent)
+    marker = TabMarker(parent, COLOR, RADIUS)
+    parent.show()
+    marker.slide(START, END)
+    marker.travel.setCurrentTime(marker.travel.duration() // 2)
+    before, parent.resized_to = parent.size(), None  # what it was told as it was shown is forgotten
+    assert parent.isVisible() and marker.travel.state() == RUNNING
+
+    parent.resize(before.width() + 40, before.height())
+    assert marker.travel.state() == STOPPED  # by this resize: the marker listened to it
+    assert parent.resized_to == parent.size() != before  # and took it from nobody: the parent's own was told
 
 
 @pytest.mark.usefixtures("motion_on")
@@ -435,3 +508,47 @@ def test_a_window_deleted_during_a_slide_takes_the_marker_and_its_running_travel
     assert sip.isdeleted(window) and sip.isdeleted(marker) and sip.isdeleted(travel)
     assert heard == [(STOPPED, [TAB_DEALS])]  # said, and the view's slot was not run: the tab is as it was
     assert raised == [] and len(qtlog.records) == logged
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_switch_while_the_panel_opens_stops_the_marker_when_its_bar_grows_and_the_tab_has_its_fill(notch):
+    notch.toggle_expand()
+    notch.anim.setCurrentTime(50)  # on its way open: the bar is narrower than it will be
+    unchecked, checked = beside_the_title(notch, TAB_DEALS), beside_the_title(notch, TAB_COPILOT)
+    notch.show_tab(TAB_DEALS)
+    marker, places = marker_and_places(notch)
+    aimed = marker.travel.endValue()
+    assert marker.travel.state() == RUNNING and sliding(notch) == [TAB_DEALS] and unchecked != checked
+    assert aimed == places[TAB_DEALS] and notch.anim.state() == RUNNING  # the window is growing still
+
+    notch.anim.setCurrentTime(80)  # of the growth the switch began again, to the height of the new tab
+    assert marker_and_places(notch)[1][TAB_DEALS] != aimed  # the bar grew: the tab left the place aimed at
+    assert marker.travel.state() == STOPPED and marker.isHidden() and sliding(notch) == []
+    assert beside_the_title(notch, TAB_DEALS) == checked  # its own fill, where it is now
+
+
+def test_a_panel_collapsed_during_a_slide_and_opened_again_inside_it_opens_with_no_marker_on_its_way(notch):
+    notch.show_tab(TAB_DEALS)  # chosen while collapsed: the panel opens on it and nothing has ever slid
+    settle(notch)
+    marker, _ = marker_and_places(notch)
+    bar = marker.parentWidget()
+    reference, wide = bar.grab().toImage(), bar.width()  # the stylesheet's own picture, at the open size
+
+    notch.show_tab(TAB_COPILOT)
+    motion.set_enabled(True)  # the switch back in the same window, now with the slide
+    notch.show_tab(TAB_DEALS)
+    settle(notch)
+    marker.travel.setCurrentTime(60)
+    assert marker.isVisible() and marker.travel.state() == RUNNING and sliding(notch) == [TAB_DEALS]
+
+    notch.collapse()
+    settle(notch)
+    assert notch.current_state == "collapsed" and not marker.isVisible()
+    assert marker.travel.state() == RUNNING and not marker.isHidden()  # out of sight with the panel alone
+
+    notch.toggle_expand()
+    notch.anim.setCurrentTime(50)
+    assert notch.anim.state() == RUNNING and bar.isVisible() and bar.width() < wide  # on its way open
+    assert marker.travel.state() == STOPPED and marker.isHidden() and sliding(notch) == []
+    settle(notch)
+    assert bar.width() == wide and bar.grab().toImage() == reference

@@ -132,6 +132,7 @@ class TabMarker(QWidget):
         self.travel.setEasingCurve(motion.SETTLE)
         self.travel.stateChanged.connect(self._on_travel_state)  # not `finished`: a stop() emits none
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        parent.installEventFilter(self)
         self.hide()  # a child that was never hidden is shown with its parent
 
     def _on_travel_state(self, state) -> None:
@@ -148,6 +149,12 @@ class TabMarker(QWidget):
         self.lower()  # under its siblings: what they draw, a tab's title, is drawn over it
         self.show()
         motion.start(self.travel)
+
+    def eventFilter(self, watched, event):
+        # It gives up: the places it travels between were the parent's before the resize
+        if event.type() == QEvent.Type.Resize and self.travel.state() != QAbstractAnimation.State.Stopped:
+            self.travel.stop()
+        return False
 
     def paintEvent(self, event):
         painter = QPainter(self)

@@ -188,7 +188,7 @@ class TestAWidgetTheHarnessHolds:
 
 @pytest.fixture(scope="class")
 def qt_core_not_loaded():
-    """`sys.modules` without PyQt6.QtCore, until the test's own fixtures are gone."""
+    """`sys.modules` and the `PyQt6` package without PyQt6.QtCore, until the test's own fixtures are gone."""
     # What the harness's per-test fixtures import (`motion_off`, `cursor`) is loaded before QtCore is hidden:
     # they are set up after this fixture, and with this test selected alone nothing has loaded `ui.motion`.
     import PyQt6.QtGui  # noqa: F401
@@ -197,6 +197,8 @@ def qt_core_not_loaded():
     with pytest.MonkeyPatch.context() as patch:
         # As `hermetic` hides the optional packages: an import would fail, not load Qt a second time.
         patch.setitem(sys.modules, "PyQt6.QtCore", None)
+        # Nor is it a name of its package, in such a run: `from PyQt6 import QtCore` would take it from there.
+        patch.delattr(PyQt6, "QtCore")
         yield
 
 

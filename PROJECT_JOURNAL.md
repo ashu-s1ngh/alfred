@@ -144,6 +144,260 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 137 | 2026-11-30 | The suite run once more and the hourly routine asked for again, at the owner's word | The suite as it stands after row 136: all pass. The routine of row 134 was already there and hourly; the scheduler's list for this chat showed nothing, so a new one was made and the old one removed by its id: one routine, id `f80f41e09a7f8089bca6a61b4295ad05`, at 17 minutes past every hour | 1474 | none (not committed) |
 | 138 | 2026-11-30 | The routine deleted and the `alfred-v2-lab` chat wrapped up, at the owner's word | The hourly routine is removed by its id and nothing of this chat is running or scheduled; no promise was open; the suite run once more and the documents read against the code, nothing behind; the state handed over in one entry: what is uncommitted, what is next (the fault of problem 181 first), what waits for the owner; the origin's `main` is at `402ef30`, this checkout's `HEAD` | 1474 | none (documents only) |
 | 139 | 2026-11-30 | Checked for promises left open, at the owner's word, after the wrap-up | None was open and nothing was there to fulfil: every reply of this chat read again for something said and not done; the "Next" lists are information and were not started | 1474 | none (documents only) |
+| 140 | 2026-11-30 | New checkout set up (`alfred-v2-base`) | A fresh environment and a proven baseline; rows 131 to 139 found committed as `5393288`, the `alfred-v2-lab` chat's own, so no row numbers met (their rows above are left as written, see the entry and Appendix A); the rules read, none given or changed | 1474 | none (documents only) |
+| 141 | 2026-11-30 | Two agents started in `alfred-v2-base`, one small step each, picked by the lead, one after the other: a tab switched while the panel opens, as a test that failed (§1.9 step 7f-i, cut in two first), then the cure (step 7f-ii) | **Problem 181 is cured:** a marker whose bar is resized on its way gives up, and the tab has its own fill at once (`ui/widgets.py`, 7 lines); the test of the first case went in as a strict expected failure and lost its mark with the cure. The lead ran the cure's mutants before the step went out: two that the checklist counted on fail nothing (problem 184), and are step 7f-iii's to pin. The second case has its own step, 7f-iv | 1475 | none (not committed) |
+| 142 | 2026-11-30 | Second round in `alfred-v2-base`, one small step each, named by the owner, one after the other: the panel collapsed during a slide and opened again inside it (§1.9 step 7f-iv, tests only), then, after step 7f-iii was cut in five, the marker's own test of a parent resized on its way (step 7f-iii, tests only) | Both cases of problem 181 are held by tests, and the filter by a test of the widget alone, the only one that tells a `Resize` from a `Move` (the two panel tests pass with either). Open: four small proofs of the filter (7f-v to 7f-viii) and one assert proposed by the backend (7f-ix). No code changed | 1477 | none (not committed) |
+| 143 | 2026-11-30 | Third round in `alfred-v2-base`, one small step each, named by the owner, one after the other: a parent moved and not resized leaves the travel running (§1.9 step 7f-v, tests only), then a parent resized out of sight stops it as it is shown again (step 7f-vi, tests only) | Two of the filter's spellings that failed nothing now fail a named test each: a stop at a `Move` as well, and the condition made `self.isVisible()` (problem 184's). Found on the way: a hidden widget is told of a move or a resize only when it is shown. Open: the event let through (7f-vii), two looks of the lead's (7f-viii, 7f-ix), one proposal (7f-x). No code changed | 1479 | none (not committed) |
+| 144 | 2026-11-30 | Fourth round in `alfred-v2-base`, one small step each, named by the owner, one after the other: the resize that stops a travel still reaches the parent (§1.9 step 7f-vii, tests only), then `Heard` in the test of step 7f-iii (step 7f-x, tests only) | The last spelling of the filter that failed nothing, `return True`, now fails a named test, in both its forms; every part of the cure of problem 181 is held by a test. Found on the way: an event filter put on later is asked first, so a listener cannot show that an event got through. Open in step 7: two looks of the lead's (7f-viii, 7f-ix). No code changed | 1480 | none (not committed) |
+| 145 | 2026-11-30 | Fifth round in `alfred-v2-base`, one small step each, named by the owner, side by side: the one way past the teardown test (§3, the harness line, step 2, tests only) and what the pulse test checks for each end (§1.9 step 4c, tests only) | The run "that never loaded Qt" now has no `QtCore` on the `PyQt6` package either, so a teardown that takes it from there errors; and a window shown again after its end does not pulse, for each of the five ends, so `set_pulsing(False)` taken out of `shutdown()` fails all five where it failed one. Three small proposals are on the list (harness steps 2a and 2b, §1.9 step 4d). No code changed | 1480 | none (not committed) |
+| 146 | 2026-11-30 | The suite run once, at the owner's word | The suite as it stands after row 145: all pass, none fails, none is skipped or expected to fail | 1480 | none (not committed) |
+| 147 | 2026-11-30 | The `alfred-v2-base` chat wrapped up, at the owner's word | No promise was open and nothing of this chat is running or scheduled; the suite run once more and the documents read against the code, nothing behind; the state handed over in one entry: what is uncommitted, what is next (two one-line steps for the agents, two looks of the lead's, then step 8), what waits for the owner | 1480 | none (documents only) |
+
+## 2026-11-30 — The `alfred-v2-base` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
+
+The owner: "Okay start wrapping up the chat now. Also if there are any promises left unfulfilled, then just fulfill them real quick."
+
+- **Promises: none open, nothing to fulfil.** Every reply of this chat was read again for something said and not done. The setup (row 140) was done in its turn. In each of the five rounds (rows 141 to 145) the reply named a step for each agent and both were given out, checked and recorded in that round. The suite was run at the owner's word (row 146). The "Next" lines at the end of the replies are information and were not started, as the owner's rule has it.
+- **Nothing is running, nothing is scheduled.** Looked at this chat only: its two agents, `backend` and `frontend`, have both ended their last step and are idle; no routine was made in this chat; no command is in the background; the scratch copies and snapshots under `.pytest_cache/` are deleted (`tmp` and pytest's own `v` are left), and `.venv/tmp` and `.venv/home` are empty.
+- **Checked at the end.** The suite once more: **1480 passed, 0 failed, no expected failure**, 23.2 seconds; 44 test files. The file table of the checklist's §3 against what pytest collects, file by file: 44 files, the same count for each, sum 1480. The walkthrough's file table: the same 44 files. The count sentences (two in the checklist, one in the walkthrough) say 1480. Code: 4,044 lines in `core/`, `ui/` and `main.py`. Checklist: 193 open and 239 `[x]` lines, with the one indented line **240 done, 193 open, of 433** (55%), as at the setup: this chat's work was steps under lines that were open or done already.
+- **What this chat did (rows 140 to 146).** Set up the checkout. Five rounds, one small step for each agent in each, the steps cut by the lead first where they held two things. **Problem 181 is cured** (row 141): a marker whose bar is resized on its way gives up, 7 lines in `ui/widgets.py`, the one change to the application. Around it nine steps of tests (7f-i, 7f-iv, 7f-iii, 7f-v, 7f-vi, 7f-vii, 7f-x; rows 141 to 144), so that every part of the cure fails a named test when it is taken out; then the harness's run that never loaded Qt made whole and the pulse test made to say what it checks for each end (row 145). The suite went from 1474 to 1480; lessons 337 to 341; problems 183 to 185.
+- **Not committed, and the commit is the owner's.** On top of `5393288`: 8 files modified, none new. Code: `ui/widgets.py`. Tests: `tests/test_tab_marker.py` (28 to 34), `tests/test_motion.py`, `tests/test_harness_holds_widgets.py`. Documents: the three living files and `PREFERENCES.md` (sentences added to the motion status in section 8; no rule changed).
+- **The origin has not moved.** `git ls-remote origin main` gives `5393288`, this checkout's `HEAD`; nothing was fetched or pushed; no stash.
+- **For the next chat.** A new checkout has this work only if the owner committed and pushed it. `.venv/`, `.pytest_cache/` and the two agents do not travel. Rows 57 to 62 are still not in `main`. The habits that held here: the lead runs a step's sketch and mutants on a copy before the step goes out and writes the result on the step; an agent's message goes out only after the check of the step before has ended (problem 185); a mutant is made by a block asserted to occur once, and `TabMarker`'s `installEventFilter` and `hide()` lines are the same as `Veil`'s, so the anchor takes the line above them.
+
+### What is next, in the order the lead would take it
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §3, the harness line, step 2a: the test's body says the name is off the package (one assert) | backend |
+| 2 | §1.9 step 4d: a `hide()` before the `show()` in the pulse test (one line) | frontend |
+| 3 | §1.9 steps 7f-viii and 7f-ix: a look for a mutant each; written only if one is found | the lead |
+| 4 | The lead's decision on 6e-vi, then its test | the lead, then either |
+| 5 | §1.9 step 8 (opening and closing under the veil), to be cut before any of it goes out | the lead, then frontend |
+| 6 | Older: 5g-iii, 4a, the harness line step 4, L1 3b-xi and 3b-xiii, the Ctrl+C line 3 and 4, the pile-up line 3 and 4, the font steps 3 to 7 | as each says |
+
+### What waits for the owner
+
+- The commit and push of rows 140 to 147 (8 files).
+- A look on a real display: the veil, the marker, a tab switched while the panel opens, Reduce motion in the middle of a switch.
+- The choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1480 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: the journal and one paragraph in the checklist.
+- Not committed: 8 files modified on `5393288`, none new. Nothing is running in the background, nothing is scheduled, and both agents are idle. The next row is 148.
+
+## 2026-11-30 — The suite run once (no code changed)
+
+The owner: "Okay let's run the tests for now and keep your response to only one line." Read as: run the suite once and say the result in one line; no routine was asked for and none was made.
+
+- **The suite, once, now:** **1480 passed, 0 failed, none skipped, no expected failure**, 24.9 seconds, 44 test files, with the scratch home and `TMPDIR` inside the folder. The figure of row 145.
+- **Status:** checklist **240 done, 193 open, of 433**. Changed in this row: the journal and one paragraph in the checklist. Not committed: 8 files modified on `5393288`, none new. Nothing is running, nothing is scheduled, both agents are idle. What is next is as in row 145. The next row is 147.
+
+## 2026-11-30 — Fifth round in `alfred-v2-base`: the one way past the teardown test, and the pulse test says what it checks for each end (checklist §3 harness line step 2 and §1.9 step 4c)
+
+The owner: "Okay let's give Harnessland step 2 to backend and step 4C to frontend." Read as the harness line's step 2 (§3) and §1.9 step 4c, the two of row 144's "What is next". The same two agents, by message, side by side this time: the steps are in different files (`tests/test_harness_holds_widgets.py`, `tests/test_motion.py`). Tests only; no file under `ui/` or `core/` changed, and `tests/conftest.py` was not edited.
+
+- **Size.** Each step is a few lines in one place; nothing to cut. Step 4c left a choice open (a comment, or a second assertion), which the lead made before it went out.
+- **The lead's sketches, before anything went out (on a copy).** Harness: with `held_widgets`' teardown made `from PyQt6 import QtCore as core` and the call made without asking, `-k NeverLoadedQt` passed (the gap); with `patch.delattr(PyQt6, "QtCore")` in `qt_core_not_loaded` the good teardown passed alone, in its file and in the suite, and the broken one gave 1 error. Pulse: **the decision**, a second assertion and not the comment alone, and not "the pulse is stopped", which the loop over every animation gives for all five ends; what `set_pulsing(False)` in `shutdown()` alone gives is that the pulse is not wanted any more, so the window is shown again and must not pulse. With `wired_notch.show()` and the assert added, the five cases and the suite passed; with the `set_pulsing(False)` line out, all five ends failed (one before).
+- **Harness line step 2 (backend), done.** `qt_core_not_loaded`: `patch.delattr(PyQt6, "QtCore")` after the `setitem`, one comment ("Nor is it a name of its package, in such a run: `from PyQt6 import QtCore` would take it from there"), and the docstring names the package too. On its copy: with the line in, the broken teardown gives 1 error alone and in the file, with the line out it passes (the gap, shown once), the older broken form still errors; the good teardown passes alone, in the file (15) and in the suite. The two things the lead asked for: **the attribute is back afterwards** (throwaway tests right after the class and in a last file of the suite found `PyQt6.QtCore is sys.modules["PyQt6.QtCore"]`, also after the erroring teardown), and **nothing reads it while it is off** (a recording `__getattr__` on the package, on the copy, heard nothing with the test alone, last in its file, in the file and in the suite; under the broken teardown it heard `held_widgets`; pytest-qt keeps its own references). Each of the file's 15 tests passes when selected alone.
+- **§1.9 step 4c (frontend), done.** `test_a_window_that_ends_in_the_middle_of_a_pulse_leaves_the_dot_at_full_opacity`, name unchanged: after its old last line a two-line comment (the pill's own hide gives the full dot for the ends that close the window; that it stays so in a window shown again is `shutdown()`'s alone), then `wired_notch.show()` and the pill in sight, the pulse Stopped, the dot at 1.0. On its copy: `set_pulsing(False)` out, all five ends fail, four on the new line and the `shutdown()` end on the old one; the stop loop made to stop nothing, the five pass (not this test's to catch; 15 others fail). `tests/test_motion.py` right before `tests/test_nonblocking_stop.py`: 77 passed; after the `show()` no timer is active and no animation runs under the window. **What it found that the lead's sketch had not:** for the `shutdown()` end `show()` does nothing, the window never left, so the new line repeats the old one there; and a test that was there already, `test_after_shutdown_a_window_that_is_shown_again_does_not_pulse`, holds exactly this for that end with `hide()` then `show()` (it is the sixth that fails with the mutant). Its proposal, a `hide()` before the `show()`, is step 4d.
+- **Checked by the lead after both.** Both diffs read (3 lines and a docstring; 4 lines); no line over 110 columns; the suite on the real tree: **1480 passed, 0 failed, no expected failure**, 21.6 seconds, the count unchanged; `-k NeverLoadedQt` alone passes. On a copy with the broken teardown: the file gives 15 passed, 1 error. On a copy with `set_pulsing(False)` out of `shutdown()`: 6 failed, the five ends and the older test, 1470 passed, 4 skipped.
+- **Proposals, on the list, not started.** Harness step 2a (backend's): the test's body could also assert that the name is off the package. Harness step 2b (backend's): the `# noqa: F401` on `import PyQt6.QtGui` in the fixture is stale now that the name `PyQt6` is used; it belongs with the lint steps. §1.9 step 4d (frontend's): a `hide()` before the `show()`.
+- **Documents.** Checklist: the two steps ticked with what was done, three proposal steps new, a sentence each on the two files in the §3 table (counts unchanged: 15 and 64, total 1480), one paragraph in the head; **240 done, 193 open, of 433**. Walkthrough: the file table, lesson 341. `PREFERENCES.md`: not edited; no rule given or changed, and nothing built in the motion work changed. This journal: row 145, this entry, one row in Appendix C. No new problem.
+- **Rules kept.** Two agents, the same two, one step each on a copy under `.pytest_cache/`, deleted after; nothing outside this folder, nothing online, no Git that writes, no process list. Both have ended; the lead's checks ran after both had ended; scratch copies and the snapshot are deleted.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §3, the harness line, step 2a: the test's body says the name is off the package (one assert) | backend |
+| 2 | §1.9 step 4d: a `hide()` before the `show()` in the pulse test (one line) | frontend |
+| 3 | §1.9 steps 7f-viii and 7f-ix: a look for a mutant each | the lead |
+| 4 | The lead's decision on 6e-vi; §1.9 step 8, to be cut before any of it goes out | the lead, then frontend |
+
+Waiting for the owner, unchanged: a look on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1480 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: `tests/test_harness_holds_widgets.py`, `tests/test_motion.py`, the three living files.
+- Not committed: 8 files modified on `5393288`, none new. Nothing is running in the background, nothing is scheduled, and both agents are idle. The next row is 146.
+
+## 2026-11-30 — Fourth round in `alfred-v2-base`: the resize that stops a travel still reaches the parent, and the four neighbours show their event the same way (checklist §1.9 steps 7f-vii and 7f-x)
+
+The owner: "Okay 7F7 to backend and 7FX to frontend." Steps 7f-vii and 7f-x, the two of row 143's "What is next". The same two agents, by message, one after the other, since both change the first part of `tests/test_tab_marker.py`; the frontend's message went out after the lead's check of the backend's step had ended. Tests only; no file under `ui/` or `core/` changed.
+
+- **Size.** Step 7f-vii is one test and step 7f-x a few lines in one test; nothing to cut.
+- **The lead's sketches, before anything went out (on a copy).** 7f-vii: a `QWidget` of the test's own whose `resizeEvent` writes down the size it is told; a marker on it, `slide`, half way, the parent made 240 by 40: the travel Stopped and the parent told `(240, 40)`. Passed. Two mutants, each failed the sketch and nothing else in the suite (1 failed, 1476 passed, 4 skipped): `return True` as the filter's last line, under which the parent is told nothing at all, not even its first size; and `return True` only where the travel is stopped, under which the parent misses that one resize. **Seen on the way:** under the first mutant the class `Heard` still heard the `Resize`; a filter put on later is asked first, so it hears what the marker's filter then swallows. So `Heard` cannot be the proof of this step, and the brief said so. 7f-x: a visible plain parent made 40 wider hears `[Resize]` and nothing else.
+- **Step 7f-vii (backend), done.** `test_the_resize_that_stops_a_travel_reaches_the_parent_s_own_resize_event_all_the_same`, right after the frontend's out-of-sight test. The backend took a shorter way than the sketch, as the brief allowed: no new class; `Parent` of `tests/test_veil.py`, whose own `resizeEvent` keeps the size it was told last, with `resized_to` set to None before the resize so that a parent told nothing fails on the assert and not on a missing name. The test asserts the parent in sight and the travel Running, then, after the resize, the travel Stopped and the parent told the new size. It does not ask that the parent was told once only. Its mutants on a copy: each of the two fails this test alone, on its last assert (`None == QSize(240, 40)`), 1 failed, 1475 passed, 4 skipped. The import line gained `Parent`.
+- **Checked by the lead after 7f-vii.** The test and `Parent` read; no line over 110 columns; the suite on the real tree: 1480 passed; on a fresh copy each of the two mutants: 1 failed, this test, 1475 passed, 4 skipped.
+- **Step 7f-x (frontend), done.** `test_a_parent_resized_half_way_through_a_travel_stops_it_and_leaves_it_hidden` now makes a `Heard(parent)` before the resize and asserts a `Resize` heard and no `Move`, the form of its neighbour of step 7f-v, which the frontend chose over the exact list as less brittle. The check of the size is gone: an event heard at once already says the size changed. `Heard` stands above the test, unchanged. Its mutants on a copy, each still failing this test: `installEventFilter` out and `stop()` out, 5 failed each (this test, the out-of-sight test, the test of 7f-vii and the two panel tests); `Move` in place of `Resize`, 4 failed (this test, the moved-parent test, the out-of-sight test and the test of 7f-vii).
+- **Checked by the lead after 7f-x.** The file against the snapshot: 24 lines differ, the test and the place of `Heard`; one `class Heard`; no line over 110 columns; the suite on the real tree: **1480 passed, 0 failed, no expected failure**, 22.7 seconds; `tests/test_tab_marker.py` collects 34. On a copy with `Move` in place of `Resize`: 4 failed, the four named, 1472 passed, 4 skipped.
+- **Where the cure of problem 181 stands.** Every part of `TabMarker`'s filter is held by a named test: installed and stopping (five tests), a `Resize` and not a `Move` (four), a `Move` let be (7f-v), the travel's state and not sight (7f-vi), the event let through (7f-vii); both cases in the panel (7f-i, 7f-iv). Open in step 7: the lead's two looks, 7f-viii (a parent resized with no travel on its way) and 7f-ix (the stop at time 0 of the opening), each for a mutant first. Not seen on a real display.
+- **Documents.** Checklist: steps 7f-vii and 7f-x ticked with what was done, the §3 table (`tests/test_tab_marker.py` 34, total 1480), the two sentences with the count, one paragraph in the head; **240 done, 193 open, of 433**. Walkthrough: the count, the file table, one paragraph in the motion part, lesson 340. `PREFERENCES.md`: one sentence added to the motion status in section 8; no rule given or changed. This journal: row 144, this entry, one row in Appendix C. No new problem.
+- **Rules kept.** Two agents, the same two, one step each on a copy under `.pytest_cache/`, deleted after; nothing outside this folder, nothing online, no Git that writes, no process list. Both have ended; the lead's scratch copies and snapshots are deleted.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so. Step 7 has no step left that an agent can take cold, so the two below are from the older list, in different files, side by side.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §3, the harness line, step 2: the one way past the teardown test (tests only, small) | backend |
+| 2 | §1.9 step 4c: what the pulse test checks for each end (tests only, small) | frontend |
+| 3 | §1.9 steps 7f-viii and 7f-ix: a look for a mutant each | the lead |
+| 4 | The lead's decision on 6e-vi; §1.9 step 8, to be cut before any of it goes out | the lead, then frontend |
+
+Waiting for the owner, unchanged: a look on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1480 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: `tests/test_tab_marker.py`, the three living files, `PREFERENCES.md` (one sentence).
+- Not committed: 6 files modified on `5393288`, none new. Nothing is running in the background, nothing is scheduled, and both agents are idle. The next row is 145.
+
+## 2026-11-30 — Third round in `alfred-v2-base`: a parent moved leaves the travel running, and a parent resized out of sight stops it as it is shown (checklist §1.9 steps 7f-v and 7f-vi)
+
+The owner: "7FV is going to backend and 7F6 is going to frontend." Steps 7f-v and 7f-vi, the two of row 142's "What is next". The same two agents, by message, one after the other, since both add to the first part of `tests/test_tab_marker.py`; the frontend's message went out only after the lead's check of the backend's step had ended (problem 185). Tests only; no file under `ui/` or `core/` changed.
+
+- **Size.** Each step was one test already (the cut of row 142); nothing to cut.
+- **The lead's sketches and probe, before anything went out (on a copy).** 7f-v: `slide`, half way, `parent.move(x + 40, y + 30)`: the parent heard one `Move` at once and no `Resize`; the travel Running, the marker where it was. With the filter made to stop at a `Move` as well the sketch failed and nothing else in the suite did (1 failed, 1474 passed, 4 skipped). 7f-vi, the probe the step asked for: **a hidden plain parent is not sent its `Resize` at once**; after `hide()` and `resize()` the travel was still Running, and the resize came when the parent was shown again. So the test's shape is hide, resize, show. It passed; with the condition made `self.isVisible()` it failed, the travel Running and the marker back in sight, and nothing else in the suite did. Both results were written on the steps before they went out.
+- **Step 7f-v (backend), done.** `test_a_parent_moved_half_way_through_a_travel_leaves_it_running_where_it_is`, right after the frontend's test of 7f-iii, with a small class before it, `Heard`: the kinds of the events that reach a widget, in order. The lead had left one thing to the agent, whether the test should show the event itself; it probed and decided yes: a hidden parent that is moved changes its place and is sent no `Move` until it is shown, so the place alone could pass for the wrong reason. The test asserts the parent in sight, a `Move` heard and no `Resize`, the size as it was, then the travel Running and the marker in sight where it was. Its mutant on a copy: the condition made `in (Resize, Move)`, 1 failed, this test alone, 1473 passed, 4 skipped. The import line of the file gained `QEvent, QObject`; no existing test changed.
+- **Checked by the lead after 7f-v.** The diff read; no line over 110 columns; the suite on the real tree: 1478 passed; on a fresh copy with the same mutant: 1 failed, this test, 1473 passed, 4 skipped.
+- **Step 7f-vi (frontend), done.** `test_a_parent_resized_out_of_sight_stops_the_travel_as_it_is_shown_again`, right after the backend's test, 17 added lines. It holds each moment by name: after `hide()` the travel is Running and the marker out of sight but not hidden itself; after `resize()` the size has changed, `Heard` has no `Resize` and the travel is still Running; after `show()` the `Resize` is heard before the `Show`, the travel is Stopped and the marker hidden. Its probe: the hidden parent hears nothing at `resize()` and `Resize, Show, ShowToParent` at `show()`. Its mutant on a copy: the condition made `self.isVisible()`, 1 failed, this test alone, on its last line. Nothing differed from the brief.
+- **Checked by the lead after 7f-vi.** The diff read; no line over 110 columns; the suite on the real tree: **1479 passed, 0 failed, no expected failure**, 22.5 seconds; `tests/test_tab_marker.py` collects 33. On a copy with the condition made `self.isVisible()`: 1 failed, this test, 1474 passed, 4 skipped.
+- **Where the filter stands.** Held by a named test each: that it is installed and that it stops (three tests), that it is a `Resize` it listens to (7f-iii), that a `Move` is let be (7f-v), that it asks the travel's state and not sight (7f-vi). Not held: that it lets the event through to the parent (`return True` fails nothing; step 7f-vii).
+- **The backend's proposal, on the list as step 7f-x:** `Heard` in the frontend's test of 7f-iii, in place of its check of the size. Not started.
+- **Documents.** Checklist: steps 7f-v and 7f-vi ticked with what was done, step 7f-x new, the §3 table (`tests/test_tab_marker.py` 33, total 1479), the two sentences with the count, one paragraph in the head; **240 done, 193 open, of 433**. Walkthrough: the count, the file table, one paragraph in the motion part, lesson 339. `PREFERENCES.md`: one sentence added to the motion status in section 8; no rule given or changed. This journal: row 143, this entry, two rows in Appendix C. No new problem.
+- **Rules kept.** Two agents, the same two, one step each on a copy under `.pytest_cache/`, deleted after; nothing outside this folder, nothing online, no Git that writes, no process list. Both have ended; the lead's scratch copies and snapshots are deleted.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 7f-vii: the parent still gets its own resize event (one test) | backend |
+| 2 | §1.9 step 7f-x: `Heard` in the test of 7f-iii (a few lines) | frontend, after 7f-vii (the same test file) |
+| 3 | §1.9 steps 7f-viii and 7f-ix: the lead's look for a mutant first, each | the lead, then either |
+| 4 | The lead's decision on 6e-vi; §1.9 step 8 (to be looked at for size first) | the lead, frontend |
+
+Waiting for the owner, unchanged: a look on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1479 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: `tests/test_tab_marker.py`, the three living files, `PREFERENCES.md` (one sentence).
+- Not committed: 6 files modified on `5393288`, none new. Nothing is running in the background, nothing is scheduled, and both agents are idle. The next row is 144.
+
+## 2026-11-30 — Second round in `alfred-v2-base`: the panel collapsed during a slide and opened again, and the marker's own test of a parent resized on its way (checklist §1.9 steps 7f-iv and 7f-iii)
+
+The owner: "SF4 to backend and SF3 to frontend." Read as steps 7f-iv and 7f-iii, the two of row 141's "What is next" (said in the reply before anything went out). The same two agents, by message, one after the other, since both add to `tests/test_tab_marker.py`. Tests only; no file under `ui/` or `core/` changed.
+
+- **Cut first.** Step 7f-iii had grown to five cases in row 141, so five steps: the first case alone stayed 7f-iii (a parent resized in the middle of a travel stops it); a parent moved and not resized is 7f-v, a parent resized while hidden 7f-vi, the event let through 7f-vii, and a parent resized with no travel on its way 7f-viii, which the lead looks at first for a mutant it would catch.
+- **The lead's sketches, before anything went out (on a copy).** 7f-iv: it begins as step 7d's test does, with motion off, to have the stylesheet's own picture of the bar; then the slide at 60 ms, `collapse()` to its end, `toggle_expand()` and 50 ms. Passed with the cure; failed on the travel's state with the `stop()` taken out. Seen: the collapse does not resize the bar (526 wide before and after) and leaves the travel Running out of sight. 7f-iii: `slide`, half way, `parent.resize(240, 40)`: passed; failed with the `stop()` taken out and with `QEvent.Type.Move` in place of `Resize`. The condition made `self.isVisible()` and `return True` pass both sketches, as row 141 found; they are steps 7f-vi and 7f-vii.
+- **Step 7f-iv (backend), done.** `test_a_panel_collapsed_during_a_slide_and_opened_again_inside_it_opens_with_no_marker_on_its_way`, the last test of the file, no mark. It holds what the lead asked for beyond the sketch: after the collapse the travel is still Running and the marker out of sight but not hidden itself (so the test is about a panel opened again inside the travel, and says so if a later change makes the collapse stop it), and at 50 ms of the opening the window's animation is Running and the bar narrower than its open width. Its mutant on a copy: `stop()` out, 2 failed (this test and the test of 7f-i, on the travel's state). **What it found that the brief had wrong:** the travel is stopped by `toggle_expand()` itself, before any step of the animation: the bar is 346 by 0 at time 0 of the opening. The test asks at 50 ms only. Its proposal, one assert for that moment, is step 7f-ix.
+- **Checked by the lead after 7f-iv.** The diff read (added lines only, none over 110 columns); the suite on the real tree: 1476 passed; on a fresh copy with the `stop()` taken out: 2 failed, the two named, 1470 passed, 4 skipped.
+- **Step 7f-iii (frontend), done.** `test_a_parent_resized_half_way_through_a_travel_stops_it_and_leaves_it_hidden`, in the first part of the file, right after `test_a_travel_stopped_half_way_leaves_it_hidden`: there the travel is stopped by hand, here by the parent's resize. Asked whether the set-up shows that the resize was one, the frontend probed: a visible plain parent hears exactly one `Resize` and no `Move`, and its own size given again sends no event; so the test reads the size, makes the parent 40 wider and asserts the size changed and the parent is in sight. Its mutants on a copy: `installEventFilter` out and `stop()` out, 3 failed each (this test and the two panel tests). **`Move` in place of `Resize`: 1 failed, this test alone; both panel tests pass**, since the bar of a window that opens is moved as well as resized. So until this step the suite did not say which event the filter listens to.
+- **Checked by the lead after 7f-iii.** The diff read (12 added lines); the suite on the real tree: **1477 passed, 0 failed, no expected failure**, 22.3 seconds; `tests/test_tab_marker.py` collects 31. On a copy with the `installEventFilter` line of `TabMarker` taken out: 3 failed, the three named, 1470 passed, 4 skipped. The lead's first two tries at that mutant stopped on their own assert: the two lines after it are the same in `Veil` (the count was 2), which is what the assert is for (problem 180).
+- **One slip of the lead's, no harm (problem 185).** The message to the frontend was sent in the same block as the lead's rerun of the mutant after 7f-iv, so the frontend began while that run was still going and saw the lead's scratch copy beside its own; it said so and touched nothing. The run passed, so the step went out on a checked tree after all, but by luck of the order. A step goes out after the check before it has ended.
+- **Documents.** Checklist: steps 7f-iv and 7f-iii ticked with what was done, steps 7f-v to 7f-ix new, the §3 table (`tests/test_tab_marker.py` 31, total 1477), the two sentences with the count, one paragraph in the head; **240 done, 193 open, of 433**. Walkthrough: the count, the file table, one paragraph in the motion part, lesson 338. `PREFERENCES.md`: one sentence added to the motion status in section 8; no rule given or changed. This journal: row 142, this entry, problem 185, two rows in Appendix C.
+- **Rules kept.** Two agents, the same two, one step each on a copy under `.pytest_cache/`, deleted after; nothing outside this folder, nothing online, no Git that writes, no process list. Both have ended; the lead's scratch copies and snapshots are deleted.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 7f-v: a parent moved, not resized, leaves the travel running (one test) | backend |
+| 2 | §1.9 step 7f-vi: a parent resized while hidden (one test; the lead's probe first) | frontend, after 7f-v (the same test file) |
+| 3 | §1.9 step 7f-vii: the parent still gets its resize event; 7f-viii (the lead first); 7f-ix (one assert) | either |
+| 4 | The lead's decision on 6e-vi; §1.9 step 8 (to be looked at for size first) | the lead, frontend |
+
+Waiting for the owner, unchanged: a look on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1477 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: `tests/test_tab_marker.py`, the three living files, `PREFERENCES.md` (one sentence).
+- Not committed: 6 files modified on `5393288`, none new. Nothing is running in the background, nothing is scheduled, and both agents are idle. The next row is 143.
+
+## 2026-11-30 — First round in `alfred-v2-base`: a tab switched while the panel opens, and the marker that gives up when its bar is resized (checklist §1.9 steps 7f-i and 7f-ii)
+
+The owner: "All right fire up the two agents as usual and assign them the tasks." Read as: start the two agents of this chat, one small step each, the lead picks (the order of row 140's "What is next"). Two agents were started, `backend` and `frontend`, the only two of this chat; one after the other, since the second step takes the mark off the first step's test.
+
+- **Cut first.** Step 7f-i was two tests, so two steps: the tab switched while the window is opening stayed 7f-i; the panel collapsed during a slide and opened again inside the travel became step 7f-iv, written on the checklist to be done cold. Step 7f-ii's text was corrected before it went out: one mark comes off, not two.
+- **The lead's sketch and mutants, before anything went out (on a copy).** The sketch of 7f-i's test: `toggle_expand()`, the window's animation at 50 ms, `show_tab(TAB_DEALS)` (the marker aimed at `(224, 3, 108, 26)`), the animation at 80 ms, the Deals button then at `(252, 3, 122, 26)`. It failed on the travel's state (Running where Stopped is asked) and passed with the cure laid in; the whole suite passed with the cure (1471 passed, 4 skipped on a copy). The cure's mutants: the `stop()` taken out fails the sketch; the `Resize` check taken out fails 12 tests that were there already; **the condition made `self.isVisible()` fails nothing, and `return True` fails nothing.** The checklist's "done when" for 7f-ii had counted on the first of these two (problem 184). Both were written onto step 7f-iii as cases its widget test has to pin, and 7f-ii's "done when" was written again from what was run.
+- **Step 7f-i (backend), done.** One test at the end of `tests/test_tab_marker.py`, `test_a_switch_while_the_panel_opens_stops_the_marker_when_its_bar_grows_and_the_tab_has_its_fill`, 18 lines, marked `xfail(strict=True)` with problem 181 and step 7f-ii in the reason. The backend's own checks: without the mark it fails on the travel's state and not in its set-up; with the cure on its copy and no mark it passes (1471 passed, 4 skipped); in the tree with the mark 1474 passed, 1 expected failure. **What it found that the brief had wrong:** `show_tab()` starts the window's animation again (250 ms, to the height of the Deals tab), so the 80 ms are of that new growth and not of the opening; the numbers hold and the test's comment says it. It added two things to the set-up: the unchecked pixel is taken beside the checked one and the two must differ (so the last line cannot pass on the bar's own colour), and the window's animation must be running.
+- **Checked by the lead after 7f-i.** The diff read (one file, 18 lines added, none over 110 columns); the suite on the real tree: 1474 passed, 1 expected failure; on a fresh copy with the cure laid in and the mark off: 1471 passed, 4 skipped.
+- **Step 7f-ii (frontend), done.** `ui/widgets.py`, `TabMarker`: `parent.installEventFilter(self)` in `__init__`, and `eventFilter`, which at `QEvent.Type.Resize` with the travel not Stopped calls `travel.stop()` and returns False, with one comment ("It gives up: the places it travels between were the parent's before the resize"). 7 lines added, none changed. The stop is all it takes: `_on_travel_state` hides the marker and the view's slot hands the fill back. In `tests/test_tab_marker.py` the mark came off; no other test changed. The frontend's mutants on its copy: `stop()` out, 1 failed (the test of 7f-i); the `Resize` check out, 12 failed, all in `tests/test_tab_marker.py`; `installEventFilter` out, 1 failed (the same test). It saw nothing wrong with the cure.
+- **Checked by the lead after 7f-ii.** `git diff ui/widgets.py` is the filter and its comment; no line over 110 columns in either file; the suite on the real tree: **1475 passed, 0 failed, no expected failure**, 22.7 seconds; on a copy with the `stop()` taken out, 1 failed, the test of 7f-i, 1470 passed, 4 skipped. Code: 4,044 lines in `core/`, `ui/` and `main.py` (4,037 before).
+- **What is and is not proven.** Proven: the first case of problem 181. The second case (collapsed and opened again inside the travel) was right with this cure in the probe of row 136 and has no test in the suite yet: step 7f-iv. Not pinned by any test: that the filter asks the travel's state and not whether the marker is in sight, and that it lets the event through; step 7f-iii, which grew by those two cases and is to be cut before it goes out. Not seen on a real display.
+- **Problems.** 183: problem 181 fixed, first case. 184: a "done when" written from reasoning named a mutant that fails nothing, the third time (173, 179); the rule held, the lead ran it before the step went out.
+- **Documents.** Checklist: steps 7f-i and 7f-ii ticked with what was done, step 7f-iv new, notes on 7f-ii and 7f-iii, the §3 table (`tests/test_tab_marker.py` 29, total 1475), the two sentences with the count, one paragraph in the head; **240 done, 193 open, of 433** (steps under a line do not change it). Walkthrough: the count, the file table, the code map's line on `TabMarker`, one paragraph in the motion part, lesson 337. `PREFERENCES.md`: one sentence added to the motion status in section 8; no rule given or changed. This journal: row 141, this entry, problems 183 and 184, two rows in Appendix C.
+- **Rules kept.** Two agents, one step each, each on a copy under `.pytest_cache/` and deleted after; nothing outside this folder, nothing online, no Git that writes, no process list; both ran in the foreground and have ended. The scratch copies of the lead are deleted too.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 7f-iv: the panel collapsed during a slide and opened again inside it (one test) | backend |
+| 2 | §1.9 step 7f-iii, its first part after the lead cuts it: a parent resized in the middle of a travel stops it (the widget's own test) | frontend, after 7f-iv (the same test file) |
+| 3 | The rest of 7f-iii: resized out of sight, the event let through, moved and not resized | either |
+| 4 | The lead's decision on 6e-vi; §1.9 step 8 (to be looked at for size first) | the lead, frontend |
+
+Waiting for the owner, unchanged: a look on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1475 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433**.
+- Changed in this row: `ui/widgets.py`, `tests/test_tab_marker.py`, the three living files, `PREFERENCES.md` (one sentence).
+- Not committed: 6 files modified on `5393288`, none new. Nothing is running in the background, nothing is scheduled, and both agents are idle. The next row is 142.
+
+## 2026-11-30 — New checkout set up (`alfred-v2-base`); the `alfred-v2-lab` rounds are in `main` (no code changed)
+
+A setup session in a fresh checkout, `alfred-v2-base` (origin `ashu-s1ngh/alfred_v2`), `main` at `5393288`, clean working tree. No code file was edited. The owner sent one message: "All right let's go to the preferences.markdown file and you will find some rules there that we are going to follow as a habit kind of thing for this chat. Based on that, whatever is written inside of it, set up the environment."
+
+- **The rules were read.** `PREFERENCES.md` (96 lines, eight sections) was read whole and applies here as written, as the habit of this chat. No rule was given or changed, so the file was not edited.
+- **What the new commit contains.** `5393288` (`git show --stat`: 7 files, 428 lines added, 19 removed) is timeline rows 131 to 139: `tests/test_motion.py`, `tests/test_tab_marker.py`, `tests/test_veil.py`, the three living files, `PREFERENCES.md`. They are the seven files the wrap-up entry below names; no file under `ui/` or `core/`. `git ls-remote origin main` gives `5393288`; there is no other branch and no stash; 25 commits in all.
+- **Rows above are left as written.** Rows 131 to 139 keep "not committed", which was true when they were written. The commit is recorded in row 140, this entry, a new row and a new bullet in Appendix A, and a new paragraph in the checklist.
+- **What did not travel**, as the wrap-up said: `.venv/`, `.pytest_cache/` and the two agents of `alfred-v2-lab`. No agent exists in this chat, and no routine.
+- **`main` still lacks rows 57 to 62.** Checked here against the code: `DEFAULT_LLM_MODEL` (`core/config.py` line 25) is still `llama-3.3-70b-versatile`, there is no `tests/test_accessible_names.py` and no `QT_WINDOW_REVIEW_2026-11-28.md`. This row is 140; 57 to 62 stay free.
+- **Read against the code.** 44 test files; 4,037 lines in `core/`, `ui/` and `main.py`, the figures of row 138. Dependency files unchanged; `requirements-dev.txt` was installed, the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root, made from `/opt/homebrew/bin/python3` called by its path, nothing listed to find it (`pip --no-cache-dir`, `PIP_CONFIG_FILE=/dev/null`, no `uv`): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the versions of the earlier checkouts. `.venv` is 266 MB and ignored. For every pip call, the one that reads the versions too, `TMPDIR` was `.venv/tmp` and `HOME` was `.venv/home`, a scratch home inside the repo; both are empty afterwards and kept.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` with the same scratch home, run once: **1474 passed, 0 failed, no expected failure**, offline, 23.4 seconds. It matches row 138.
+- **Rules kept.** Nothing outside this folder was read, listed or written by the lead, and no other chat was looked at. No agent was started, nothing was looked up online (the install fetched the packages, and the origin was asked which commit it is at), nothing was committed, nothing is left running (the install and the suite ran in the foreground and have ended).
+- **Checklist totals recounted.** 193 open and 239 `[x]` lines, which with the one indented line is 240: **240 done, 193 open, of 433** (55%), the figures of row 139, now the committed ones.
+- **The walkthrough.** Its run command and counts (1474, no expected failure, 44 files) agree with the tree; nothing was added, no new lesson.
+- **How the reply is read.** One short sentence, as section 4 has it and as the last setups did: the result, and the next step by its number.
+
+### What is next
+
+The order of the `alfred-v2-lab` wrap-up below still stands; information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 7f-i: the two cases of problem 181 as tests that fail today (tests only) | backend |
+| 2 | §1.9 step 7f-ii: the cure, the marker gives up when its bar is resized on its way (after 7f-i) | frontend |
+| 3 | §1.9 step 7f-iii: the same on a plain parent (one widget test) | either |
+| 4 | The lead's decision on 6e-vi; §1.9 step 8 (to be looked at for size first) | the lead, frontend |
+
+Waiting for the owner, unchanged: a look on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1474 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Changed in this row: the journal (this row and entry, Appendix A) and one paragraph in the checklist. No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and no agent exists in this chat. The next row is 141.
 
 ## 2026-11-30 — Checked for promises left open, after the wrap-up: none (documents only)
 
@@ -5072,6 +5326,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `1b53258` | 2026-11-30 02:34 | 2026-11-29 13:04 | `4d7e484` | Sync A.L.F.R.E.D. updates from alfred-v2-main | The first two rows of that chat: its setup, the test of less motion asked while an animation runs backward (§1.9 step 6e-v) and the test that found a parent resized out of sight under a veil of its old size, kept as one expected failure (6b-i): `tests/test_motion.py`, `tests/test_veil.py`, `PREFERENCES.md`, the three living files; 1437 tests and 1 expected failure |
 | `a39ee8c` | 2026-11-30 17:02 | 2026-11-30 03:32 | `1b53258` | Sync A.L.F.R.E.D. updates from alfred-v2-main | The veil follows a parent resized out of sight (§1.9 step 6b-iv) and a parent deleted in the middle of a lift raises nothing (6e-iv), the Tab test holds its fade (6b-iii), step 7 cut in seven and the tab marker itself, used nowhere yet (7a, 7a-ii), its fill in the theme as numbers (7b): `ui/widgets.py`, `ui/theme.py`, `tests/test_veil.py`, the new `tests/test_tab_marker.py`, `PREFERENCES.md`, the three living files; 1448 tests |
 | `402ef30` | 2026-11-30 18:14 | 2026-11-30 04:44 | `a39ee8c` | Sync A.L.F.R.E.D. updates from alfred-v2-next | The mark of the active tab wired and whole (§1.9 step 7): the rule that switches a sliding tab's own fill off (7b-i) and a press that still wins (7b-ii), the marker's picture and its place under its siblings (7a-i, 7a-iii), the slide on a tab switch in the open panel (7c), the checked fill given to the marker while it travels (7c-i), the end of a slide as the stylesheet's own picture (7d), a second switch that goes on from where the marker is (7e), the rule never out of this folder: `ui/notch.py`, `ui/theme.py`, `tests/test_tab_marker.py`, `PREFERENCES.md`, the three living files; 1462 tests |
+| `5393288` | 2026-11-30 23:23 | 2026-11-30 09:53 | `402ef30` | Sync A.L.F.R.E.D. updates from alfred-v2-lab | The last proofs of the tab marker (§1.9 step 7), tests only: less motion asked in the middle of a slide (7e-i), a window deleted in the middle of one (7e-ii) and ended by each of the five ends (7e-iii), the marker's round corners (7a-iv), no click taken even on top (7a-v), its radius in the panel (7a-vi), one word in the veil's tests (6b-v); the probe that found a marker aimed while its bar is resized (7f, problem 181, cure decided and not built); the rule that replies are short: `tests/test_motion.py`, `tests/test_tab_marker.py`, `tests/test_veil.py`, `PREFERENCES.md`, the three living files; 1474 tests |
 
 Things a reader of `git log` should know:
 
@@ -5096,6 +5351,7 @@ Things a reader of `git log` should know:
 - **Timeline rows 107 to 114 are committed as `4d7e484`** (checked 2026-11-29 in the `alfred-v2-main` checkout). Rows 108 to 114 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 115 is the `alfred-v2-main` setup.
 - **Timeline rows 115 to 122 are committed, in two commits** (checked 2026-11-30 in the `alfred-v2-next` checkout): rows 115 and 116 as `1b53258`, made in the middle of the `alfred-v2-main` chat, and rows 117 to 122 as `a39ee8c`. Rows 116 to 122 still say "not committed", which was true when they were written; this table and these bullets are where to look. The `1b53258` that row 122 saw at the origin and could not name is that first commit, the same chat's own. Rows 57 to 62 are still not in `main`; row 123 is the `alfred-v2-next` setup.
 - **Timeline rows 123 to 130 are committed as `402ef30`** (checked 2026-11-30 in the `alfred-v2-lab` checkout). Rows 123 to 130 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 131 is the `alfred-v2-lab` setup.
+- **Timeline rows 131 to 139 are committed as `5393288`** (checked 2026-11-30 in the `alfred-v2-base` checkout). Rows 131 to 139 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 140 is the `alfred-v2-base` setup.
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -5311,6 +5567,9 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 180 | A mutant of the lead's took out two lines where one was meant: three tests failed where one was expected, two of them the veil's (§1.9 step 7a-v, 2026-11-30 in `alfred-v2-lab`) | The line was deleted by its text with `sed`, and `Veil` and `TabMarker` both set `WA_TransparentForMouseEvents` in `ui/widgets.py` | Seen from the failing tests' names before anything was recorded; rerun with the marker's line alone, replaced as a block asserted to occur once: 1 failed, the new test. On a copy, so nothing real was touched. A mutant is a replacement of a block counted first, never a pattern |
 | 181 | A tab's marker aimed while its bar is still being resized travels to a place the tab is not at: a tab switched while the panel is opening (about 60 to 100 px off), or a panel collapsed during a slide and opened again inside the travel's 200 ms (§1.9 step 7f; in the tree since step 7c, found 2026-11-30 in `alfred-v2-lab` by the frontend agent's probe, seen again by the lead) | `switch_tab()` reads the new button's place once, at the switch, and the window's opening goes on resizing the view, the bar and the buttons under the marker; a collapsed panel's travel runs on out of sight and is met again half way | Not fixed yet. Decided: `TabMarker` watches its parent and stops its travel at a `Resize` while it is on its way; the stop hides it and hands the fill back. Probed on a copy: both cases right after one frame, the whole suite passes. Steps 7f-i to 7f-iii |
 | 182 | An agent listed the machine's processes: a machine-wide `pgrep` as its last check for anything left running showed a pytest run of another checkout (2026-11-30 in `alfred-v2-lab`) | The briefs forbade reading and listing outside the folder and did not name process lists | Reported by the agent itself; nothing was touched. Every brief from here on says: no `pgrep`, `ps` or any list of the machine's processes; an agent looks at its own shell's jobs only. The owner was told |
+| 183 | Problem 181 fixed, its first case proven: a tab switched while the panel is opening (§1.9 steps 7f-i and 7f-ii, 2026-11-30 in `alfred-v2-base`) | As in 181 | `ui/widgets.py`: `TabMarker` installs an event filter on its parent and stops its travel at a `Resize` while it is on its way; the stop hides it and hands the fill back. Proof: `test_a_switch_while_the_panel_opens_stops_the_marker_when_its_bar_grows_and_the_tab_has_its_fill` failed before (the travel Running) and passes; the `stop()` or the `installEventFilter` taken out fails it; the `Resize` check taken out fails 12 others. The second case (collapsed and opened again inside the travel) has no test yet: step 7f-iv. 1475 passed |
+| 184 | A step's "done when" named a mutant that fails nothing: "the filter's condition made `self.isVisible()` ... fails a named test" (step 7f-ii, written in `alfred-v2-lab`, found 2026-11-30 in `alfred-v2-base`; the third of its kind after 173 and 179) | Written from reasoning, not from a run: a marker on its way is in sight whenever its bar is, so the two conditions agree in every test there is | Found by the lead's run of the mutants before the step went out, which is the rule since 179; the "done when" was written again from the run, and the case that tells the two apart (a parent resized out of sight) went onto step 7f-iii, with `return True`, which fails nothing either |
+| 185 | The lead sent an agent its step while the lead's own check of the step before was still running (2026-11-30 in `alfred-v2-base`, row 142): the agent began on a tree whose check had not ended and saw the lead's scratch copy beside its own | The message and the command were given in one block, and an agent starts at once | No harm: the check passed and the agent touched nothing of the lead's and said what it saw. From here on the message goes out in the block after the check has ended |
 
 ## Appendix C — How the suite grew
 
@@ -5443,5 +5702,13 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | The marker's round corners (§1.9 step 7a-iv) | 1472 | 2 | none (`test_tab_marker.py`: 24 to 26) |
 | The marker takes no click even on top (§1.9 step 7a-v) | 1473 | 1 | none (`test_tab_marker.py`: 26 to 27) |
 | The marker's radius in the panel (§1.9 step 7a-vi) | 1474 | 1 | none (`test_tab_marker.py`: 27 to 28) |
+| A tab switched while the panel opens (§1.9 step 7f-i; an expected failure until step 7f-ii) | 1475 | 1 | none (`test_tab_marker.py`: 28 to 29) |
+| The marker gives up when its bar is resized (§1.9 step 7f-ii; the expected failure passes) | 1475 | 0 | none |
+| A panel collapsed during a slide and opened again inside it (§1.9 step 7f-iv) | 1476 | 1 | none (`test_tab_marker.py`: 29 to 30) |
+| A parent resized on the marker's way, on a plain parent (§1.9 step 7f-iii) | 1477 | 1 | none (`test_tab_marker.py`: 30 to 31) |
+| A parent moved leaves the travel running (§1.9 step 7f-v) | 1478 | 1 | none (`test_tab_marker.py`: 31 to 32) |
+| A parent resized out of sight stops the travel as it is shown (§1.9 step 7f-vi) | 1479 | 1 | none (`test_tab_marker.py`: 32 to 33) |
+| The resize that stops a travel reaches the parent (§1.9 step 7f-vii; step 7f-x added none) | 1480 | 1 | none (`test_tab_marker.py`: 33 to 34) |
+| The teardown test's last gap, and the pulse test for each end (§3 harness line step 2; §1.9 step 4c) | 1480 | 0 | none |
 
 The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). The 913 tests of the `alfred-work` checkout took 12.0 seconds (14.1 for the first run of 869 in its new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.
