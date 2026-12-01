@@ -173,6 +173,237 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 166 | 2026-12-01 | Fourth round in `alfred-v2-edit`, the frontend alone at the owner's word: a window moved while minimised does not light its pill (§1.9 step 5g-v decided by the lead, step 5g-vii built) | The lead decided 5g-v by runs: `moveEvent` does not ask while the window is minimised; the same words inside the pill's own question were run too and not taken, since they would also change the answer at a restore's `Show`, which no test here can vouch for on a real display. The frontend wrote the test first (4 cases failed) and the line; the first half of problem 191 is cured (problem 200), the second half, a restore after such a move, waits for a real display (step 5g-viii) | 1504 | none (documents only) |
 | 167 | 2026-12-01 | Fifth round in `alfred-v2-edit`, the backend alone at the owner's word: the 20 ms of the close test start inside the loop (§3, the Ctrl+C line, step 4e decided by the lead, step 4f done) | The lead ran five ways a close could leave the next loop ended against the test's line, with and without 50 ms before the loop: the gap of problem 197 is narrower than recorded, only an exit on a timer of its own shorter than 20 ms gets past, and no line of today's code leaves one. The one-line cure is taken all the same; with it all ten cases are caught. Problem 197 is closed (problem 201). The lead had rerun the agent's probe in row 163 without reading what it posted (problem 202) | 1504 | none (documents only) |
 | 168 | 2026-12-01 | The `alfred-v2-edit` chat wrapped up, at the owner's word | No promise was open and nothing of this chat is running or scheduled; the suite run once more and the documents read against the code, nothing behind; the state handed over in one entry: what is uncommitted (7 files), what is next (the lead's looks at 7f-viii and 7f-ix for the frontend, the lead's decision on the pile-up line's step 4b for the backend), what waits for the owner | 1504 | none (documents only) |
+| 169 | 2026-12-01 | New checkout set up (`alfred-v3`) | A fresh environment and a proven baseline; rows 162 to 168 found committed as `1e472b2`, the `alfred-v2-edit` chat's own, so no row numbers met (their rows above are left as written, see the entry and Appendix A); the origin is now `ashu-s1ngh/alfred_v3`; the rules read, none given or changed | 1504 | none (documents only) |
+| 170 | 2026-12-01 | First round in `alfred-v3`, started with the owner's step, two scratch steps side by side: §1.9 step 7f-viii closed by the lead's look, no test; the look of 7f-ix (step 7f-ix-a, frontend) and the run of the pile-up line's step 4b (step 4b-i, backend), both cut by the lead first | 7f-viii: six changes to the marker's filter, none that the case alone would catch. 7f-ix-a: two changes pass today's file and fail on the proposed assert alone, so the assert is to be added (7f-ix-b, open). 4b-i: the widget of problem 195 dies in pytest's own code between the body's return and the hook's `finally`, outside every event; the lead's run has it at thresholds 1, 26 and 32, the agent's copy at none without a knob | 1504 | none (documents only) |
+| 171 | 2026-12-01 | Second round in `alfred-v3`, named by the owner: the assert of §1.9 step 7f-ix-b (frontend) and the lead's decision on the pile-up line's step 4b (step 4b-ii); the backend given nothing | One line in `tests/test_tab_marker.py`: the travel is stopped by `toggle_expand()` itself; a filter that passes over an empty size fails on that line and nowhere else in the suite. Step 7f-ix closed. 4b-ii decided by a run: the test keeps its widget until its check (passes at 40 thresholds, errors at each with the hold out), the harness is left as it is; the piece is step 4b-iii, open | 1504 | none (not committed) |
+| 172 | 2026-12-01 | Third round in `alfred-v3`, the backend alone at the owner's word: the harness test keeps its widget until its check (§3, the pile-up line, step 4b-iii); the owner asked why the frontend had no work, and the lead decided §1.9 step 6e-vi so that it has a step | `tests/test_harness_holds_widgets.py`, +10 and −4: the file passes at each of 40 collector thresholds and the test errors at each with the hold out; problem 195 closed (203). 6e-vi decided, read and not run: a paused animation is put at its end too; the piece is step 6e-viii (frontend, test first), open | 1504 | none (not committed) |
+| 173 | 2026-12-01 | Fourth round in `alfred-v3`, the frontend alone at the owner's word, one small step, test first: a paused animation is at its end too when less motion is asked (§1.9 step 6e-viii; step 6e-vi closed) | One comparison in `NotchWindow._on_motion_change()`, `!= Stopped` in place of `== Running`, and one test, forward and backward, seen failing first. Qt stops a paused animation set to its end. The old condition back fails the two new cases and nothing else in the suite | 1506 | none (not committed) |
+| 174 | 2026-12-01 | A rule said again, at the owner's word: no matter what happens, never out of the project folder | One new line in `PREFERENCES.md` section 3, with how it is read after the two slips of rows 169 and 170: no reason is one, and `which`, `ps` and a program from the shell's path are out of the folder too | 1506 | none (documents only) |
+| 175 | 2026-12-01 | The lead's two parts, at the owner's word, no agent started: the pile-up line's step 3a decided, §1.9 step 8 cut in seven | 3a by a run on a copy: a module-scoped fixture asserts at the file's end that `LOCKED` keeps no traceback; passes whole and in parts, 1 error with the clearing line out; the piece is step 3a-i. Step 8: a sketch of the opening first (8a-i), then the decisions and builds of the opening and the closing, their ends and the growth unchanged (8a-ii to 8f) | 1506 | none (documents only) |
+| 176 | 2026-12-01 | Fifth round in `alfred-v3`, one small step each, named by the owner, side by side: the module's check that `LOCKED` keeps no traceback (§3, the pile-up line, step 3a-i, backend) and a sketch of the opening under a veil (§1.9 step 8a-i, frontend, scratch only) | 3a-i: +7 lines in `tests/test_store_failure_visible.py`; with the clearing line out, 1 error at the file's end. 8a-i: a veil over the whole expanded view hides the squeezed first frame; the rectangles and the last frame are today's and no test fails; the square veil over round corners, the pill's content and a second toggle are left to the lead's decision | 1506 | none (not committed) |
+| 177 | 2026-12-01 | The `alfred-v3` chat wrapped up, at the owner's word; the folder rule said again | No promise was open and nothing of this chat is running or scheduled; the suite run once more and the documents read against the code, nothing behind; `PREFERENCES.md` says on its line of row 174 that the rule was said again; the state handed over in one entry: what is uncommitted (9 files), what is next (the lead's decision 8a-ii and step 8b for the frontend, a step to be cut for the backend), what waits for the owner | 1506 | none (documents only) |
+
+## 2026-12-01 — The `alfred-v3` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
+
+The owner: "Alright let's start wrapping up the chat now. Any promises left unfulfilled, then just fulfill them. Also I want you to add this into the preferences.md file: no matter what happens never go out of the project folder."
+
+- **Promises: none open, nothing to fulfil.** Every reply of this chat was read again for something said and not done. The setup (row 169) was done in its turn. In each round the first line said which agent got which step, and each was given out, checked and recorded in that round (rows 170 to 173 and 176). "I'll cut a ready piece for it this round" (row 172) was kept in that round: step 6e-viii. The two parts of the lead's the owner sent on were done in row 175. The "next" at the end of the replies is information and was not started; the last reply's line that the backend's next step needs a look of the lead's first is of that kind.
+- **The rule, asked into `PREFERENCES.md` a second time.** It is there since row 174, section 3, with the owner's words of that message. It was not written twice: the same line now says that it was said again at the wrap-up and that it stands for every chat of the project from its first turn. Section 8's motion paragraph has its "as of" for this chat.
+- **Nothing is running, nothing is scheduled.** Looked at this chat only: its two agents, `backend` and `frontend`, have both ended their last step and are idle; no routine was made in this chat; no command is in the background; the scratch copies under `.pytest_cache/` are deleted (`tmp` and pytest's own `v` are left), and `.venv/tmp` and `.venv/home` are empty.
+- **Checked at the end.** The suite once more: **1506 passed, 0 failed, no expected failure**, 24.7 seconds; 44 test files. The file table of the checklist's §3 against what pytest collects, file by file: 44 files, the same count for each, sum 1506. The count sentences (two in the checklist, one in the walkthrough) say 1506. Code: 4,062 lines in `core/`, `ui/` and `main.py`. Checklist: 193 open and 239 `[x]` lines, with the one indented line **240 done, 193 open, of 433** (55%), as at the setup: this chat's work was steps under lines that are open.
+- **What this chat did (rows 169 to 176).** Set up the checkout. Round 1: the lead's look closed §1.9 step 7f-viii with no test; two scratch looks, 7f-ix-a (frontend) and the pile-up line's 4b-i (backend). Round 2: the assert of 7f-ix-b (frontend); the lead decided 4b-ii. Round 3: the harness test keeps its widget until its check (4b-iii, backend; problem 195 closed as 203); the lead decided 6e-vi. Round 4: **a paused animation is put at its end too when less motion is asked** (6e-viii, frontend; the one change to the app, one comparison in `NotchWindow._on_motion_change()`; 2 new tests; problem 204). Then the folder rule (row 174), the decision on 3a and the cut of step 8 (row 175). Round 5: the module's check on `LOCKED` (3a-i, backend) and the opening sketched under a veil (8a-i, frontend, scratch only).
+- **Slips, all told to the owner when they happened.** The lead's `which` (row 169) and one `python3` from the shell's path (row 170); the backend agent's one `ps` (row 170). None since the briefs name them.
+- **Open, low.** Problem 191, its second half (step 5g-viii; waits for a real display, not to be started). The top lines of §1.9 steps 6 and 7 and of the pile-up line are still `[ ]` with no open step under them: whether each can be ticked is a look of the lead's, not taken here.
+- **Not committed, and the commit is the owner's.** On top of `1e472b2`: 9 files modified, none new. Code: `ui/notch.py`. Tests: `tests/test_motion.py` (64 to 66), `tests/test_tab_marker.py`, `tests/test_harness_holds_widgets.py`, `tests/test_store_failure_visible.py`. Documents: the three living files and `PREFERENCES.md`.
+- **The origin has not moved.** `git ls-remote origin main` gives `1e472b2`, this checkout's `HEAD`; nothing was fetched or pushed; no stash.
+- **For the next chat.** A new checkout has this work only if the owner committed and pushed it. `.venv/`, `.pytest_cache/` and the two agents do not travel. Rows 57 to 62 are still not in `main`. The next row is 178.
+
+### What is next, in the order the lead would take it
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 8a-ii: the opening decided (the veil's corners, the pill's content, a second toggle), by runs; then step 8b | the lead, then frontend |
+| 2 | A step for the backend, to be cut first: a look whether the pile-up line can be closed; the Ctrl+C line's step 3; L1 3b-vi; the font steps 3 to 7 | the lead, then backend |
+| 3 | §1.9 steps 8c to 8f (the closing, the ends, the growth unchanged) | as each says |
+
+### What waits for the owner
+
+- The commit and push of rows 169 to 177 (9 files).
+- A look on a real display: the veil, the marker, Reduce motion in the middle of a switch, a window moved while minimised and restored (step 5g-viii).
+- The choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1506 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Not committed: 9 files modified on `1e472b2`, none new. Nothing is running in the background, nothing is scheduled, and both agents are idle. The next row is 178.
+
+## 2026-12-01 — Fifth round in `alfred-v3`: the check on `LOCKED`, and the opening sketched under a veil (checklist §3, the pile-up line, step 3a-i; §1.9 step 8a-i)
+
+The owner: "Okay, 3 AI for backend and 8 AI for frontend." Read as 3a-i and 8a-i, a dictated message; said so in the first line. The same two agents, by message, side by side: one file for the backend, a copy for the frontend.
+
+- **3a-i (backend), done; tests only.** `tests/test_store_failure_visible.py`: `locked_is_left_with_no_frame`, module scope, autouse, above the fixture it watches; the sketch of row 175 as written. With the clearing line made `pass` on a copy: 11 passed, 1 error at the last test's teardown.
+- **8a-i (frontend), done; scratch only.** A second `Veil` over the whole expanded view, in the panel's colour, lifted from `toggle_expand()`. The squeezed panel is out of sight at 0; the frames at 200 ms and at the end are today's to the pixel; the window's rectangles at five times are today's; the copy's suite passes whole. Left open by it: at 50 ms the square veil fills the panel's round corners; the pill's content is gone at once; a second toggle during the lift and the closing were not run. The details are on the step's line. These are the agent's runs; the lead did not run them again and will run what the decision of 8a-ii leans on.
+- **Checked by the lead.** The backend's diff read, +7 lines. The suite on the real tree: **1506 passed**, 31.6 seconds. The proof of 3a-i again on a copy: 11 passed, 1 error. `git status`: 9 files, `tests/test_store_failure_visible.py` the one new in this row; scratch folders empty. No slip outside the folder this round.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 8a-ii: the opening decided (corners, the pill's content, a second toggle); then step 8b | the lead, then frontend |
+| 2 | A step for the backend: none is cut ready; the older lines (the Ctrl+C line's step 3, L1 3b-vi, the font steps) each begin with a look of the lead's | the lead |
+
+### Status at the end of the session
+
+- Suite: **1506 passed**, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Not committed: 9 files modified on `1e472b2` (`ui/notch.py`; four test files; the three living files; `PREFERENCES.md`). Nothing is running, nothing is scheduled, both agents are idle. The next row is 177.
+
+## 2026-12-01 — The lead's two parts: step 3a decided, step 8 cut (checklist §3, the pile-up line, step 3a; §1.9 step 8; documents only)
+
+The owner: "Go on with whatever you mentioned in the last step." The last reply about the work named two things, both the lead's: the decision on step 3a, and the cut of step 8. Read as those two and no agent started; said so in the first line.
+
+- **3a, decided by a run on a copy: a test of the suite holds it.** A module-scoped autouse fixture in `tests/test_store_failure_visible.py` asserts after the file's last test that `LOCKED.__traceback__ is None`. The file: 11 passed; one test alone and the other ten alone: pass. With the clearing line of `locked_keeps_no_frame` made `pass`: 1 error at the last test's teardown in the file, and the same 1 error alone in the whole suite (1502 passed, 4 skipped on the copy). The piece is step 3a-i for the backend, written to be done cold.
+- **Step 8, cut in seven, nothing built or run.** From the survey's finding 4: the opening and the closing are two pictures. Each gets a decision and a build (8a-ii and 8b; 8c and 8d); the opening's decision is given a sketch first, a look the frontend can take on a copy (8a-i); the ends and the unchanged growth are tests of their own, each with a look first (8e, 8f).
+- **Checked.** `git status`: the checklist and the journal alone are new in this row; the scratch copy is deleted. No code or test changed, the suite was not run again (1506, row 173). No slip outside the folder.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §3, the pile-up line, step 3a-i: the module's check that `LOCKED` keeps no traceback | backend |
+| 2 | §1.9 step 8a-i: the opening under a veil, a sketch on a copy | frontend |
+
+### Status at the end of the session
+
+- Suite: **1506 passed** (not rerun), 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Not committed: 8 files modified on `1e472b2`. Nothing is running, nothing is scheduled, both agents are idle. The next row is 176.
+
+## 2026-12-01 — A rule said again: no matter what happens, never out of the project folder (`PREFERENCES.md` section 3; documents only)
+
+The owner: "Can you add this into the preferences.md file too: that no matter what happens, never get out of the project folder?"
+
+- **Written.** One new line in section 3, after the line of 2026-11-30 it repeats, with the owner's words and the reading: no failure, hurry, check or convenience is a reason; looking at the machine counts (`which`, `ps`, a program called from the shell's path); a step that cannot be done inside the folder is not done and the owner is told. The earlier lines are left as written.
+- **Why it has a reading of its own.** The slips of this chat were of that kind: the lead's `which` (row 169) and `python3` from the path (row 170), the backend agent's `ps` (row 170). The briefs since row 171 name them.
+- **Nothing else changed.** No code, no test; the suite was not run again (1506, row 173). Not committed: 8 files modified on `1e472b2`, `PREFERENCES.md` now among them. Nothing is running, both agents are idle. The next row is 175.
+
+## 2026-12-01 — Fourth round in `alfred-v3`: less motion ends a paused animation too (checklist §1.9 step 6e-viii)
+
+The owner: "All right go ahead." Read as the one step the last reply named as ready, 6e-viii for the frontend, and nothing more; the backend's next step (3a of the pile-up line) begins with a decision of the lead's and was not started.
+
+- **6e-viii (frontend), done; test first.** `tests/test_motion.py`: `test_when_the_system_asks_for_less_a_paused_animation_is_at_its_end_too`, line 487, two cases, on the model of the planted animation before it; `PAUSED` beside `RUNNING` and `STOPPED`. It failed first on its last assert, in both directions, the animation still Paused. `ui/notch.py`, `_on_motion_change()`: `animation.state() != QAbstractAnimation.State.Stopped` in place of `== ...Running`. Qt stops a paused animation set to its end, so the stop written into the step did not apply. Step 6e-vi, the decision of row 172, is closed with it (problem 204).
+- **Checked by the lead.** The diff read: the one comparison, the one test, the one name. The suite on the real tree: **1506 passed**, 21.0 seconds. On a copy with the old condition back, the whole suite: 2 failed, the two new cases, 1500 passed, 4 skipped (the copy is no git checkout). Code: 4,062 lines, as before. Scratch folders empty. No slip outside the folder this round.
+- **Documents.** The checklist's count sentences, file table (`tests/test_motion.py` 64 to 66) and total; the walkthrough's count and one paragraph under the motion text; Appendix B and C here. The total's sentence had missed step 5g-vii's 4 of row 166; added with this step's 2.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §3, the pile-up line, step 3a: the lead's decision; the piece cut from it goes out | the lead, then backend |
+| 2 | §1.9 step 8 (opening and closing under the veil): to be cut first | the lead, then frontend |
+
+### Status at the end of the session
+
+- Suite: **1506 passed**, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Not committed: 7 files modified on `1e472b2` (`ui/notch.py`; `tests/test_motion.py`, `tests/test_tab_marker.py`, `tests/test_harness_holds_widgets.py`; the three living files). Nothing is running, nothing is scheduled, both agents are idle. The next row is 174.
+
+## 2026-12-01 — Third round in `alfred-v3`: the harness test no longer leans on the collector, and a step made ready for the frontend (checklist §3, the pile-up line, step 4b-iii; §1.9 step 6e-vi decided)
+
+The owner: "4B3 for backend and also let me know why frontend is not working." Answered at once in one line: the frontend's next step, 6e-vi, begins with a decision of the lead's, so nothing was ready to be given; the lead would cut a piece this round for the owner to name. The frontend was not started.
+
+- **4b-iii (backend), done; tests only.** `tests/test_harness_holds_widgets.py`, +10 and −4 in the one test: the widget is kept in a list until the check, which empties the list, collects and asks. `tests/conftest.py` untouched. The agent's proofs on its copy: the file passes at each threshold from 1 to 40; with `held.extend(...)` out of the hook the test errors at each, 3 errors each. Problem 195 is closed (problem 203); the gap in the harness stays, and is safe by step 4b-i.
+- **6e-vi, the lead's decision, read and not run.** A paused animation is put at its end too when less motion is asked: `!= Stopped` in place of `== Running` in `_on_motion_change()`. The reason is the owner's rule that all motion is off then; the test and the one comparison are step 6e-viii, test first, with a stop written into it in case Qt does not end a paused animation set to its end.
+- **Checked by the lead.** The diff read. The suite on the real tree: **1504 passed**, 24.3 seconds. On a copy of the real tree the file at thresholds 1, 11, 26, 32 and 40: all pass (1, 26 and 32 errored in row 170). Scratch folders empty. No slip outside the folder this round.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 6e-viii: a paused animation at its end when less motion is asked, test first | frontend |
+| 2 | §3, the pile-up line, step 3a: the lead's decision; the piece cut from it goes out | the lead, then backend |
+| 3 | §1.9 step 8 (to be cut first) | the lead, then frontend |
+
+### Status at the end of the session
+
+- Suite: **1504 passed**, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Not committed: 4 files modified on `1e472b2` (`tests/test_tab_marker.py`, `tests/test_harness_holds_widgets.py`, the checklist, the journal). Nothing is running, nothing is scheduled, both agents are idle. The next row is 173.
+
+## 2026-12-01 — Second round in `alfred-v3`: one assert, and the harness's gap decided (checklist §1.9 step 7f-ix-b; §3, the pile-up line, step 4b-ii)
+
+The owner: "Okay SF9B for frontend and 4B2 to you." Read as 7f-ix-b to the frontend and 4b-ii, the decision, to the lead; said so in the first line. The backend was not named and got nothing.
+
+- **7f-ix-b (frontend), done; tests only, one line.** `tests/test_tab_marker.py` line 550, right after the second `toggle_expand()` of the file's last test: `assert marker.travel.state() == STOPPED and marker.isHidden()`. Proof on the agent's copy, the filter made to count only a resize to a size that is not empty: the file 1 failed on that line, 33 passed; the whole suite 1 failed (the same test), 1499 passed, 4 skipped, so the line is the only thing that catches it. Step 7f-ix is closed.
+- **4b-ii (the lead), decided by a run: the test, not the harness.** The gap is in pluggy's code between the body's return and the wrapper going on; the hook cannot reach it short of switching the collector off for every body, which would change what the whole suite runs under. Leaving it costs a red run on some day. The sketch on a copy: the body keeps the widget in a list, the check empties it, collects and asks. The file passes at each threshold from 1 to 40 (unchanged it errors at 1, 26 and 32); with `held.extend(...)` out of the hook the test errors at each of the 40, all three cases. What it costs: the test no longer speaks of a widget with no name at the body's return; that case is safe by step 4b-i and held by no test. The piece is step 4b-iii, written to be done cold; problem 195 stays open until it is in.
+- **Checked by the lead.** The diff read: one line added, nothing else. The suite on the real tree: **1504 passed**, 21.6 seconds. `.pytest_cache/scratch/`, `.venv/tmp` and `.venv/home` are empty. No slip outside the folder this round.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §3, the pile-up line, step 4b-iii: the test keeps its widget until its check | backend |
+| 2 | §1.9 step 6e-vi: the lead's decision, then its test | the lead, then frontend |
+| 3 | The pile-up line's step 3a (the lead's decision); §1.9 step 8 (to be cut first) | the lead |
+
+### Status at the end of the session
+
+- Suite: **1504 passed**, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Not committed: 3 files modified on `1e472b2` (`tests/test_tab_marker.py`, the checklist, the journal). Nothing is running, nothing is scheduled, both agents are idle. The next row is 172.
+
+## 2026-12-01 — First round in `alfred-v3`: a step closed by a look, and two looks given out (checklist §1.9 steps 7f-viii and 7f-ix-a; §3, the pile-up line, step 4b-i)
+
+The owner: "All right let's start with step 7F8 and we are going to maybe start two agents. Assign the tasks accordingly and continue. Also remember: if any task is a little too long, then just break them into small bite-sized pieces and add them to the to-do that we're going to complete one by one later on." Read as: 7f-viii first, then the two agents started with one small step each, the lead picking; the split rule is section 5's and was not written again.
+
+- **7f-viii, the lead's look, on a copy: closed, no test.** A sketch of the case (a marker never slid, and one after a slide that ended: the parent resized, and in sight, place, the travel's state and time are as before; a slide afterwards runs) and six changes to `TabMarker.eventFilter`. Four pass the whole file with the sketch in: the stop at every resize, the stop and a `hide()`, a jump to the end, a `show()` and `hide()`; for a marker at rest they are the same code. The condition turned round fails 5 tests, not the sketch. The travel started again at every resize fails the sketch and 11 tests of the file. Nothing for the case to hold.
+- **The cut.** 7f-viii left the frontend with nothing and the backend's next line (4b) starts with a decision of the lead's. Both next lines were cut so that each agent has a look of its own: 7f-ix into 7f-ix-a (the look) and 7f-ix-b (the assert); 4b into 4b-i (the run the line asks for) and 4b-ii (the decision). Written on the checklist before the agents were started.
+- **The agents.** Two started for this chat, `frontend` and `backend`, side by side, each on a copy under `.pytest_cache/scratch/`, every rule of `PREFERENCES.md` in the brief.
+- **7f-ix-a (frontend), done.** The line `assert marker.travel.state() == STOPPED and marker.isHidden()` right after the second `toggle_expand()` passes on unchanged code. Of six changes, two pass today's file and fail on the line alone: the filter only for a new size that is not empty, and the view put into the stack at the window's first step. Two more fail the line and are caught by the out-of-sight test already; one fails today's test; one passes both. The lead ran the first of the two again: 1 failed on the line, 33 passed; unchanged with the line, 34 passed. The details are on the step's line.
+- **4b-i (backend), done.** The stack at the widget's death is pytest's and pluggy's alone (`_multicall`, after the plain `pytest_runtest_call` returned, before the wrappers go on), and Qt was delivering nothing: what was read in row 159 is now run. The agent's copy showed no failing threshold from 1 to 40 and needed a knob (N = 30, 28 objects allocated first). The lead's run on another copy of the unchanged tree: the `[nothing]` case errors at N = 1, 26 and 32, each twice. So the gap shows without a knob, and where it shows moves with the copy. The `destroyed` slot did not fire in the agent's run; Qt's side of the delete has no record.
+- **Not run.** Whether a test of another file catches the two changes of 7f-ix-a: the lead's whole-suite run on the copy stopped at collection (the copy had no `.env.example`) and was not repeated.
+- **Two slips, both told to the owner.** The backend agent ran one `ps aux | grep -c pytest`, which counts processes of the whole machine; it printed a number and nothing else. The lead's own first mutant script called `python3` from the shell's path once (it ran an empty script); every run that counts used `.venv/bin/python`. Section 3 allows neither.
+- **Checked at the end.** `git status`: the two living files only; `.pytest_cache/scratch/` is empty; `.venv/tmp` and `.venv/home` are empty. No code or test changed, so the suite was not run again: 1504 as at the setup. No new lesson: that a threshold moves with every allocation is row 160's.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 7f-ix-b: the one assert, with the non-empty-size change as its proof | frontend |
+| 2 | §3, the pile-up line, step 4b-ii: the lead's decision; the piece cut from it goes out | the lead, then backend |
+| 3 | §1.9 step 6e-vi (the lead's decision), step 3a of the pile-up line, step 8 (to be cut first) | the lead |
+
+### Status at the end of the session
+
+- Suite: **1504 passed** (not rerun, no code changed), 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Changed in this row: the checklist (five step lines and one paragraph) and the journal (this row and entry). No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and both agents are idle. The next row is 171.
+
+## 2026-12-01 — New checkout set up (`alfred-v3`); the `alfred-v2-edit` rounds are in `main` (no code changed)
+
+A setup session in a fresh checkout, `alfred-v3` (origin `ashu-s1ngh/alfred_v3`, a new name; the checkouts before were of `ashu-s1ngh/alfred_v2`), `main` at `1e472b2`, clean working tree. No code file was edited. The owner sent one message: "Okay go and check out the preferences.markdown file. We are going to treat it as kind of a rule book. Based on that we are going to follow that rule book this whole chat and based on that just set up the whole environment."
+
+- **The rules were read.** "The preferences.markdown file" is `PREFERENCES.md` at the root, the only file of that name here (96 lines, eight sections). It was read whole and is the rule book of this chat, as written. No rule was given or changed, so the file was not edited.
+- **What the new commit contains.** `1e472b2` (`git show --stat`: 7 files, 376 lines added, 18 removed) is timeline rows 162 to 168: `ui/notch.py`, `tests/test_pill_pointer.py`, `tests/test_nonblocking_stop.py`, `tests/test_close_quits.py`, the three living files. They are the seven files the wrap-up entry below names. `git ls-remote origin main` gives `1e472b2`; there is no other branch and no stash; 29 commits in all.
+- **Rows above are left as written.** Rows 162 to 168 keep "not committed" and "documents only", which was true when they were written. The commit is recorded in row 169, this entry, a new row and a new bullet in Appendix A, and a new paragraph in the checklist.
+- **What did not travel**, as the wrap-up said: `.venv/`, `.pytest_cache/` and the two agents of `alfred-v2-edit`. No agent exists in this chat, and no routine.
+- **`main` still lacks rows 57 to 62.** Checked here against the code: `DEFAULT_LLM_MODEL` (`core/config.py` line 25) is still `llama-3.3-70b-versatile`, there is no `tests/test_accessible_names.py` and no `QT_WINDOW_REVIEW_2026-11-28.md`. This row is 169; 57 to 62 stay free.
+- **Read against the code.** 44 test files; 4,062 lines in `core/`, `ui/` and `main.py`, the figures of row 168. Dependency files unchanged; `requirements-dev.txt` was installed, the optional live-call packages were not.
+- **Environment.** A new `.venv` in the repo root, made from `/opt/homebrew/bin/python3` called by its path (`pip --no-cache-dir`, `PIP_CONFIG_FILE=/dev/null`, no `uv`): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, the versions of the earlier checkouts. `.venv` is 265 MB and ignored. For every pip call, the one that reads the versions too, `TMPDIR` was `.venv/tmp` and `HOME` was `.venv/home`, a scratch home inside the repo; both are empty afterwards and kept.
+- **Baseline.** `TMPDIR="$PWD/.pytest_cache/tmp" QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` with the same scratch home, run once: **1504 passed, 0 failed, no expected failure**, offline, 24.7 seconds. It matches row 168.
+- **Rules kept, and one slip.** Nothing outside this folder was read or written by the lead, and no other chat was looked at. The slip: before the journal's recipe was read, one `which` was run for `python3`, `node` and `npm`, which asks the shell's path where they are; section 3 has the Python called by its one known path with nothing looked up to find it. It read no file and changed nothing; the path it gave is the one the recipe names, and it was not run again. No agent was started, nothing was looked up online (the install fetched the packages, and the origin was asked which commit it is at), nothing was committed, nothing is left running (the install and the suite ran in the foreground and have ended).
+- **Checklist totals recounted.** 193 open and 239 `[x]` lines, which with the one indented line is 240: **240 done, 193 open, of 433** (55%), the figures of row 168, now the committed ones.
+- **The walkthrough.** Its run command and counts (1504, no expected failure, 44 files) agree with the tree; nothing was added, no new lesson.
+- **Problems 191 (its second half) and 195 are still open**, both low, as the wrap-up left them: a window restored after it was moved while minimised (step 5g-viii, waits for a real display) and the harness's gap (the pile-up line's step 4b, the lead's decision).
+- **How the reply is read.** One short sentence, as section 4 has it and as the last setups did: the result, and the next step by its number.
+
+### What is next
+
+The order of the `alfred-v2-edit` wrap-up below still stands; information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 steps 7f-viii and 7f-ix: the lead's look for a mutant each; whatever test comes of it goes out | the lead, then frontend |
+| 2 | §3, the pile-up line, step 4b (problem 195) and step 3a: the lead's decisions; the piece cut from them goes out | the lead, then backend |
+| 3 | §1.9 step 6e-vi: the lead's decision, then its test | the lead, then frontend |
+| 4 | §1.9 step 8 (opening and closing under the veil), to be cut first | the lead, then frontend |
+
+Waiting for the owner, unchanged: a look on a real display; the choice on L1 step 3b-vii; the commit of `alfred-next` (rows 57 to 62).
+
+### Status at the end of the session
+
+- Suite: **1504 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Changed in this row: the journal (this row and entry, Appendix A) and one paragraph in the checklist. No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and no agent exists in this chat. The next row is 170.
 
 ## 2026-12-01 — The `alfred-v2-edit` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
 
@@ -6081,6 +6312,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `e5bd5f8` | 2026-12-01 00:59 | 2026-11-30 11:29 | `5393288` | Sync A.L.F.R.E.D. updates from alfred-v2-base | The marker that gives up when its bar is resized on its way, the cure of problem 181 (§1.9 step 7f-ii), and the tests that hold every part of it: a tab switched while the panel opens (7f-i), the panel collapsed during a slide and opened again (7f-iv), the marker alone on a plain parent (7f-iii), a parent only moved (7f-v), a parent resized out of sight (7f-vi), the resize that still reaches the parent (7f-vii), the four neighbours' event shown the same way (7f-x); the harness's run that never loaded Qt made whole (§3, the harness line, step 2) and the pulse test that shows the ended window again (4c): `ui/widgets.py`, `tests/test_tab_marker.py`, `tests/test_motion.py`, `tests/test_harness_holds_widgets.py`, `PREFERENCES.md`, the three living files; 1480 tests |
 | `f53d9e2` | 2026-12-01 02:11 | 2026-11-30 12:41 | `e5bd5f8` | Sync A.L.F.R.E.D. updates from alfred-v2-core | A `*.md` link that leads nowhere is a file that cannot be read, and only such a link is kept beside the real files, so a link to a pipe is never opened (§4 L1 steps 3b-ix and 3b-xviii, problems 187 and 188); the Privacy tab calls a broken sample the sample folder and names the per-user folder under it (3b-xv, 3b-xvi); two answers with no code (3b-xiii closed, 3b-xi); the teardown test says the name is off the package (§3, the harness line, step 2a) and the pulse test hides the window before it shows it again (§1.9 step 4d); problem 189 found and left open (step 3b-xix): `core/llm.py`, `ui/tabs.py`, `tests/test_context_problem.py`, `tests/test_privacy_context_line.py`, `tests/test_harness_holds_widgets.py`, `tests/test_motion.py`, `PREFERENCES.md`, the three living files; 1494 tests |
 | `658ef19` | 2026-12-01 03:13 | 2026-11-30 13:43 | `f53d9e2` | Sync A.L.F.R.E.D. updates from alfred-v2-try | A context folder that is listed and not entered is unreadable, not empty (§4 L1 step 3b-xix, problems 189 and 190), nothing is added under a folder that is not the sample (3b-xx) and a broken link in the per-user folder at start-up has its tests (3b-xvii); a pill restored from minimised asks where the cursor is (§1.9 steps 5g-iii and 5g-iv, problems 192 and 193); the shared error of the store-failure tests keeps no frame (§3, the pile-up line, step 3, problem 194) and two harness tests no longer lean on the collector (steps 4 and 4a); problems 191 and 195 found and left open (steps 5g-v and 4b): `core/llm.py`, `ui/notch.py`, `tests/test_context_problem.py`, `tests/test_privacy_context_line.py`, `tests/test_context_location.py`, `tests/test_pill_pointer.py`, `tests/test_store_failure_visible.py`, `tests/test_harness_holds_widgets.py`, the three living files; 1500 tests |
+| `1e472b2` | 2026-12-01 18:00 | 2026-12-01 04:30 | `658ef19` | Sync A.L.F.R.E.D. updates from alfred-v2-edit | A window moved while minimised does not light its pill (§1.9 steps 5g-v and 5g-vii, problem 200; 5g-vi closed by the lead's look); the two tests of a stop under way let the microphone go from the stop's own join and the close test counts its 20 ms from inside the loop (§3, the Ctrl+C line, steps 4a to 4f, problems 197 to 202); problem 191's second half and problem 195 left open (steps 5g-viii and 4b): `ui/notch.py`, `tests/test_pill_pointer.py`, `tests/test_nonblocking_stop.py`, `tests/test_close_quits.py`, the three living files; 1504 tests |
 
 Things a reader of `git log` should know:
 
@@ -6109,6 +6341,7 @@ Things a reader of `git log` should know:
 - **Timeline rows 140 to 147 are committed as `e5bd5f8`** (checked 2026-11-30 in the `alfred-v2-core` checkout). Rows 140 to 147 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 148 is the `alfred-v2-core` setup.
 - **Timeline rows 148 to 154 are committed as `f53d9e2`** (checked 2026-11-30 in the `alfred-v2-try` checkout). Rows 148 to 154 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 155 is the `alfred-v2-try` setup.
 - **Timeline rows 155 to 161 are committed as `658ef19`** (checked 2026-12-01 in the `alfred-v2-edit` checkout). Rows 155 to 161 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 162 is the `alfred-v2-edit` setup.
+- **Timeline rows 162 to 168 are committed as `1e472b2`** (checked 2026-12-01 in the `alfred-v3` checkout, whose origin is `ashu-s1ngh/alfred_v3`). Rows 162 to 168 still say "not committed" or "documents only", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 169 is the `alfred-v3` setup.
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -6344,6 +6577,8 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | 200 | The first half of problem 191 fixed: a window moved while it is minimised does not light its pill (§1.9 steps 5g-v and 5g-vii, 2026-12-01 in `alfred-v2-edit`) | As in 191: `moveEvent` asked whenever the pill "is visible", and a minimised window's pill is | `ui/notch.py`, `NotchWindow.moveEvent()`: `and not self.isMinimized()` in the guard. Proof: `test_a_window_moved_while_minimised_does_not_light_its_pill` failed first, 4 cases, and passes; the new words out fail it; `isVisible()` out fails 6 older cases. The same words inside the pill's `sync_hover()` were run and not taken (they would change the answer at a restore's `Show` too). 1504 passed. The second half of 191, the restore after such a move, is open and waits for a real display: step 5g-viii |
 | 201 | The third and last test of problem 197 fixed, and the gap found to be narrower than 197 says: `test_a_close_outside_the_event_loop_does_not_end_the_next_one` counts its 20 ms from inside the loop (§3, the Ctrl+C line, steps 4e and 4f, 2026-12-01 in `alfred-v2-edit`) | The shot was started before the loop; after a late start it is due in the first pass, and an exit left on a timer of its own shorter than 20 ms fires in the same pass. An exit at once, a sent Quit event, a posted exit and a 0 ms exit were caught all along, stalled or not; no line of today's code leaves the one form that got past | `tests/test_close_quits.py`: `QTimer.singleShot(0, lambda: QTimer.singleShot(20, ...))`. Proof on copies: of five forms with and without 50 ms before the loop the old line misses one case and the new line none; with `closeEvent` made to leave `exit(0)` on a 10 ms timer and the 50 ms, the old test passes and the new one fails. 1504 passed. Problem 197 is closed |
 | 202 | The lead recorded an agent's finding wider than it was: "a pending exit is caught at once and missed after 50 ms" (row 163, problem 197, step 4e), true only of an exit on a short timer (found 2026-12-01 in `alfred-v2-edit` by the lead's own runs for step 4e; the records only) | The lead reran the agent's probe and copied what it printed without reading which exit the probe left pending | No harm: nothing was built on the words, and the decision on 4e began with a run of five forms. The earlier lines stay as written; row 167's entry and problem 201 say what holds. A rerun shows that a probe prints the same again, not what it measures: read the probe before its words go into a record |
+| 203 | Problem 195's test fixed: `test_a_widget_the_body_lets_go_of_lives_until_the_fixtures_are_torn_down` no longer depends on when the collector runs (§3, the pile-up line, steps 4b-i to 4b-iii, 2026-12-01 in `alfred-v3`) | As in 195. Shown by a run (4b-i): the widget died in pluggy's `_multicall`, right after the plain `pytest_runtest_call` returned, with no test, conftest or Qt frame on the stack and no event being delivered; the threshold moves with the copy (11 on 2026-11-30; 1, 26 and 32 on the lead's copy, none on the agent's) | `tests/test_harness_holds_widgets.py`: the body keeps the widget in a list and the check empties it, collects and asks. The harness is left as it is: the gap cannot be reached from the hook short of the collector switched off for every body, and a delete there is outside every event. Proof: the file passes at each of 40 thresholds; with `held.extend(...)` out the test errors at each, all three cases. 1504 passed. No test now speaks of a widget with no name at the body's return |
+| 204 | When the system asks for less motion a paused animation stayed half way (§1.9 steps 6e-vi and 6e-viii, 2026-12-01 in `alfred-v3`; a question since 2026-11-29, nothing in the app pauses one) | The loop of `_on_motion_change()` took Running animations only | `ui/notch.py`: `!= Stopped` in place of `== Running`. Proof: `test_when_the_system_asks_for_less_a_paused_animation_is_at_its_end_too` failed first, 2 cases, and passes; the old condition back fails those two alone in the whole suite. 1506 passed |
 
 ## Appendix C — How the suite grew
 
@@ -6496,5 +6731,6 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | The test of a quit while a stop is under way does the same (§3, the Ctrl+C line, step 4d; no test added) | 1500 | 0 | none |
 | A window moved while minimised does not light its pill (§1.9 step 5g-vii) | 1504 | 4 | none |
 | The close test's 20 ms start inside the loop (§3, the Ctrl+C line, step 4f; no test added) | 1504 | 0 | none |
+| A paused animation is at its end too when less motion is asked (§1.9 step 6e-viii) | 1506 | 2 | none |
 
 The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). The 913 tests of the `alfred-work` checkout took 12.0 seconds (14.1 for the first run of 869 in its new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.

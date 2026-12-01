@@ -82,10 +82,16 @@ def closed(widget):
 
 @pytest.mark.parametrize("left", [nothing, shown, closed])
 def test_a_widget_the_body_lets_go_of_lives_until_the_fixtures_are_torn_down(qapp, at_teardown, let_go, left):
-    widget = Looped()
-    left(widget)
-    let_go.append(weakref.ref(widget))
-    at_teardown(lambda ref=let_go[-1]: ref() is not None)
+    kept = [Looped()]  # until the check: with no name after the body, a collection before the hook takes it
+    left(kept[0])
+    let_go.append(weakref.ref(kept[0]))
+
+    def lives_on_the_harness_alone(ref=let_go[-1]):
+        kept.clear()  # let go of here, and not before: the harness alone holds it now
+        gc.collect()  # outside any event delivery, as the fixture's own
+        return ref() is not None
+
+    at_teardown(lives_on_the_harness_alone)
 
 
 def test_it_is_held_before_pytest_qt_processes_the_events_the_body_left(qapp, at_teardown):

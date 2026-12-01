@@ -18,6 +18,13 @@ ADVICE = Advice(cue="Hold the price.", bullets=("Anchor first",))
 LOCKED = sqlite3.OperationalError("database is locked")
 
 
+@pytest.fixture(scope="module", autouse=True)
+def locked_is_left_with_no_frame():
+    """After the last test of the file and its fixtures: the one below has run for each test."""
+    yield
+    assert LOCKED.__traceback__ is None
+
+
 @pytest.fixture(autouse=True)
 def locked_keeps_no_frame():
     """`LOCKED` is one object, raised by name: its traceback would keep the frames of the last test that

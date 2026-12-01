@@ -297,7 +297,7 @@ class NotchWindow(QWidget):
         if not motion.enabled():
             # Every one under the window that has an end, found and not named, as at shutdown().
             for animation in self.findChildren(QAbstractAnimation):
-                if animation.state() == QAbstractAnimation.State.Running and animation.totalDuration() >= 0:
+                if animation.state() != QAbstractAnimation.State.Stopped and animation.totalDuration() >= 0:
                     forward = animation.direction() == QAbstractAnimation.Direction.Forward
                     animation.setCurrentTime(animation.totalDuration() if forward else 0)
         self.view_collapsed._sync_pulse()  # steady with motion off; running again where it would run

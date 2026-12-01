@@ -547,6 +547,7 @@ def test_a_panel_collapsed_during_a_slide_and_opened_again_inside_it_opens_with_
     assert marker.travel.state() == RUNNING and not marker.isHidden()  # out of sight with the panel alone
 
     notch.toggle_expand()
+    assert marker.travel.state() == STOPPED and marker.isHidden()  # at once: the bar is resized when shown
     notch.anim.setCurrentTime(50)
     assert notch.anim.state() == RUNNING and bar.isVisible() and bar.width() < wide  # on its way open
     assert marker.travel.state() == STOPPED and marker.isHidden() and sliding(notch) == []

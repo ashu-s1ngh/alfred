@@ -28,6 +28,7 @@ from ui.notch import (
 )
 
 RUNNING, STOPPED = QAbstractAnimation.State.Running, QAbstractAnimation.State.Stopped
+PAUSED = QAbstractAnimation.State.Paused
 FORWARD, BACKWARD = QAbstractAnimation.Direction.Forward, QAbstractAnimation.Direction.Backward
 Easing = QEasingCurve.Type
 DESKTOP = QRect(0, 0, 2560, 1400)  # room below the open panel, so the opening keeps its bounce
@@ -478,6 +479,22 @@ def test_when_the_system_asks_for_less_an_animation_the_window_does_not_know_is_
     planted.start()
     planted.setCurrentTime(planted.duration() // 2)
     assert planted.state() == RUNNING and TO < planted.currentValue() < FROM
+    system.change(REDUCED)
+    assert planted.state() == STOPPED and planted.currentValue() == end
+
+
+@pytest.mark.parametrize("direction, end", [(FORWARD, TO), (BACKWARD, FROM)])
+def test_when_the_system_asks_for_less_a_paused_animation_is_at_its_end_too(system, notch, direction, end):
+    """All motion is off then: one held half way is not left there. Nothing in the app pauses one today."""
+    planted = QVariantAnimation(notch.copilot.cue_text)
+    planted.setDuration(motion.NOTICE)
+    planted.setStartValue(FROM)
+    planted.setEndValue(TO)
+    planted.setDirection(direction)
+    planted.start()
+    planted.setCurrentTime(planted.duration() // 2)
+    planted.pause()
+    assert planted.state() == PAUSED and TO < planted.currentValue() < FROM
     system.change(REDUCED)
     assert planted.state() == STOPPED and planted.currentValue() == end
 
