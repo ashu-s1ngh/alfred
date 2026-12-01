@@ -2,8 +2,9 @@
 
 import time
 
-from PyQt6.QtCore import QAbstractAnimation, QEvent, QObject, QPropertyAnimation, QRect, Qt, pyqtProperty
-from PyQt6.QtGui import QColor, QPainter
+from PyQt6.QtCore import (QAbstractAnimation, QEvent, QObject, QPropertyAnimation, QRect, QRectF, Qt,
+                          pyqtProperty)
+from PyQt6.QtGui import QColor, QPainter, QPainterPath
 from PyQt6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton,
                              QScrollArea, QVBoxLayout, QWidget)
 
@@ -68,12 +69,13 @@ class Veil(QWidget):
     """`color` painted over the whole of its parent, opaque and then clearing: what is under it arrives.
 
     Painted, like the dot: inside the panel's drop shadow a QGraphicsOpacityEffect draws what it covers
-    out of place.
+    out of place. With a `radius` its corners are round, for a parent whose own corners are.
     """
 
-    def __init__(self, parent: QWidget, color: QColor):
+    def __init__(self, parent: QWidget, color: QColor, radius: int = 0):
         super().__init__(parent)
         self._color = QColor(color)
+        self._radius = radius
         self._alpha = 1.0
         self.fade = QPropertyAnimation(self, b"alpha", self)
         self.fade.setDuration(motion.STANDARD)
@@ -116,7 +118,15 @@ class Veil(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setOpacity(self._alpha)
-        painter.fillRect(self.rect(), self._color)
+        if not self._radius:
+            painter.fillRect(self.rect(), self._color)
+            return
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        # No more than half of either side, as a stylesheet's radius on a small widget
+        radius = min(self._radius, self.width() / 2, self.height() / 2)
+        path = QPainterPath()
+        path.addRoundedRect(QRectF(self.rect()), radius, radius)
+        painter.fillPath(path, self._color)
 
 
 class TabMarker(QWidget):

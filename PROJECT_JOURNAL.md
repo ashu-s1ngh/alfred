@@ -182,6 +182,58 @@ Oldest first. "Tests" is the size of the passing suite at the end of the step.
 | 175 | 2026-12-01 | The lead's two parts, at the owner's word, no agent started: the pile-up line's step 3a decided, §1.9 step 8 cut in seven | 3a by a run on a copy: a module-scoped fixture asserts at the file's end that `LOCKED` keeps no traceback; passes whole and in parts, 1 error with the clearing line out; the piece is step 3a-i. Step 8: a sketch of the opening first (8a-i), then the decisions and builds of the opening and the closing, their ends and the growth unchanged (8a-ii to 8f) | 1506 | none (documents only) |
 | 176 | 2026-12-01 | Fifth round in `alfred-v3`, one small step each, named by the owner, side by side: the module's check that `LOCKED` keeps no traceback (§3, the pile-up line, step 3a-i, backend) and a sketch of the opening under a veil (§1.9 step 8a-i, frontend, scratch only) | 3a-i: +7 lines in `tests/test_store_failure_visible.py`; with the clearing line out, 1 error at the file's end. 8a-i: a veil over the whole expanded view hides the squeezed first frame; the rectangles and the last frame are today's and no test fails; the square veil over round corners, the pill's content and a second toggle are left to the lead's decision | 1506 | none (not committed) |
 | 177 | 2026-12-01 | The `alfred-v3` chat wrapped up, at the owner's word; the folder rule said again | No promise was open and nothing of this chat is running or scheduled; the suite run once more and the documents read against the code, nothing behind; `PREFERENCES.md` says on its line of row 174 that the rule was said again; the state handed over in one entry: what is uncommitted (9 files), what is next (the lead's decision 8a-ii and step 8b for the frontend, a step to be cut for the backend), what waits for the owner | 1506 | none (documents only) |
+| 178 | 2026-12-01 | New checkout set up (`alfred-v3-alt`) | A fresh environment and a proven baseline; rows 169 to 177 found committed as `3f73266`, the `alfred-v3` chat's own, so no row numbers met (their rows above are left as written, see the entry and Appendix A); the rules read, none given or changed | 1506 | none (documents only) |
+| 179 | 2026-12-01 | First round in `alfred-v3-alt`, named by the owner: the lead's decision on §1.9 step 8a-ii, then step 8b for the frontend, cut in two by the lead first (step 8b-i went out) | 8a-ii by runs on a copy: a veil with round corners over the whole expanded view, lifted in `toggle_expand()`; a second toggle needs nothing built. 8b-i: `Veil` takes a `radius`, three tests; always `fillRect` fails two of them, the clamp out one. The wiring is step 8b-ii, open | 1509 | none (not committed) |
+
+## 2026-12-01 — First round in `alfred-v3-alt`: the opening decided, and a veil that can be round (checklist §1.9 steps 8a-ii and 8b-i)
+
+The owner: "Okay your decision on step 8A2 and then 8B for frontend", read as 8a-ii (the lead) and then 8b (frontend). The backend was given nothing; no backend agent exists in this chat.
+
+- **8a-ii, decided by runs** on a copy under `.pytest_cache/`, deleted after. A second veil over the whole `ExpandedView`, in the panel's colour, with round corners (24 px, no more than half of either side), lifted in `toggle_expand()` after `update_geometry("expanded")`. The numbers (corner alpha 112 square, 7 round, 6 today at 50 ms; 0 pixels off at 200 and 350 ms; rectangles today's; a collapse and an opening again in the middle leave today's frames) are in the checklist item.
+- **8b cut in two before it went out:** the widget (8b-i) and the wiring (8b-ii). Only 8b-i was given.
+- **8b-i, the frontend (a new agent, `frontend`), test first.** `ui/widgets.py` +15 and −5: `Veil(parent, color, radius=0)`, the rounded branch with the clamp. `tests/test_veil.py` +35 and −1, three tests, 18 to 21. Checked by the lead: the diff read, the suite run (**1509 passed**, 26.5 seconds), and always `fillRect` on a copy (2 failed, 19 passed, the two round tests). The clamp out is the agent's run: the 42 px test alone fails.
+- **Rules.** Nothing outside the folder by the lead or the agent, as far as the lead's and the agent's reports show; nothing looked up online, nothing committed, nothing left running; the copies are deleted. The walkthrough has the decision and the lesson; the count sentences say 1509.
+
+### What is next
+
+Information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 8b-ii: the open veil wired into the opening | frontend |
+| 2 | A step for the backend, to be cut first (a look whether the pile-up line can be closed; the Ctrl+C line's step 3; L1 3b-vi; the font steps) | the lead, then backend |
+
+### Status at the end of the session
+
+- Suite: **1509 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Not committed: 5 files modified on `3f73266` (`ui/widgets.py`, `tests/test_veil.py`, the three living files). Nothing is running, nothing is scheduled, the one agent is idle. The next row is 180.
+
+## 2026-12-01 — New checkout set up (`alfred-v3-alt`); the `alfred-v3` rounds are in `main` (no code changed)
+
+A setup session in a fresh checkout, `alfred-v3-alt` (origin `ashu-s1ngh/alfred_v3`), `main` at `3f73266`, clean working tree. No code file was edited. The owner: "Okay let's start with checking out the preferences.md file. Whatever is written in there, we are going to follow it as kind of a habit and we are going to strictly follow it. Based on everything let's just start setting up the environment."
+
+- **The rules were read.** `PREFERENCES.md` at the root, whole (97 lines, eight sections); it is the rule book of this chat, as written. No rule was given or changed, so the file was not edited. The folder rule of section 3 holds from this first turn.
+- **What the new commit contains.** `3f73266` (`git show --stat`: 9 files, 332 lines added, 16 removed) is timeline rows 169 to 177, the nine files the wrap-up entry below names. `git ls-remote origin main` gives `3f73266`; no stash; 30 commits in all. Rows 169 to 177 keep their wording; the commit is recorded here, in Appendix A and in one paragraph of the checklist.
+- **`main` still lacks rows 57 to 62** (`DEFAULT_LLM_MODEL` is still `llama-3.3-70b-versatile`, no `tests/test_accessible_names.py`, no `QT_WINDOW_REVIEW_2026-11-28.md`). This row is 178.
+- **Environment.** A new `.venv` in the repo root from `/opt/homebrew/bin/python3`, called by its path, nothing looked up to find it (`pip --no-cache-dir`, `PIP_CONFIG_FILE=/dev/null`, no `uv`): Python 3.15.2, pip 26.2.2, PyQt6 6.12.1, pytest 9.2.0, pytest-qt 4.5.0, as before. `TMPDIR` was `.venv/tmp` and `HOME` was `.venv/home` for every pip call; both are empty afterwards.
+- **Baseline.** The suite with the same scratch home and `TMPDIR=.pytest_cache/tmp`, offscreen, run once: **1506 passed, 0 failed, no expected failure**, 23.3 seconds; 44 test files; 4,062 lines in `core/`, `ui/` and `main.py`. It matches row 177. Checklist: 193 open and 239 `[x]` lines with the one indented line, **240 done, 193 open, of 433** (55%). The walkthrough's count sentence says 1506 in 44 files; nothing added.
+- **Rules kept.** No `which`, no `ps`, no Python but the recipe's one and `.venv/bin/python`; nothing outside this folder read or written, no other chat looked at; no agent started, nothing looked up online (the install fetched the packages, the origin was asked which commit it is at), nothing committed, nothing left running.
+
+### What is next
+
+The order of the `alfred-v3` wrap-up below still stands; information, not a promise; nothing is started before the owner says so.
+
+| Order | Step | Who |
+| :--- | :--- | :--- |
+| 1 | §1.9 step 8a-ii: the opening decided, by runs; then step 8b | the lead, then frontend |
+| 2 | A step for the backend, to be cut first (a look whether the pile-up line can be closed; the Ctrl+C line's step 3; L1 3b-vi; the font steps) | the lead, then backend |
+| 3 | §1.9 steps 8c to 8f | as each says |
+
+### Status at the end of the session
+
+- Suite: **1506 passed**, no expected failure, 44 test files. Checklist: **240 done, 193 open, of 433** (55%).
+- Changed in this row: the journal (this row and entry, Appendix A) and one paragraph in the checklist. No code, no test, no rule.
+- Not committed. Nothing is running in the background, nothing is scheduled, and no agent exists in this chat. The next row is 179.
 
 ## 2026-12-01 — The `alfred-v3` chat wrapped up: what it leaves, for the owner and for the next chat (documents only)
 
@@ -6313,6 +6365,7 @@ What ran: `python ui/notch.py` showed the notch and aborted on quit with exit co
 | `f53d9e2` | 2026-12-01 02:11 | 2026-11-30 12:41 | `e5bd5f8` | Sync A.L.F.R.E.D. updates from alfred-v2-core | A `*.md` link that leads nowhere is a file that cannot be read, and only such a link is kept beside the real files, so a link to a pipe is never opened (§4 L1 steps 3b-ix and 3b-xviii, problems 187 and 188); the Privacy tab calls a broken sample the sample folder and names the per-user folder under it (3b-xv, 3b-xvi); two answers with no code (3b-xiii closed, 3b-xi); the teardown test says the name is off the package (§3, the harness line, step 2a) and the pulse test hides the window before it shows it again (§1.9 step 4d); problem 189 found and left open (step 3b-xix): `core/llm.py`, `ui/tabs.py`, `tests/test_context_problem.py`, `tests/test_privacy_context_line.py`, `tests/test_harness_holds_widgets.py`, `tests/test_motion.py`, `PREFERENCES.md`, the three living files; 1494 tests |
 | `658ef19` | 2026-12-01 03:13 | 2026-11-30 13:43 | `f53d9e2` | Sync A.L.F.R.E.D. updates from alfred-v2-try | A context folder that is listed and not entered is unreadable, not empty (§4 L1 step 3b-xix, problems 189 and 190), nothing is added under a folder that is not the sample (3b-xx) and a broken link in the per-user folder at start-up has its tests (3b-xvii); a pill restored from minimised asks where the cursor is (§1.9 steps 5g-iii and 5g-iv, problems 192 and 193); the shared error of the store-failure tests keeps no frame (§3, the pile-up line, step 3, problem 194) and two harness tests no longer lean on the collector (steps 4 and 4a); problems 191 and 195 found and left open (steps 5g-v and 4b): `core/llm.py`, `ui/notch.py`, `tests/test_context_problem.py`, `tests/test_privacy_context_line.py`, `tests/test_context_location.py`, `tests/test_pill_pointer.py`, `tests/test_store_failure_visible.py`, `tests/test_harness_holds_widgets.py`, the three living files; 1500 tests |
 | `1e472b2` | 2026-12-01 18:00 | 2026-12-01 04:30 | `658ef19` | Sync A.L.F.R.E.D. updates from alfred-v2-edit | A window moved while minimised does not light its pill (§1.9 steps 5g-v and 5g-vii, problem 200; 5g-vi closed by the lead's look); the two tests of a stop under way let the microphone go from the stop's own join and the close test counts its 20 ms from inside the loop (§3, the Ctrl+C line, steps 4a to 4f, problems 197 to 202); problem 191's second half and problem 195 left open (steps 5g-viii and 4b): `ui/notch.py`, `tests/test_pill_pointer.py`, `tests/test_nonblocking_stop.py`, `tests/test_close_quits.py`, the three living files; 1504 tests |
+| `3f73266` | 2026-12-01 22:23 | 2026-12-01 08:53 | `1e472b2` | Sync A.L.F.R.E.D. updates from alfred-v3 | A paused animation is put at its end when less motion is asked (§1.9 step 6e-viii, problem 204); the assert of 7f-ix-b; the harness test keeps its widget (§3, the pile-up line, step 4b-iii, problem 195 closed as 203) and the module's check on `LOCKED` (step 3a-i); §1.9 step 8 cut in seven; the folder rule said again: `ui/notch.py`, `tests/test_motion.py`, `tests/test_tab_marker.py`, `tests/test_harness_holds_widgets.py`, `tests/test_store_failure_visible.py`, `PREFERENCES.md`, the three living files; 1506 tests |
 
 Things a reader of `git log` should know:
 
@@ -6342,6 +6395,7 @@ Things a reader of `git log` should know:
 - **Timeline rows 148 to 154 are committed as `f53d9e2`** (checked 2026-11-30 in the `alfred-v2-try` checkout). Rows 148 to 154 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 155 is the `alfred-v2-try` setup.
 - **Timeline rows 155 to 161 are committed as `658ef19`** (checked 2026-12-01 in the `alfred-v2-edit` checkout). Rows 155 to 161 still say "not committed", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 162 is the `alfred-v2-edit` setup.
 - **Timeline rows 162 to 168 are committed as `1e472b2`** (checked 2026-12-01 in the `alfred-v3` checkout, whose origin is `ashu-s1ngh/alfred_v3`). Rows 162 to 168 still say "not committed" or "documents only", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 169 is the `alfred-v3` setup.
+- **Timeline rows 169 to 177 are committed as `3f73266`** (checked 2026-12-01 in the `alfred-v3-alt` checkout). Rows 169 to 177 still say "not committed" or "documents only", which was true when they were written; this table and these bullets are where to look. Rows 57 to 62 are still not in `main`; row 178 is the `alfred-v3-alt` setup.
 
 ## Appendix B — Every problem, with its cause, its fix and its proof
 
@@ -6732,5 +6786,6 @@ The same review seeded 25 bugs; 13 survived the suite and now have tests, among 
 | A window moved while minimised does not light its pill (§1.9 step 5g-vii) | 1504 | 4 | none |
 | The close test's 20 ms start inside the loop (§3, the Ctrl+C line, step 4f; no test added) | 1504 | 0 | none |
 | A paused animation is at its end too when less motion is asked (§1.9 step 6e-viii) | 1506 | 2 | none |
+| A veil can have round corners (§1.9 step 8b-i) | 1509 | 3 | none |
 
 The run time was between 3.5 and 9 seconds in the checkouts of 2026-11-26 and 2026-11-27, and 10.4 seconds for the 867 tests on 2026-11-28 in the `alfred-main` checkout (14.5 on the first run in a new `.venv`). The 913 tests of the `alfred-work` checkout took 12.0 seconds (14.1 for the first run of 869 in its new `.venv`). It stays short, because nothing waits on a network, a device or a fixed sleep.

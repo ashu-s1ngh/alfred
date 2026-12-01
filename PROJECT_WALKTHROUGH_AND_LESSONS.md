@@ -613,7 +613,7 @@ TMPDIR="$PWD/.pytest_cache/tmp" .venv/bin/python -m pytest -q
 
 ## Testing approach
 
-The suite is pytest plus pytest-qt and runs offline: 1506 tests that pass, with no expected failure, in 44 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
+The suite is pytest plus pytest-qt and runs offline: 1509 tests that pass, with no expected failure, in 44 files (the count per file is in `TODO_CHECKLIST.md` §3, and how the suite grew is in Appendix C of the journal). Settings are in `pyproject.toml` (`qt_api = "pyqt6"`, `qt_log_level_fail = "CRITICAL"`, `pythonpath = ["."]`, and `ResourceWarning` treated as an error so a leaked SQLite connection fails a test). The latest result is in `PROJECT_JOURNAL.md`.
 
 | File | What it covers |
 | :--- | :--- |
@@ -1326,6 +1326,8 @@ The app never minimises its window and the window has no minimise button; whethe
 **Since (steps 6e-vii and 6d-iii, the same day).** The `_play_out()` call is out of `_on_motion_change()`: the loop is the whole answer to less motion, the window's own animation included, and the test of a running opening now guards the loop. A click beside the controls of a capped tab, on a label or on the margin, leaves the cursor in the field while the veil lifts; a veil that took clicks and the focus fails it. Still open: a backward animation and a paused one (steps 6e-v, 6e-vi).
 
 **Since (step 6e-viii, 2026-12-01, `alfred-v3`).** A paused animation is put at its end too: the loop of `_on_motion_change()` takes every animation that is not stopped and has an end. Nothing in the app pauses one today; the rule is the owner's, that all motion is off when the system asks for less, and a picture held half way would have stayed. Qt stops a paused animation that is set to its end, as it stops a running one (run, not read). The endless pulse is still left to `_sync_pulse()`.
+
+**Decided, and its first part built (steps 8a-ii and 8b-i, 2026-12-01, `alfred-v3-alt`).** The opening gets a second veil over the whole expanded view, lifted in `toggle_expand()`. It has round corners, because a square one shows in the panel's (alpha 112 at 50 ms where the panel has 6; a round one 7). So `Veil` takes a `radius`: 0 paints as before, anything else an antialiased rounded rectangle of no more than half of either side, which is what Qt does with a stylesheet's radius on the 42 px pill. A second toggle needed nothing: a hidden parent hides the veil, and `lift()` starts a running fade again. The veil is not wired in yet (step 8b-ii), so nothing new is seen. Lesson: a cover over a rounded parent has to be rounded the same way, clamp included, or it is seen exactly where the parent is transparent.
 
 **Since (steps 6b-ii and 6d-ii, the same day, tests only).** The click test on the plain parent holds its fade and asks for the veil after the click, so it cannot pass with the veil gone. A tab switched with Space leaves the focus on the tab button, with the veil lifting as with motion off; a veil that took the focus at its lift fails both, and 29 older tests besides.
 

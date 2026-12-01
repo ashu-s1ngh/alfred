@@ -349,6 +349,7 @@ class NotchWindow(QWidget):
             self.view_expanded.scroll_to_top()
             self.stack.setCurrentWidget(self.view_expanded)
             self.update_geometry("expanded")
+            self.view_expanded.open_veil.lift()
         else:
             self.collapse()
 
@@ -855,6 +856,7 @@ class ExpandedView(QFrame):
         self.main_layout.setSpacing(0)
         for widget in (self.header, self.nav, self.tab_stack, self.toast, self.footer):
             self.main_layout.addWidget(widget)
+        self.open_veil = Veil(self, QColor(*theme.PANEL_RGBA), 24)  # 24: the panel rule's border-radius
 
     def build_header(self):
         header = QFrame()

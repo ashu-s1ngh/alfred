@@ -17,6 +17,7 @@ from ui.widgets import Veil
 RUNNING, STOPPED = QAbstractAnimation.State.Running, QAbstractAnimation.State.Stopped
 PAUSED = QAbstractAnimation.State.Paused
 COLOR = QColor("#204060")
+UNDER = "#c08040"  # what the parent shows where no veil is
 
 
 class Parent(QWidget):
@@ -29,7 +30,7 @@ def parent(qtbot):
     widget = Parent()
     widget.resize(60, 40)
     inside = QLabel("under", widget)
-    inside.setStyleSheet("background: #c08040; color: white")
+    inside.setStyleSheet(f"background: {UNDER}; color: white")
     inside.setGeometry(widget.rect())
     qtbot.addWidget(widget)
     return widget
@@ -199,6 +200,39 @@ def test_a_parent_deleted_during_a_lift_takes_the_veil_and_its_running_fade_and_
     assert raised == [] and len(qtlog.records) == logged
 
 
+# Round corners: for a veil over a parent whose own corners are round.
+
+def lifted(parent, *radius):
+    """The picture of `parent` under a veil at full strength."""
+    veil = Veil(parent, COLOR, *radius)
+    parent.show()
+    veil.lift()
+    assert veil.isVisible() and veil.alpha == 1.0
+    return picture(parent)
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_round_veil_leaves_the_corners_to_its_parent_and_covers_the_middle(parent):
+    image, area = lifted(parent, 24), parent.rect()
+    corners = (area.topLeft(), area.topRight(), area.bottomLeft(), area.bottomRight())
+    assert {image.pixelColor(spot).name() for spot in corners} == {UNDER}
+    assert image.pixelColor(area.center()).name() == COLOR.name()
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_on_a_parent_42_high_a_radius_of_24_is_the_21_px_corner(parent):
+    parent.resize(60, 42)
+    image = lifted(parent, 24)
+    # (15, 1) is whole inside a round 21 px corner, and the edge of one 24 px wide goes through it;
+    # (5, 5) is the last on the diagonal that is whole outside it
+    assert image.pixelColor(15, 1).name() == COLOR.name() and image.pixelColor(5, 5).name() == UNDER
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_a_veil_with_no_radius_covers_its_corners(parent):
+    assert lifted(parent).pixelColor(0, 0).name() == COLOR.name()
+
+
 # In the app: one veil over the tab area, lifted when a tab is switched in the open panel.
 
 def tab_area(notch):
@@ -258,6 +292,31 @@ def test_a_tab_chosen_while_the_notch_is_collapsed_lifts_nothing(notch):
     notch.show_tab(TAB_DEALS)
     assert (notch.current_state, notch.current_tab()) == ("expanded", TAB_DEALS)
     assert not veil.isVisible() and veil.fade.state() == STOPPED
+
+
+# In the app: one more veil, round as the panel, over the whole of the panel as it opens.
+
+@pytest.mark.usefixtures("motion_on")
+def test_an_opening_starts_under_a_veil_over_the_whole_panel(notch):
+    notch.toggle_expand()
+    view, veil = notch.view_expanded, notch.view_expanded.open_veil
+    assert veil.isVisible() and veil.alpha == 1.0 and veil.fade.state() == RUNNING
+    assert veil.parentWidget() is view and veil.geometry() == view.rect()
+
+
+@pytest.mark.usefixtures("motion_on")
+def test_at_the_end_of_an_opening_its_veil_is_gone(notch):
+    veil = notch.view_expanded.open_veil
+    notch.toggle_expand()
+    settle(notch)
+    veil.fade.setCurrentTime(veil.fade.duration())
+    assert notch.current_state == "expanded" and not veil.isVisible() and veil.fade.state() == STOPPED
+
+
+def test_with_motion_off_an_opening_shows_no_veil(notch):
+    notch.toggle_expand()
+    veil = notch.view_expanded.open_veil
+    assert notch.current_state == "expanded" and not veil.isVisible() and veil.fade.state() == STOPPED
 
 
 def test_the_panel_s_fill_is_the_same_in_the_stylesheet_and_as_numbers():
