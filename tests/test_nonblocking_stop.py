@@ -165,14 +165,18 @@ def test_a_second_stop_while_stopping_does_not_end_the_meeting_twice(store, monk
     assert states.seen == ["listening", "stopping", "stopped"]
 
 
-def test_a_waiting_stop_waits_for_a_stop_already_under_way(store):
+def test_a_waiting_stop_waits_for_a_stop_already_under_way(store, monkeypatch):
     """What main() does on quit: the meeting must be closed before the database is."""
     audio = SignallingAudio(hang=True)
     session = Session(store, audio)
     session.start(threaded=False)
     session.stop(wait=False)
     assert audio.stopped.wait(WAIT)
-    threading.Timer(0.05, audio.release.set).start()
+    # The microphone is let go by the waiting stop's own join, not by a clock: let go before the join,
+    # the first stop would be over and nothing would be left to wait for.
+    helper = session._finisher
+    join = helper.join
+    monkeypatch.setattr(helper, "join", lambda timeout=None: (audio.release.set(), join(timeout))[1])
 
     session.stop()
 
@@ -273,17 +277,21 @@ def test_start_listening_is_refused_while_the_last_meeting_is_closing(make_notch
     session.stop()
 
 
-def test_quitting_while_a_stop_is_under_way_closes_the_meeting_quietly(make_notch, store, caplog):
+def test_quitting_while_a_stop_is_under_way_closes_the_meeting_quietly(make_notch, store, caplog,
+                                                                       monkeypatch):
     audio = SignallingAudio(hang=True)
     session = Session(store, audio)
     window = make_notch(store=store, session=session)
     window.start_listening()
     window.stop_listening()
     assert audio.stopped.wait(WAIT)
+    # Let go by the waiting stop's own join, as in the waiting stop's test above: never before it.
+    helper = session._finisher
+    join = helper.join
+    monkeypatch.setattr(helper, "join", lambda timeout=None: (audio.release.set(), join(timeout))[1])
 
     with caplog.at_level(logging.ERROR):
         window.shutdown()            # aboutToQuit
-        threading.Timer(0.05, audio.release.set).start()
         session.stop()               # main() on the way out
     assert session.state == "stopped" and ended(store) == [True]
     assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []

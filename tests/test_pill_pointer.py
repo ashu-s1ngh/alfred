@@ -11,6 +11,7 @@ A hidden window is told of its move only when it is shown, before its pill is in
 shown where it was is told of no move: the window asks once more when it has been shown, the pill in sight.
 A minimised window puts its pill at rest as a hidden one does, and restored it is told by the system that
 it is shown, which is another event: the window asks at that one too.
+A minimised window that moves does not ask: its pill counts as in sight, and nothing of it is seen.
 
 The cursor is where the test says it is, with `cursor_to()`: the harness answers for `QCursor.pos` in
 every test (tests/conftest.py, `cursor`), far from every window to begin with, and the real pointer is
@@ -369,3 +370,19 @@ def test_a_pill_minimised_and_restored_under_a_pointer_that_rests_is_lit(pill):
 
     point_away(pill)
     assert shot(pill) == rest
+
+
+@ROUTES
+def test_a_window_moved_while_minimised_does_not_light_its_pill(pill, monkeypatch, qapp, route):
+    window = pill.window()
+    point_at(pill)
+    assert pill.property("hovered") is True
+    window.showMinimized()
+    QApplication.processEvents()
+    assert window.isMinimized() and not pill.property("hovered")  # minimised: at rest
+    target, move = route(window, monkeypatch, qapp)
+
+    move()  # the cursor stays where the pill was, and offscreen the pill still answers for that place
+    QApplication.processEvents()
+    assert window.isMinimized() and window.geometry() == target
+    assert not pill.property("hovered")

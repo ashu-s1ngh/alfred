@@ -131,7 +131,8 @@ def test_run_app_returns_when_its_window_is_closed(qapp, capture):
 def test_a_close_outside_the_event_loop_does_not_end_the_next_one(notch):
     notch.close()  # the real quit(), as when pytest-qt closes a window after a test
     loop, ran = QEventLoop(), []
-    QTimer.singleShot(20, lambda: (ran.append(True), loop.quit()))
+    # The 20 ms start in the loop's first pass: what the close left waiting is handled before they are over.
+    QTimer.singleShot(0, lambda: QTimer.singleShot(20, lambda: (ran.append(True), loop.quit())))
     assert loop.exec() == 0 and ran == [True]
 
 

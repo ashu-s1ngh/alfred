@@ -213,7 +213,8 @@ class NotchWindow(QWidget):
         # A window that moves and keeps its size (the screen changes under the closed pill) sends the
         # pill no resize and no enter or leave: the pill would stay as it was until the pointer moves.
         # Behind the open panel the pill is at rest and stays so.
-        if self.view_collapsed.isVisible():
+        # A minimised window's pill counts as visible, and nothing is seen: that window does not ask.
+        if self.view_collapsed.isVisible() and not self.isMinimized():
             self.view_collapsed.sync_hover()
 
     def event(self, event):
